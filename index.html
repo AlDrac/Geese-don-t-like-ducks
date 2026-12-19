@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #app.cut.cut #hint{top:auto!important;bottom:calc(11% + 8px)!important}
 #aim.bomb{border-color:#ff9a1f;border-style:dashed}
 #app:is(.scene,.cut)::before,#app:is(.scene,.cut)::after{content:"";position:absolute;left:0;right:0;height:9%;background:#120a08;pointer-events:none}
-#app:is(.scene,.cut)::before,#app:is(.scene,.cut)::after{z-index:1}#top,#skip,#sub,#over,#pausebox{z-index:2}
+#app:is(.scene,.cut)::before,#app:is(.scene,.cut)::after{z-index:1}#top,#skip,#sub,#over,#pausebox,#trip{z-index:3}
 /* в игре на экране только нужное: звук – в паузе */
 #app.play:not(.paused) #snd,#app:not(.play) :is(#pause,#clock),#app.paused :is(#pause,#hint,#act,#fire,#swap,#zoom,#scope,#stick,#aim){display:none!important}
 #app.paused #top{z-index:3}
@@ -105,7 +105,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;pointer-events:none;padding:calc(72px + var(--t)) calc(20px + var(--r)) calc(36px + var(--b)) calc(20px + var(--l))}
 #menu h1{margin:0 0 10px;font-size:clamp(38px,11vw,52px);line-height:1;color:#fff;-webkit-text-stroke:6px #2b1712;paint-order:stroke fill}
 #menu p{margin:0;padding:8px 14px;border-radius:12px;background:var(--paper);max-width:330px}
-#menu button,#app :is(#over,#pausebox) button{pointer-events:auto;height:60px;padding:0 34px;border-radius:30px;background:var(--accent);color:var(--ink);font-weight:700;font-size:20px;box-shadow:0 5px 0 #a86f10}
+#menu button,#app :is(#over,#pausebox,#trip) button{pointer-events:auto;height:60px;padding:0 34px;border-radius:30px;background:var(--accent);color:var(--ink);font-weight:700;font-size:20px;box-shadow:0 5px 0 #a86f10}
 #diff{display:flex;gap:4px;padding:4px;border-radius:26px;background:var(--paper);margin-bottom:12px;pointer-events:auto}
 #menu #diff button{height:44px;padding:0 20px;font-size:16px;border-radius:22px;background:transparent;box-shadow:none}
 #menu #diff [aria-checked=true]{background:#2b1712;color:#fff}
@@ -119,11 +119,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #app.fin #over.win{background:#4a159c99}
 @media(min-aspect-ratio:1/1){#app:not(.turn) #sub{bottom:calc(9% + 18px + var(--b))}}
 #app.turn #sub{bottom:calc(9% + 18px + var(--b))}
-#pausebox{background:#2b1712d9!important}
-#app #over.win{background:#4a159ce0}#app :is(#over,#pausebox) .alt{background:transparent!important;color:#fff!important;box-shadow:none!important;font-size:17px!important;height:44px!important}
-#app :is(#over,#pausebox){position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:16px;text-align:center;background:#7d1d10d9;color:#fff}
-#app :is(#over,#pausebox)[hidden]{display:none}
-#app :is(#over,#pausebox) b{font-size:40px;line-height:1.05}#app :is(#over,#pausebox) p{margin:0;font-size:18px}
+#pausebox,#trip{background:#2b1712d9!important}#app #trips{display:grid;grid-template-columns:1fr 1fr;gap:10px}#app #trip #trips button{height:52px;padding:0 22px;font-size:18px}#app:not(.play) #trip{display:none}
+#app #over.win{background:#4a159ce0}#app :is(#over,#pausebox,#trip) .alt{background:transparent!important;color:#fff!important;box-shadow:none!important;font-size:17px!important;height:44px!important}
+#app :is(#over,#pausebox,#trip){position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:16px;text-align:center;background:#7d1d10d9;color:#fff}
+#app :is(#over,#pausebox,#trip)[hidden]{display:none}
+#app :is(#over,#pausebox,#trip) b{font-size:40px;line-height:1.05}#app :is(#over,#pausebox,#trip) p{margin:0;font-size:18px}
 
 #hint{position:absolute;right:calc(12px + var(--r));top:calc(196px + var(--t));width:max-content;max-width:230px;padding:8px 12px;border-radius:10px;background:#120a0899;color:#fff;font-size:14px;line-height:1.28;text-align:left;pointer-events:none;transition:opacity .5s}#app.turn:not(.cut) #hint{top:calc(64px + var(--t))!important}@media(min-aspect-ratio:1/1){#app:not(.turn):not(.cut) #hint{top:calc(64px + var(--t))!important}}
 #app.cut.cut #hint{right:auto;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);font-size:17px;text-align:center}
@@ -152,9 +152,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <button id="perk" class="ring" hidden></button><button id="seat" class="ring" hidden></button>
 <div id="bossbar" role="img" aria-label="Король гусей" hidden><i></i><b>Король гусей</b></div>
 <div id="hint"></div>
-<div id="menu"><div><h1>Гуси не любят уток</h1><p>Гуси уверены, что вы утка. Закрывайте разломы уточками из гусей, а в замок отнесите семь каменных гусей: придёт их король.</p></div><div class="go"><div id="diff" role="radiogroup" aria-label="Сложность"><button role="radio" data-d="easy">Лёгкий</button><button role="radio" data-d="hard">Сложный</button></div><div class="row"><button id="begin">Начать игру</button><button id="together">Вместе</button><button id="tune" aria-label="Настройки графики"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div><small id="record"></small></div></div>
+<div id="menu"><div><h1>Гуси не любят уток</h1><p>Гуси уверены, что вы утка. Закрывайте их порталы уточками, а в замок отнесите семь каменных гусей: придёт их король.</p></div><div class="go"><div id="diff" role="radiogroup" aria-label="Сложность"><button role="radio" data-d="easy">Лёгкий</button><button role="radio" data-d="hard">Сложный</button></div><div class="row"><button id="begin">Начать игру</button><button id="together">Вместе</button><button id="tune" aria-label="Настройки графики"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div><small id="record"></small></div></div>
 <div id="sub"></div><button id="skip">Пропустить</button>
 <div id="pausebox" hidden><b>Пауза</b><p>Гуси терпеливо ждут</p><button id="resume">Продолжить</button><button id="tune2" class="alt">Настройки графики</button><button id="quit" class="alt">В главное меню</button></div>
+<div id="trip" role="dialog" aria-label="Переход" hidden><b>Куда?</b><div id="trips"></div><button id="tripno" class="alt">Остаться</button></div>
 <div id="gfx" role="dialog" aria-label="Настройки графики" hidden><b>Графика</b><div id="knobs"></div><div class="go2"><button id="gfxok">Готово</button><button id="gfxoff" class="alt">Выключить всё</button></div></div>
 <div id="howto" hidden><b>Игра на весь экран</b><p>Добавьте игру на главный экран и запускайте её с него: панелей браузера не будет.</p><ol id="howsteps"></ol><p id="hownote"></p><div><button id="howcopy">Скопировать ссылку</button> <button id="howclose">Понятно</button></div></div>
 <div id="coop" hidden><div class="card"><b id="cooptitle">Играть с друзьями</b><div id="room" hidden><div><p>Код игры</p><b id="showcode"></b><button id="share" class="alt">Отправить ссылку</button></div><div><ul id="games"></ul><button id="level" class="alt"></button><button id="go">Поехали!</button></div></div><button id="create" hidden>Создать игру</button><p id="coopinfo" role="status"></p><div id="join" hidden><input id="code" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="Код друга" aria-label="Код игры"><button id="enter">Войти</button></div><button id="coopback" class="alt">Назад</button></div></div>
@@ -466,6 +467,16 @@ function start(saved) {
     if (inWorld(p.x, p.z, m) || p.x < -46.5 && mineDist(p.x, p.z) < 1.4) return; let best = 1e9, to = null; const fit = (v, a, b) => Math.max(a + m, Math.min(b - m, v));
     for (const [q, a, b] of [[WORLD, WORLD.z0, WORLD.z1], [BOG, BOG.z0, WORLD.z0 + m * 2 + .01], [SNOW, WORLD.z1 - m * 2 - .01, SNOW.z1], [KEEP, KEEP.z0 - m * 2 - .01, KEEP.z1]]) { const x = fit(p.x, q.x0, q.x1), z = fit(p.z, a, b), d = Math.hypot(x - p.x, z - p.z); if (d < best) { best = d; to = [x, z]; } } [p.x, p.z] = to;
   }
+  // ───────── Биомы: в каждом один портал и три волны. spots – где он открывается по волнам, camp – где встанет золотая утка, after – что надо закрыть раньше ─────────
+  const BIOMES = [
+    { name: 'Деревня', where: 'деревня', spots: [[2, -7.6], [40, 7], [-41, 5]], camp: [4.6, -9.6], after: [] },
+    { name: 'Лес', where: 'лес', spots: [[36, 28], [26, 46], [43, 47]], camp: [38, 23], after: [0] },
+    { name: 'Озеро', where: 'озеро', spots: [[73, 23], [96, 24], [78, 8]], camp: [50.2, 24.5], after: [0] },
+    { name: 'Ферма', where: 'ферма', spots: [[-103.5, 22], [-106.3, -45], [-122, 31]], camp: [-101.5, 13.5], after: [0] },
+    { name: 'Болото', where: 'болото', spots: [[-16, -70], [17, -92], [-8, -117]], camp: [2.6, -88.6], after: [1, 2, 3] },
+    { name: 'Перевал', where: 'перевал', spots: [[-4, 104], [-38, 136], [-91, 139]], camp: [5, 166.5], after: [1, 2, 3] },
+    { name: 'Замок', where: 'замок', spots: [[0, 205], [22, 232], [0, 235]], camp: null, after: [4, 5] }];
+  const nearPortal = (x, z, m) => BIOMES.some(b => b.spots.some(q => Math.hypot(x - q[0], z - q[1]) < m) || b.camp && Math.hypot(x - b.camp[0], z - b.camp[1]) < m);
   const zonePick = () => { const k = Math.random(), q = k < .14 ? BOG : k < .27 ? SNOW : k < .33 ? KEEP : WORLD; return [q.x0 + 3 + Math.random() * (q.x1 - q.x0 - 6), q.z0 + 3 + Math.random() * (q.z1 - q.z0 - 6)]; };   // случайное место: чаще в долине
   // Озеро к востоку от дачи: пологое дно, остров и причал. WATER – уровень воды, глубже SWIM игрок плывёт
   const LAKE = { x: 80, z: 20, rx: 24, rz: 27, slope: .28, deep: -2.4 }, WATER = -.25, SWIM = 1.32, ISLE = { x: 87, z: 29, r: 6.6, h: .6 }, PIER = { x0: 53.6, x1: 63.6, z: 20, hw: 1.1 };
@@ -815,7 +826,7 @@ function start(saved) {
   { // перевал: вешки вдоль тропы, валуны в снегу, сосульки, разрушенные ворота наверху и замок вдали
     let seed = 19; const rd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; }, rotBox = (g, w, h, d, x, y, z, c, ry = 0, rz = 0, rx = 0) => { const m = box(g, w, h, d, 0, 0, 0, c); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };
     let run = 0; for (let i = 1; i < TRAIL.length; i++) { const [a, b] = TRAIL[i - 1], [c, e] = TRAIL[i], l = Math.hypot(c - a, e - b); for (; run < l; run += 11) { const t = run / l, q = i % 2 ? 1 : -1, x = a + (c - a) * t + (e - b) / l * 2.7 * q, z = b + (e - b) * t - (c - a) / l * 2.7 * q; if (z < 86) continue; const h = groundAt(x, z); cyl('pass', .09, .07, 2.1, x, h - .1, z, '#5d4632', 6); rotBox('pass', .42, .26, .03, x + .25, h + 1.78, z, '#d8402c', 0, .12); ball('pass', .13, x, h + 2, z, '#f6f9ff', .6); } run -= l; }
-    for (let k = 0, n = 0; n < 46 && k < 900; k++) { const x = -54 + rd() * 108, z = 90 + rd() * 90; if (x < -42 && mineDist(x, z) < 6 || z > 177 && Math.abs(x) < 40 || trailDist(x, z) < 3.6 || lakeOf(x, z) < 1.15 || Math.hypot(x, z - SNOW.top.z) < 8) continue; n++; const d = .6 + rd() * 1.5, h = groundAt(x, z); ball('pass', d, x, h + d * .22, z, ['#77727a', '#67636b', '#858089'][n % 3], .8); ball('pass', d * .82, x, h + d * .46, z, '#f0f5fc', .42); if (d > .8) trunks.push([x, z, d * .42, d * .6, h]); }
+    for (let k = 0, n = 0; n < 46 && k < 900; k++) { const x = -54 + rd() * 108, z = 90 + rd() * 90; if (nearPortal(x, z, 2.6) || x < -42 && mineDist(x, z) < 6 || z > 177 && Math.abs(x) < 40 || trailDist(x, z) < 3.6 || lakeOf(x, z) < 1.15 || Math.hypot(x, z - SNOW.top.z) < 8) continue; n++; const d = .6 + rd() * 1.5, h = groundAt(x, z); ball('pass', d, x, h + d * .22, z, ['#77727a', '#67636b', '#858089'][n % 3], .8); ball('pass', d * .82, x, h + d * .46, z, '#f0f5fc', .42); if (d > .8) trunks.push([x, z, d * .42, d * .6, h]); }
     const stone = ['#8b8790', '#7d7983', '#99949c'];
     for (const [x, z] of [[-7.4, 176], [7.4, 176]]) { const h = groundAt(x, z); box('pass', 1, 1.1, 1, x, h - .1, z, stone[1]); box('pass', 1.2, .16, 1.2, x, h + 1, z, '#f0f5fc'); }
     // шахта: стены, рельсы, крепь, лампы, кристаллы и завал
@@ -995,7 +1006,7 @@ function start(saved) {
   fir(0, 0, 1); const firModel = scene.getMeshByName('outdoorFir'), firs = [], cells = new Map(), near2 = 2.3;
   const cellKey = (x, z) => Math.floor(x / near2) + ',' + Math.floor(z / near2);
   function canPlant(x, z) {
-    if (riverDist(x, z) < 7.6 || nearBridge(x, z, 1.5) || z < -55 && z > -130 && Math.abs(x) < 52 || z > 80 && Math.abs(x) < 77) return false; if (x < -86 && (CROPS.some(c => x > c.x0 - 1.6 && x < c.x1 + 1.6 && z > c.z0 - 1.6 && z < c.z1 + 1.6) || Math.hypot(x - MILL.x, z - MILL.z) < 7 || HAY.some(q => Math.hypot(x - q[0], z - q[1]) < 2) || x > -99 && x < -93 && z > -14 && z < 6)) return false;
+    if (nearPortal(x, z, 3.2)) return false; if (riverDist(x, z) < 7.6 || nearBridge(x, z, 1.5) || z < -55 && z > -130 && Math.abs(x) < 52 || z > 80 && Math.abs(x) < 77) return false; if (x < -86 && (CROPS.some(c => x > c.x0 - 1.6 && x < c.x1 + 1.6 && z > c.z0 - 1.6 && z < c.z1 + 1.6) || Math.hypot(x - MILL.x, z - MILL.z) < 7 || HAY.some(q => Math.hypot(x - q[0], z - q[1]) < 2) || x > -99 && x < -93 && z > -14 && z < 6)) return false;
     if (x > 48 && ((x < 54.5 && z > -14 && z < 24) || (lakeEdge(x, z) < 1.09 && Math.hypot(x - ISLE.x, z - ISLE.z) > 3.4)) || Math.hypot(x - HILL.x, z - HILL.z) < 5.6) return false;
     if (Math.abs(z + 14) < 3.6 || (Math.abs(x) < 12.6 && Math.abs(z) < 11.8) || (x > -4 && x < 12 && z > 15.5 && z < 22)) return false;
     if (houses.slice(1).some(h => Math.abs(x - h.x) < h.hx + 2.6 && Math.abs(z - h.z) < h.hz + 2.6) || (Math.abs(x - CT.x + 2.2) < 1.8 && z < 0 && z > -14) || (Math.abs(x - CB.x + 1) < 1.8 && z < 6 && z > -14)) return false;
@@ -1020,7 +1031,7 @@ function start(saved) {
   plant(-168, -152, -76, 98, 95); plant(-168, -86, -78, -62, 60); plant(-168, -86, 84, 100, 60); plant(-149, -86, 46, 82, 130); plant(-148, -86, -60, -54, 24); plant(-92, -84, -52, -18, 26); plant(-106, -84, 12, 46, 60); plant(-149, -128, 30, 46, 34); plant(-150, -146.6, -52, 28, 14);
   plant(111, 127, -76, 98, 80); plant(-86, 111, -78, -62, 95); plant(-67, -52, -142, -78, 75); plant(52, 67, -142, -78, 75); plant(-52, 52, -142, -130, 75); plant(-86, 111, 84, 100, 95);   // за краем мира – только вид
   { let seed = 5; const rd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };   // заснеженные ёлки: мимо тропы, льда и обрывов
-    for (let k = 0, n = 0; n < 230 && k < 6000; k++) { const x = -72 + rd() * 144, z = 83 + rd() * 100, h = snowLand(x, z); if (x < -44 && mineDist(x, z) < 5 || trailDist(x, z) < 4.4 || lakeOf(x, z) < 1.2 || Math.hypot(x, z - SNOW.top.z) < SNOW.top.r + 5 || Math.abs(snowLand(x + 1, z) - snowLand(x - 1, z)) > 1.5 || Math.abs(snowLand(x, z + 1) - snowLand(x, z - 1)) > 1.5 || z > 177 && Math.abs(x) < 40 || firs.some(t => Math.hypot(t[0] - x, t[2] - z) < 2.6)) continue; n++;
+    for (let k = 0, n = 0; n < 230 && k < 6000; k++) { const x = -72 + rd() * 144, z = 83 + rd() * 100, h = snowLand(x, z); if (nearPortal(x, z, 3.2) || x < -44 && mineDist(x, z) < 5 || trailDist(x, z) < 4.4 || lakeOf(x, z) < 1.2 || Math.hypot(x, z - SNOW.top.z) < SNOW.top.r + 5 || Math.abs(snowLand(x + 1, z) - snowLand(x - 1, z)) > 1.5 || Math.abs(snowLand(x, z + 1) - snowLand(x, z - 1)) > 1.5 || z > 177 && Math.abs(x) < 40 || firs.some(t => Math.hypot(t[0] - x, t[2] - z) < 2.6)) continue; n++;
       const q = .9 + rd() * .9, t = [x, h - .15, z, q]; t.id = firs.length; t.snowy = true; firs.push(t); if (inWorld(x, z, -1)) trunks.push(t.trunk = [x, z, .17 * q, 5.5 * q, h]); } }
   const snowFir = firModel.clone('snowFir'); snowFir.makeGeometryUnique(); snowFir.setEnabled(false); { const p = snowFir.getVerticesData('position'), c = snowFir.getVerticesData('color'); for (let i = 0; i < p.length / 3; i++) if (c[i * 4 + 1] > c[i * 4]) { const y = p[i * 3 + 1], rim = [1.95, 2.9, 3.85, 4.8].some(q => Math.abs(q - y) < .02), k = rim ? .2 : .88; [.93, .97, 1].forEach((v, j) => c[i * 4 + j] += (v - c[i * 4 + j]) * k); } snowFir.setVerticesData('color', c); }
   const forest = [];
@@ -1610,7 +1621,7 @@ function start(saved) {
   puff.manualEmitCount = 0; puff.start();
 
   // ───────── Разломы: фиолетовые трещины, из которых лезут гуси ─────────
-  const RIFTS = 7, SPAWN_EVERY = 5;                                        // разломов одновременно, секунд между гусями одного разлома; гуси в нём не кончаются
+  const RIFTS = 7, SPAWN_EVERY = 5;                                        // порталов всего, секунд между гусями
   const riftMat = material('rift', null); riftMat.disableLighting = true; riftMat.emissiveColor = B.Color3.White(); riftMat.backFaceCulling = false;
   const haloMat = material('halo', null); haloMat.disableLighting = true; haloMat.emissiveColor = hex('#8a2be2'); haloMat.backFaceCulling = false;
   haloMat.opacityTexture = texture('haloTex', (g, s) => { g.clearRect(0, 0, s, s); const q = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(.35, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, s, s); });
@@ -1637,59 +1648,81 @@ function start(saved) {
     sparks.emitter = new V3(); sparks.minEmitBox = new V3(-.4, .2, -.4); sparks.maxEmitBox = new V3(.4, 2, .4); sparks.emitRate = 0; sparks.minSize = .03; sparks.maxSize = .09; sparks.minLifeTime = .5; sparks.maxLifeTime = 1.2;
     sparks.color1 = new B.Color4(.75, .4, 1, 1); sparks.color2 = new B.Color4(.95, .8, 1, 1); sparks.colorDead = new B.Color4(.4, .1, .9, 0); sparks.direction1 = new V3(-.6, .5, -.6); sparks.direction2 = new V3(.6, 1.2, .6); sparks.gravity = new V3(0, .6, 0); sparks.start();
     node.setEnabled(false);
-    return { node, crack, halo, sparks, state: 'off', t: 0, level: 1, wait: 0, reopen: 0 };
+    return { node, crack, halo, sparks, state: 'off', t: 0, level: 1, wait: 0, reopen: 0, on: false, left: 0, count: 0, done: false, idle: 0 };
   });
-  rifts[2].water = rifts[5].water = true;                                  // эти два всегда открываются на озере
+  rifts.forEach((q, i) => { q.biome = BIOMES[i]; q.i = i; }); const camps = [];   // camps – очищенные биомы в том порядке, в каком их закрыли
+  const cleared = () => rifts.filter(q => q.done).length, spawnedBy = q => geese.filter(d => d.state === 'run' && d.rift === q).length, drained = q => q.on && q.left <= 0;   // drained – волна вышла вся, портал можно закрывать
+  const waveSize = q => Math.round(([5, 7, 9][q.level - 1] + cleared() * .5) * (1 + .5 * (teamSize() - 1))), tierOf = q => Math.min(3, 1 + Math.floor((cleared() + q.level - 1) / 2.5));
   let closed = 0, warned = 1;                                              // закрыто разломов; о каком уровне уже предупредили
-  // Каждое из четырёх мест проходит уровни 1 → 2 → 3: закрылся разлом – новый открывается в другой точке
-  function openRift(q, inFront = false, close = false) {                   // close – неподалёку от игрока: только если он ушёл от всех разломов
-    const p = q.node.position, P = player.position, others = rifts.filter(o => o !== q && o.state !== 'off').map(o => o.node.position); let x = 0, z = 0, best = -1;
-    for (let k = 0, found = 0; k < 900 && found < (inFront ? 1 : close ? 1 : 30); k++) {   // из тридцати подходящих мест берём самое далёкое от других разломов
-      let [tx, tz] = zonePick(); if (q.water && !close) { tx = 57 + Math.random() * 46; tz = -5 + Math.random() * 50; if (groundAt(tx, tz) > -1) continue; }
-      if (tx > PIER.x0 - 2 && tx < PIER.x1 + 3 && Math.abs(tz - PIER.z) < 5) continue;   // причал не занимаем
-     
-      if (nearBridge(tx, tz, 2)) continue;
-      if (inFront) { tx = -9.6 + Math.random() * 19.2; tz = -8.6 + Math.random() * 2.2; }
-      if (close) { const a = Math.random() * 6.283, R = 6 + Math.random() * (k < 400 ? 5 : 12); tx = P.x + Math.sin(a) * R; tz = P.z + Math.cos(a) * R; if (!inWorld(tx, tz)) continue; }
+  function openRift(q, inFront = false) {                                  // портал встаёт в своём биоме; спит, пока его не разбудят
+    const p = q.node.position, [cx, cz] = q.biome.spots[q.level - 1]; let x = cx, z = cz;
+    for (let k = 0; k < 900; k++) {
+      const a = Math.random() * 6.283, R = k * .012; let tx = cx + Math.sin(a) * R, tz = cz + Math.cos(a) * R; if (inFront) { tx = -9.6 + Math.random() * 19.2; tz = -8.6 + Math.random() * 2.2; }
+      if (!inWorld(tx, tz) || nearBridge(tx, tz, 2) || tx > PIER.x0 - 2 && tx < PIER.x1 + 3 && Math.abs(tz - PIER.z) < 5 || k < 500 && squad().some(m => Math.hypot(m.pos.x - tx, m.pos.z - tz) < 5)) continue;
       let free = true; const y0 = cellY[cellZ(tz) * GW + cellX(tx)]; eachCell(tx, tz, .7, .7, c => { if (blocked[c] || doorCell[c] || !walkable[c] || Math.abs(cellY[c] - y0) > (tz > WORLD.z1 ? .22 : .1)) free = false; });
-      const away = Math.hypot(tx - P.x, tz - P.z); if (!free || away < 5) continue;
-      const room = Math.min(40, away * 1.5, ...others.map(o => Math.hypot(o.x - tx, o.z - tz))); if (close && k < 600 && room < 4) continue;
-      found++; if (room > best) { best = room; x = tx; z = tz; }
+      if (free) { x = tx; z = tz; break; }
     }
     p.set(x, floorAt(x, z), z); q.node.scaling.setAll(1); q.node.setEnabled(true); q.sparks.emitter.copyFrom(p); q.sparks.emitRate = 24;
-    q.state = 'open'; q.t = 0; q.wait = 2;
+    q.state = 'open'; q.t = 0; q.wait = 2; q.on = false; q.left = q.count = 0; q.idle = 0;
     sound('rift'); score();
   }
-  function openRifts() {
-    rifts.forEach((q, n) => { q.level = 1; openRift(q, n === 0); q.t = -n * .25; q.wait = 2 + n * .7; });   // первый всегда перед домом: его показывает катсцена
+  function openRifts() { for (const q of rifts) if (!q.done && q.state === 'off' && !(q.reopen > 0) && q.biome.after.every(i => rifts[i].done)) { q.level = 1; openRift(q, q.i === 0); q.awake = 0; } }   // первый всегда перед домом: его показывает катсцена
+  function waveText(q) { say(`${q.biome.name}: волна ${q.level} из ${LEVELS.length}. ${['Гуси идут!', 'Их больше!', 'Последняя!'][q.level - 1]}`, 3500); sound('honk'); }
+  const tiredText = () => say(ducks ? 'Портал выдохся. Киньте в него уточку!' : 'Портал выдохся, его можно закрыть уточкой. Последний гусь несёт её точно', 4500);
+  function startWave(q) { q.told = false; q.on = true; q.wait = 1.4; q.left = waveSize(q); q.idle = 0; waveText(q); const n = tierOf(q); if (n > warned) { warned = n; setTimeout(() => { if (mode === 'play' && !over) say(n === 2 ? 'Гуси в касках! Первый выстрел в голову собьёт каску' : `Гуси с ножами и в бронежилетах! Укус отнимает ${difficulty === 'hard' ? 70 : 40}%`, 5000); }, 3600); } score(); }
+  function wakeRift(q) { if (!q || q.state !== 'open' || q.on) return; if (isClient()) { ev('wk', q.i); sound('rift'); return; } sound('rift'); startWave(q); }
+  function clearBiome(q) {                                                 // третья волна закрыта: место свободно, встаёт золотая утка
+    if (q.done) return; q.done = true; q.on = false; camps.push(q.i); if (!downed) health = 100; const more = revives < MAX_LIVES; if (more) revives++; showLives(); sound('holy'); raiseCamps();
+    const next = rifts.filter(o => !o.done && o.biome.after.includes(q.i) && o.biome.after.every(i => rifts[i].done)).map(o => o.biome.where);
+    if (closed < RIFTS * LEVELS.length) say(`${q.biome.name}: чисто!${more ? ' +1 возрождение.' : ''}${next.length ? ` Открылись порталы: ${next.join(', ')}` : ` Осталось порталов: ${RIFTS - cleared()}`}`, 7000); score();
+  }
+  // ───────── Золотая утка в очищенном биоме: точка возврата и быстрый переход к другим уткам ─────────
+  const campGold = material('campGold', null); campGold.specularColor = new B.Color3(1, .85, .4); campGold.specularPower = 40; campGold.emissiveColor = new B.Color3(.22, .15, .02);
+  function raiseCamps() { totems.forEach((m, i) => { if (!m) return; const up = rifts[i].done; if (up && !m.up) m.t = 0; m.up = up; m.n.setEnabled(up); if (m.g.material !== itemGlow) m.g.material = itemGlow; }); }
+  const campNear = () => totems.findIndex(m => m && m.up && Math.hypot(m.x - player.position.x, m.z - player.position.z) < 2.6);
+  function landAtCamp(i) { const m = totems[i], n = net.on ? net.slot || 0 : 0, P = player.position; if (boat.seat >= 0) leaveBoat(); cart.ride = false; vault = null; let spot = [m.x, m.z - 2]; for (let k = 0; k < 24; k++) { const a = Math.PI + n * 1.2 + k * .4, x = m.x + Math.sin(a) * 2, z = m.z + Math.cos(a) * 2, c = cellZ(z) * GW + cellX(x); if (!blocked[c] && walkable[c] && Math.abs(floorAt(x, z) - m.n.position.y) < .5) { spot = [x, z]; break; } } P.set(spot[0], floorAt(...spot) + HALF, spot[1]); yaw = Math.atan2(m.x - P.x, m.z - P.z); pitch = .05; speed = 0; resetStick(); gold.emitter = P.add(new V3(0, -.6, 0)); gold.manualEmitCount = 60; freshField(); }
+  function openTrip() {
+    const here = campNear(); if (here < 0 || bossUp()) return; if (geese.some(d => d.state === 'run' && Math.hypot(d.node.position.x - player.position.x, d.node.position.z - player.position.z) < 14)) { say('Сначала отбейтесь от гусей рядом'); return; }
+    const to = camps.filter(i => i !== here && totems[i]), box = $('trips'); if (!to.length) { say('Золотая утка. Когда очистите другое место, отсюда можно будет туда перенестись', 4500); return; }
+    box.textContent = ''; for (const i of to.sort((a, b) => a - b)) { const b = document.createElement('button'); b.textContent = BIOMES[i].name; b.addEventListener('click', () => { closeTrip(); if (mode !== 'play' || over || downed || revive || bossUp()) return; sound('ray'); landAtCamp(i); say(BIOMES[i].name, 2000); }); box.append(b); }
+    firing = false; resetStick(); $('trip').hidden = false;
+  }
+  function closeTrip() { $('trip').hidden = true; }
+  $('tripno').addEventListener('click', closeTrip);
+  const canRetreat = () => camps.some(i => totems[i]) || bossUp() || boss.state === 'dying';
+  function resetWaves() {                                                  // не справились: начатые порталы засыпают и начинаются с первой волны
+    for (const d of geese) if (d.state === 'run') { d.state = 'off'; d.node.setEnabled(false); } if (raft.state !== 'off') hideRaft(RAFT.again); closed = cleared() * LEVELS.length;
+    for (const q of rifts) if (!q.done && (q.on || q.reopen > 0 || q.state === 'closing')) { q.reopen = 0; q.level = 1; openRift(q); q.awake = 0; }
+  }
+  function retreat() {                                                     // вместо конца игры – к последней золотой утке
+    const king = bossUp(); closeTrip(); downed = null; app.classList.remove('downed'); health = 100; revives = Math.max(1, revives); showLives(); hurtT = 3; shield = true; if (hatOff() || hat.state !== 'head') wearHat(); hat.hp = 100; showHat(); hurtT = 3; setWeapon(usable('pistol') ? 'pistol' : hands());
+    if (!isClient() && !king) resetWaves(); if (king) { if (!isClient()) { hideBoss(); startBoss(); } score(); return; }
+    const i = [...camps].reverse().find(i => totems[i]); landAtCamp(i); sound('holy'); score(); say(`Вы очнулись у золотой утки: ${BIOMES[i].where}. Начатый портал уснул, его волны придётся пройти снова`, 7000);
   }
   const HEAL = 25;                                                         // закрытый разлом возвращает здоровье, в процентах
   function closeRift(q) {                                                  // уточка попала внутрь
-    ev('cl', rifts.indexOf(q)); if (isClient()) { q.state = 'closing'; q.t = 0; q.hold = nowMs() + 1200; q.sparks.emitRate = 0; sound('close'); health = downed ? health : Math.min(100, health + HEAL); score(); puff.emitter = q.node.position.add(new V3(0, 1.2, 0)); puff.manualEmitCount = 40; say(`Разлом закрыт, +${HEAL}% здоровья всем!`); return; }
-    q.state = 'closing'; q.t = 0; q.sparks.emitRate = 0; closed++; sound('close'); if (!downed) health = Math.min(100, health + HEAL); hat.hp = Math.min(100, hat.hp + HEAL); showHat(); score();
-    puff.emitter = q.node.position.add(new V3(0, 1.2, 0)); puff.manualEmitCount = 40;
-    const left = RIFTS * LEVELS.length - closed; if (left && left <= 4 && stones.placed < STONES) { say(`Осталось разломов: ${left}. Каменных гусей в замке: ${stones.placed} из ${STONES}, без них король не придёт`, 5500); return; }
-    say(q.level < LEVELS.length ? `Разлом закрыт, +${HEAL}% здоровья! Но скоро откроется другой, мощнее` : `Разлом закрыт навсегда! Осталось: ${RIFTS * LEVELS.length - closed}`, 4000);
+    const heal = dangerous() ? HEAL * 2 : HEAL; ev('cl', rifts.indexOf(q)); puff.emitter = q.node.position.add(new V3(0, 1.2, 0)); puff.manualEmitCount = 40; sound('close'); if (!downed) health = Math.min(100, health + heal);
+    q.state = 'closing'; q.t = 0; q.sparks.emitRate = 0; if (isClient()) { q.hold = nowMs() + 1200; score(); if (q.level < LEVELS.length) say(`Волна отбита, +${heal}% здоровья всем!`); return; }
+    closed++; q.on = false; hat.hp = Math.min(100, hat.hp + heal); showHat(); score();
+    if (q.level < LEVELS.length) { q.reopen = BREAK; dropAmmo(); say(`Волна отбита, +${heal}% здоровья! Портал откроется в другом месте, передышка ${BREAK} секунд`, 4500); }
   }
-  function hideRifts() { for (const q of rifts) { q.state = 'off'; q.reopen = 0; q.node.scaling.setAll(1); q.node.setEnabled(false); q.sparks.emitRate = 0;  } }
-  let lonely = 0;
+  const MAX_LIVES = 3, BREAK = 9;                                                         // секунд между волнами
+  function hideRifts() { for (const q of rifts) { q.state = 'off'; q.reopen = 0; q.on = false; q.left = q.count = 0; q.node.scaling.setAll(1); q.node.setEnabled(false); q.sparks.emitRate = 0;  } }
   function updateRifts(dt) {
-    if (mode === 'play' && !over && !isClient() && dangerous()) for (const q of rifts) if (q.reopen > 0 && (q.reopen -= dt) <= 0) {
-      q.level++; openRift(q);
-      if (q.level > warned) { warned = q.level; say(q.level === 2 ? 'Гуси в касках! Первый выстрел в голову собьёт каску' : `Гуси с ножами и в бронежилетах! Укус отнимает ${difficulty === 'hard' ? 70 : 40}%`, 5500); }
-    }
-    // ушли далеко от всех разломов – один из них перебирается поближе
-    if (mode === 'play' && !over && !isClient() && dangerous()) {
-      const open = rifts.filter(q => q.state === 'open'), away = q => preyOf(q.node.position).far;
-      lonely = open.length && open.every(q => away(q) > 34) ? lonely + dt : 0;
-      if (lonely > 5) { lonely = 0; const q = open.reduce((a, b) => away(a) > away(b) ? a : b); openRift(q, false, true); say('Разлом переместился поближе к вам!'); }
+    for (const m of totems) if (m && m.up) { m.t += dt; const k = Math.min(1, m.t / 1.2); m.d.rotation.y += dt * .5; m.n.scaling.setAll(k * k * (3 - 2 * k) || .001); }
+    if (mode === 'play' && !over && !isClient() && !bossUp()) for (const q of rifts) {
+      if (q.reopen > 0 && (q.reopen -= dt) <= 0) { q.reopen = 0; q.level++; openRift(q); q.awake = 0; startWave(q); continue; }
+      if (q.state !== 'open') continue; const far = preyOf(q.node.position).far;
+      if (!q.on) { if (dangerous() && far < 26) { say('Темнота разбудила портал!', 2500); startWave(q); } continue; }
+      const alive = spawnedBy(q), n = q.left + alive; if (n !== q.count) { q.count = n; score(); } if (q.left <= 0 && !q.told) { q.told = true; tiredText(); }
+      q.idle = n ? 0 : q.idle + dt; if (q.idle > (ducks || duckItems.some(o => o.on) ? 40 : 9)) { q.idle = 0; q.left = 1; q.wait = 0; }   // уточка потерялась – портал выпустит ещё одного гуся, и она точно выпадет
     }
     for (const q of rifts) {
       if (q.state === 'off') continue;
       q.t += dt;
       let k = Math.max(.001, Math.min(1, q.t / .8)); k = k < 1 ? k * k * (3 - 2 * k) : 1;
-      if (q.state === 'closing') { k = Math.max(.001, 1 - q.t / .7); if (q.t > .7) { q.state = 'off'; q.node.setEnabled(false); if (!over && mode === 'play' && !isClient()) { if (q.level < LEVELS.length) q.reopen = 1.5; else if (closed === RIFTS * LEVELS.length) stones.placed >= STONES ? startBoss() : victory(); } continue; } }
-      q.awake = (q.awake ?? 1) + ((mode !== 'play' || dangerous() ? 1 : 0) - (q.awake ?? 1)) * Math.min(1, dt * 1.5);          // утром и днём разлом спит: узкий и тусклый
+      if (q.state === 'closing') { k = Math.max(.001, 1 - q.t / .7); if (q.t > .7) { q.state = 'off'; q.node.setEnabled(false); if (!over && mode === 'play' && !isClient()) { if (q.level < LEVELS.length) q.reopen ||= BREAK; else { clearBiome(q); if (closed >= RIFTS * LEVELS.length) stones.placed >= STONES ? startBoss() : victory(); else openRifts(); } } continue; } }
+      q.awake = (q.awake ?? 1) + ((mode !== 'play' ? 1 : q.on ? q.left > 0 || isClient() && !q.spent ? 1 : .55 : 0) - (q.awake ?? 1)) * Math.min(1, dt * 1.5);          // спящий портал узкий и тусклый, выдохшийся – наполовину
       const w = (.35 + .65 * q.awake) * (1 + Math.sin(q.t * 5) * .1 + Math.sin(q.t * 13) * .05);
       q.crack.scaling.set(k * w, .3 * k + .7 * Math.sqrt(k), 1); q.halo.scaling.setAll(k * (1 + Math.sin(q.t * 3) * .07));
       q.halo.visibility = Math.max(.12, Math.min(1, (V3.Distance(cam.position, q.halo.getAbsolutePosition()) - 1.5) / 3)) * (.25 + .75 * q.awake);   // вплотную сияние не заливает экран
@@ -1724,10 +1757,11 @@ function start(saved) {
   const ammoItems = Array.from({ length: 4 }, () => makeItem('ammo', [['box', [.3, .16, .2], [0, .08, 0], '#4d5c34'], ['box', [.31, .03, .21], [0, .16, 0], '#39452a'], ['box', [.2, .07, .005], [0, .08, -.102], '#f2b233'],
     ...[-.09, -.03, .03, .09].flatMap(x => [['cap', [.02, .12], [x, .21, 0], '#d9a53a'], ['ball', [.036, .06, .036], [x, .265, 0], '#b5623a']])], 1.15, ICON.ammo));
   // Добыча с гусей: горсть патронов и уточка, которой закрывают разлом
-  const LOOT = { ammo: .25, lure: .1, meal: .1, armor: .12, rounds: 3, duck: .22, sureDuck: 6 };   // вероятности; sureDuck – столько гусей подряд без уточки, и следующая выпадет точно
+  const LOOT = { ammo: .3, lure: .1, meal: .1, armor: .12, rounds: 3, duck: .1 };   // вероятности; последний гусь волны несёт уточку всегда
   const bullets = xs => xs.flatMap(([x, z]) => [['cap', [.024, .15], [x, .08, z], '#d9a53a'], ['ball', [.044, .08, .044], [x, .15, z], '#b5623a']]);
   const DUCK_PARTS = [['ball', [.3, .22, .38], [0, .12, 0], '#ffd21f'], ['ball', [.13, .12, .16], [0, .2, -.17], '#ffd21f'], ['ball', [.09, .13, .22], [-.14, .14, -.01], '#f7bd10'], ['ball', [.09, .13, .22], [.14, .14, -.01], '#f7bd10'],
     ['ball', [.2, .2, .2], [0, .3, .1], '#ffd21f'], ['ball', [.12, .04, .13], [0, .28, .21], '#f2641f'], ['ball', [.045, .055, .03], [-.05, .33, .185], '#ffffff'], ['ball', [.045, .055, .03], [.05, .33, .185], '#ffffff'], ['ball', [.024, .032, .02], [-.048, .33, .198], '#14100e'], ['ball', [.024, .032, .02], [.048, .33, .198], '#14100e']];
+  const totems = BIOMES.map(b => { if (!b.camp) return null; const n = new B.TransformNode('totem', scene), [x, z] = b.camp, y = floorAt(x, z); n.position.set(x, y, z); piece(n, [['box', [1.1, .3, 1.1], [0, .15, 0], '#7d7983'], ['box', [.8, .7, .8], [0, .65, 0], '#8b8790'], ['box', [1, .16, 1], [0, 1.08, 0], '#99949c']]); const d = new B.TransformNode('totemDuck', scene); d.parent = n; d.position.y = 1.16; d.scaling.setAll(2.3); d.rotation.y = Math.PI; const m = piece(d, DUCK_PARTS.map(q => [q[0], q[1], q[2], q[3] === '#ffffff' || q[3] === '#14100e' ? q[3] : '#f6c02c'])); m.material = campGold; const g = B.MeshBuilder.CreateGround('totemGlow', { width: 4.4, height: 4.4 }, scene); g.parent = n; g.position.y = .05; g.metadata = {}; g.alphaIndex = 3; n.setEnabled(false); return { n, d, g, x, z, up: false, t: 1 }; });
   ICON.duck = '<svg viewBox="0 0 24 24"><path d="M9 3a4 4 0 0 0-4 4.5L2 9l3 1.5c.5 1 1 1.5 1 2.5-2 5 1 8 6 8 6 0 10-3 10-10-2 2-5 2.5-8 2-1-1.5-1-2.5-1-5a4.5 4.5 0 0 0-4-5z"/></svg>';
   const clipItems = Array.from({ length: 5 }, () => makeItem('clip', bullets([[-.06, 0], [.06, 0], [0, .08]]), 1.1));
   const duckItems = Array.from({ length: 6 }, () => makeItem('duck', DUCK_PARTS, 1.15));
@@ -1769,10 +1803,10 @@ function start(saved) {
   }
   function returnWeapons() { for (const [item, spot] of homes) putItem(item, ...spot); }
   const items = [pistolItem, rifleItem, knifeItem, stickItem, ...ammoItems, ...clipItems, ...duckItems, ...lureItems, ...mealItems, ...bombItems, shotgunItem, ...armorItems, ...perkItems, ...stoneItems];
-  let ducks = 0, dry = 0;                                                  // уточек в кармане; сколько гусей подряд без уточки
-  function dropLoot(p) {
-    const give = (pool, dx) => { const q = pool.find(o => !o.on); if (q) putItem(q, p.x + dx, p.z, .04); return !!q; };
-    if (++dry >= LOOT.sureDuck || Math.random() < LOOT.duck) { if (give(duckItems, 0)) { dry = 0; sound('pick'); } }
+  let ducks = 0;                                                  // уточек в кармане
+  function dropLoot(p, sure = false) {
+    const give = (pool, dx) => { const q = pool.find(o => !o.on) || sure && pool[0]; if (q) putItem(q, p.x + dx, p.z, .04); return !!q; };
+    if (sure || Math.random() < LOOT.duck) { if (give(duckItems, 0)) sound('pick'); }
     else if (Math.random() < LOOT.meal) give(mealItems, 0);
     else if (Math.random() < LOOT.armor) give(armorItems, 0);
     else if (Math.random() < LOOT.lure) { if (give(lureItems, 0)) sound('squeak'); }
@@ -1845,9 +1879,9 @@ function start(saved) {
       if (q.kind === 'meal') { health = 100; score(); say('Запечённый гусь с яблоком! Здоровье восстановлено'); continue; }
       if (q.kind === 'armor') { armor = Math.min(100, armor + 50); score(); say(`Бронежилет! Броня: ${armor}%. Она первой принимает урон`); continue; }
       if (q.kind === 'perk') { const was = perk.held || perk.active; perk.held = q.perk; perk.active = null; showPerk(); sound('perk'); say(`${was ? 'Перк заменён' : 'Перк'}: ${PERKS[q.perk].name.toLowerCase()} – ${PERKS[q.perk].text}. Нажмите его кнопку${touchDevice ? '' : ' или F'}`, 5000); continue; }
-      if (q.kind === 'stone') { stones.held++; score(); sound('stone'); say(stones.held + stones.placed === STONES ? 'Все семь каменных гусей найдены! Отнесите их в тронный зал замка' : `Каменный гусь! Найдено: ${stones.held + stones.placed} из ${STONES}. Отнесите на вершину горы`, 5000); continue; }
+      if (q.kind === 'stone') { stones.held++; score(); sound('stone'); say(stones.held + stones.placed === STONES ? 'Все семь каменных гусей найдены! Отнесите их в тронный зал замка' : `Каменный гусь! Найдено: ${stones.held + stones.placed} из ${STONES}. Отнесите в тронный зал замка`, 5000); continue; }
       if (q.kind === 'shotgun') { owned.add('shotgun'); buck += BUCK; setGun('shotgun'); say(`Дробовик! Патронов: ${buck}. Бьёт сразу всех перед вами, но только вблизи`, 4500); continue; }
-      if (q.kind === 'duck') { ducks++; score(); showWeapon(); say(closed || ducks > 1 ? 'Ещё уточка!' : 'Уточка! Подойдите к разлому и киньте её внутрь, тогда он закроется', 4500); continue; }
+      if (q.kind === 'duck') { ducks++; score(); showWeapon(); say(closed || ducks > 1 ? 'Ещё уточка!' : 'Уточка! Когда портал выдохнется, подойдите и киньте её внутрь', 4500); continue; }
       if (q.kind === 'lure') { lures++; showWeapon(); say('Радужная приманка! Киньте её, и все гуси побегут к ней', 4500); continue; }
       if (q.kind === 'knife') { owned.add('knife'); if (weapon === 'fists') setGun('knife'); else showWeapon(); say('Нож! Без бронежилета гусь падает с одного удара', 4500); continue; }
       if (q.kind === 'rifle') { owned.add('rifle'); shells += SHELLS; setGun('rifle'); say(`Снайперская винтовка! Патронов: ${shells}. Пробивает каски и бронежилеты`, 4500); continue; }
@@ -1862,10 +1896,11 @@ function start(saved) {
   // ───────── Бросок уточки ─────────
   const flying = Array.from({ length: 3 }, () => { const node = new B.TransformNode('flyDuck', scene); piece(node, DUCK_PARTS); node.setEnabled(false); return { node, on: false, v: new V3() }; });
   const THROW_RANGE = 9;
+  const canClose = q => isClient() ? q.on && q.spent : drained(q);
   function riftAhead(cone = .5) {                                          // открытый разлом, на который смотрит игрок
     let best = null, off = cone; const P = player.position;
     for (const q of rifts) {
-      if (q.state !== 'open' || q.t < .6) continue; const p = q.node.position, x = p.x - P.x, z = p.z - P.z, l = Math.hypot(x, z), a = l < 1 ? 0 : Math.abs(angleDiff(Math.atan2(x, z), yaw));
+      if (q.state !== 'open' || q.t < .6 || !canClose(q)) continue; const p = q.node.position, x = p.x - P.x, z = p.z - P.z, l = Math.hypot(x, z), a = l < 1 ? 0 : Math.abs(angleDiff(Math.atan2(x, z), yaw));
       if (l < THROW_RANGE && a < off && seeOver(P.x, P.z, p.x, p.z)) { off = a; best = q; }
     }
     return best;
@@ -2142,7 +2177,7 @@ function start(saved) {
       if (!f.on) continue; const p = f.node.position, N = Math.max(1, Math.ceil(f.v.length() * dt / .07)), h = dt / N;
       for (let i = 0; i < N && f.on; i++) {
         const landed = fly(p, f.v, h);
-        const q = rifts.find(o => o.state === 'open' && Math.hypot(o.node.position.x - p.x, o.node.position.z - p.z) < .85 && p.y < o.node.position.y + 2.5);
+        const q = rifts.find(o => o.state === 'open' && canClose(o) && Math.hypot(o.node.position.x - p.x, o.node.position.z - p.z) < .85 && p.y < o.node.position.y + 2.5);
         if (q) { f.on = false; f.node.setEnabled(false); if (!f.ghost) closeRift(q); break; }
         if (landed) {                              // мимо: лежит и ждёт, пока её поднимут снова
           f.on = false; f.node.setEnabled(false); if (f.ghost) break; const spot = duckItems.find(o => !o.on), { x: x1, z: z1 } = (() => { const q = { x: p.x, z: p.z }; keepIn(q, 1); return q; })();
@@ -2166,12 +2201,13 @@ function start(saved) {
   // ───────── Правила игры ─────────
   let difficulty = 'easy', armor = 0, health = 100, hitT = 0, hitHead = false, hurtT = 0, shield = false, tapShot = 0;                                            // hurtT – неуязвимость после укуса
   let mode = 'menu', over = false, kills = 0, best = 0, playTime = 0, fieldIn = 0, cool = 0, aimT = 0, kick = 0, flashT = 0, firing = false, spent = false, target = null;
-  const loadBest = () => { best = 0; try { best = +localStorage.getItem('goose-time-12-' + difficulty) || 0; } catch {} };
+  const loadBest = () => { best = 0; try { best = +localStorage.getItem('goose-time-13-' + difficulty) || 0; } catch {} };
   try { if (localStorage.getItem('goose-level') === 'hard') difficulty = 'hard'; } catch {}
   loadBest();
   const clockText = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   const score = () => {
-    $('score').textContent = bossUp() ? `Побеждено гусей: ${kills}` : `Разломы ${closed}/${RIFTS * LEVELS.length} · Камни ${stones.placed}/${STONES}` + (stones.held ? ` +${stones.held}` : '') + (ducks ? ` · Уточек: ${ducks}` : '');
+    const act = rifts.filter(q => !q.done && (q.on || q.reopen > 0 || q.pending || q.state === 'closing' && q.level < LEVELS.length)).sort((a, b) => Math.hypot(a.node.position.x - player.position.x, a.node.position.z - player.position.z) - Math.hypot(b.node.position.x - player.position.x, b.node.position.z - player.position.z))[0], waveLine = () => act ? act.on ? `${act.biome.name} ${act.level}/${LEVELS.length} · ${act.count ? 'Гусей: ' + act.count : 'Нужна уточка'}` : `${act.biome.name}: передышка` : `Порталы ${cleared()}/${RIFTS} · Камни ${stones.placed}/${STONES}`;
+    $('score').textContent = bossUp() ? `Побеждено гусей: ${kills}` : waveLine() + (stones.held ? ` +${stones.held}` : '') + (ducks ? ` · Уточек: ${ducks}` : '');
     $('armor').hidden = !armor; $('armor').textContent = `Броня ${armor}%`; $('boathp').hidden = boat.seat < 0; $('boathp').textContent = `Лодка ${Math.ceil(boat.hp)}%`;
     const bar = $('hp'); bar.lastChild.textContent = health + '%'; bar.firstChild.style.transform = `scaleX(${health / 100})`; bar.firstChild.style.background = health > 65 ? '#3f9a4a' : health > 30 ? '#c77a12' : '#d8402b';
     bar.setAttribute('aria-label', `Здоровье: ${health}%`);
@@ -2203,7 +2239,7 @@ function start(saved) {
   let bomberTip = false;
   function spawnGoose(q) {                                                 // гусь выходит из своего разлома
     const d = geese.find(g => g.state === 'off' && !g.crew), p = q.node.position; if (!d) return false;
-    q.wait = SPAWN_EVERY; d.rift = q; d.state = 'run'; d.gen = (d.gen || 0) + 1; equip(d, q.level, kills > 2 && Math.random() < BOMBER.chance && !geese.some(g => g.state === 'run' && g.bomber));
+    q.wait = (SPAWN_EVERY - Math.min(1.6, cleared() * .27)) / (1 + .4 * (teamSize() - 1)); d.rift = q; const last = q.left === 1; if (q.left > 0) q.left--; let tier = q.biome ? tierOf(q) : q.level; if (q.biome && tier > 1 && Math.random() < .3) tier--; d.state = 'run'; d.gen = (d.gen || 0) + 1; equip(d, tier, !last && kills > 2 && Math.random() < BOMBER.chance && !geese.some(g => g.state === 'run' && g.bomber));
     if (d.bomber && !bomberTip) { bomberTip = true; say('Гусь с динамитом! Выстрелите в динамит издалека – взорвутся все вокруг', 5500); }
     placeGoose(d, p.x, p.z, Math.atan2(preyOf(p).pl.pos.x - p.x, prey.pl.pos.z - p.z), .01);
     sound('honk'); return true;
@@ -2276,10 +2312,10 @@ function start(saved) {
       runField(dt);
       let alive = geese.filter(d => d.state === 'run' && !d.crew).length;
       updateDay(dt);
-      const ready = !dangerous() ? [] : rifts.filter(q => q.state === 'open' && (q.wait -= dt) <= 0 && preyOf(q.node.position).far < 45).sort((a, b) => a.wait - b.wait);   // кто дольше ждёт, тот первый
+      const ready = rifts.filter(q => q.state === 'open' && q.on && q.left > 0 && (q.wait -= dt) <= 0 && preyOf(q.node.position).far < 45).sort((a, b) => a.wait - b.wait);   // кто дольше ждёт, тот первый
       for (const q of ready) if (alive < maxGeese() && spawnGoose(q)) alive++;
     }
-    const pace = 1.7 + Math.min(1.3, kills * .02);                         // с каждым гусем остальные чуть быстрее
+    const pace = (1.7 + Math.min(1.3, closed * .07)) * (dangerous() ? 1.12 : 1);   // с каждой отбитой волной гуси быстрее, ночью ещё злее
     for (const d of geese) {
       if (d.state === 'off') continue;
       d.t += dt; const n = d.node, p = n.position;
@@ -2288,7 +2324,7 @@ function start(saved) {
         if (d.t > .65) { d.state = 'off'; n.setEnabled(false); } continue;
       }
       if (d.crew) { crewGoose(d, dt); continue; }
-      const { pl, far } = preyOf(p); if (d.state === 'run' && mode === 'play' && far > 80 && hat.goose !== d) { d.state = 'off'; n.setEnabled(false); continue; }   // отстал
+      const { pl, far } = preyOf(p); if (d.state === 'run' && mode === 'play' && far > 80 && hat.goose !== d) { if (d.rift?.on) d.rift.left++; d.state = 'off'; n.setEnabled(false); continue; }   // отстал
       n.scaling.setAll(Math.min(1, d.t * 2.5 + .01));
       if (d.fuse > 0 && mode === 'play' && (d.fuse -= dt) <= 0) { detonate(d); continue; }
       if (d.bomber) { if (Math.floor(d.t * 2.2) !== Math.floor((d.t - dt) * 2.2) && Math.hypot(p.x - player.position.x, p.z - player.position.z) < 16) sound('fuse'); d.bomb.rotation.z = Math.sin(d.t * 18) * .06; }
@@ -2483,7 +2519,7 @@ function start(saved) {
     d.v.copyFrom(at.subtract(foreign?.pos || player.position)); d.v.y = 0; d.v.normalize().scaleInPlace(3.5); d.v.y = 4.5;
     if (hat.goose === d) dropHat(d.node.position);
     kills++; const q = d.rift;
-    if (d.bomber) { const b = bombItems.find(o => !o.on); if (b) putItem(b, d.node.position.x, d.node.position.z, .04); } else if (q) dropLoot(d.node.position);
+    if (d.bomber) { const b = bombItems.find(o => !o.on); if (b) putItem(b, d.node.position.x, d.node.position.z, .04); } else if (q) dropLoot(d.node.position, !!q.on && q.left <= 0 && !spawnedBy(q));
     score();
   }
   function shoot() {
@@ -2552,7 +2588,7 @@ function start(saved) {
   function gameOver(title = 'Гуси вас закусали', text = 'Они так и не поверили, что это шапка') {
     if (over || revive || downed) return;
     if (revives > 0) { revives--; startRevive(); return; }
-    if (net.on) return goDown();
+    if (net.on) return goDown(); if (canRetreat()) return retreat();
     finish(false, title, `${text}. Побеждено гусей: ${kills}`, 'Ещё раз', 'В главное меню');
   }
 
@@ -2569,7 +2605,7 @@ function start(saved) {
   function showLives() { const b = $('lives'); b.innerHTML = ICON.duck + '<b></b>'; b.lastChild.textContent = revives; b.setAttribute('aria-label', `Возрождений: ${revives}`); }
   function startRevive() {
     const P = player.position, y = floorAt(P.x, P.z, P.y - HALF); vault = null; if (boat.seat >= 0) leaveBoat(); armor = 0; perk.held = perk.active = null; showPerk(); running = false; firing = false; tapShot = 0; resetStick(); look.id = null; setZoom(false); hatLost = hat.hp <= 0; if (!net.on || hatMine()) { if (isClient()) { ev('wear'); hat.hold = nowMs() + 900; } wearHat(); hat.hp = 100; } showHat(); if (hatLost) hatOnHead.setEnabled(false);
-    owned.clear(); owned.add('fists'); ammo = shells = buck = sticks = lures = 0; for (const o of net.on ? [charge] : [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } setWeapon('fists'); returnWeapons(); showLives(); score();
+    ammo = Math.ceil(ammo / 2); shells = Math.ceil(shells / 2); buck = Math.ceil(buck / 2); for (const o of net.on ? [charge] : [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } setWeapon('fists'); showLives(); score();
     let dir = 0, room = -1;                                                // камера встаёт туда, где просторнее
     for (let i = 0; i < 14; i++) {
       const a = yaw + i * .449, x = Math.sin(a), z = Math.cos(a); ray.origin.set(P.x, y + 1.5, P.z); ray.direction.set(x, .08, z); ray.length = 5.5; const hit = scene.pickWithRay(ray, blocksCam); let far = hit?.hit ? hit.distance - .35 : 5;
@@ -2580,7 +2616,7 @@ function start(saved) {
   }
   function endRevive() {
     skyDuck.setEnabled(false); for (const b of beams) b.setEnabled(false); gold.emitRate = 0; body.rotation.x = 0; body.position.y = -HALF; app.classList.remove('cut'); if (!revive) return;
-    player.position.y = revive.y + HALF; revive = null; setView(true); setWeapon('fists'); hurtT = 4; shield = true; pitch = .05; freshField(); say('Оружие вернулось туда, где вы его нашли', 4500);
+    player.position.y = revive.y + HALF; revive = null; setView(true); setWeapon(usable('pistol') ? 'pistol' : hands()); hurtT = 4; shield = true; pitch = .05; freshField(); say('Великая Утка вернула вас. Половина патронов потеряна', 4500);
   }
   function updateRevive(dt) {
     const R = revive, P = player.position, x = P.x, z = P.z; R.t += dt; const t = R.t, dx = Math.sin(R.dir), dz = Math.cos(R.dir); cam.fov = baseFov; for (const m of skinned) m.visibility = 1;
@@ -2602,11 +2638,11 @@ function start(saved) {
   }
   function victory(king = false, who = null) {
     if (net.on) { who ||= [downed ? -1 : net.slot, ...[...net.mates.values()].filter(m => m.ready && !m.down).map(m => m.slot)].filter(n => n >= 0); net.riders = who; }   // домой едут те, кто на ногах
-    const key = (king ? 'goose-king-13-' : 'goose-time-12-') + difficulty; let best = 0; try { best = +localStorage.getItem(key) || 0; } catch {}   // у победы над королём свой рекорд
+    const key = (king ? 'goose-king-14-' : 'goose-time-13-') + difficulty; let best = 0; try { best = +localStorage.getItem(key) || 0; } catch {}   // у победы над королём свой рекорд
     if (net.host) net.end = king ? 3 : 1; downed = null; app.classList.remove('downed');
     const record = !best || playTime < best; if (record) { best = playTime; try { localStorage.setItem(key, best); } catch {} }
     loadBest();
-    startEnding(king, `${king ? 'Король гусей побеждён' : 'Все разломы закрыты'} за ${clockText(playTime)}. ${king ? '' : 'Король гусей так и не показался: его зовут семь каменных гусей в тронном зале замка. '}${record ? 'Это рекорд!' : 'Рекорд:\u00a0' + clockText(best)}`);
+    startEnding(king, `${king ? 'Король гусей побеждён' : 'Все порталы закрыты'} за ${clockText(playTime)}. ${king ? '' : 'Король гусей так и не показался: его зовут семь каменных гусей в тронном зале замка. '}${record ? 'Это рекорд!' : 'Рекорд:\u00a0' + clockText(best)}`);
   }
 
   // ───────── Финал: ну его, этот отдых ─────────
@@ -2800,8 +2836,8 @@ function start(saved) {
     if (i !== phaseNow) {
       if (phaseNow !== null) for (let k = 0; k < teamSize(); k++) dropAmmo();
       const was = phaseNow === null ? null : PHASES[phaseNow]; phaseNow = i; $('clock').className = q.danger ? 'danger' : ''; $('clock').querySelector('path').setAttribute('d', ICONS[q.icon]);
-      if (was && q.danger && !was.danger) { let n = 0; for (const o of rifts) if (o.state === 'open') o.wait = .6 + n++ * 1.1; say('Вечер. Гуси лезут из разломов! Где-то появились патроны', 4500); sound('honk'); }
-      else if (was && !q.danger && was.danger) { revives++; showLives(); sound('squeak'); if (downed) { revives--; showLives(); getUp(100); } placePerks(); boatMorning(); const slept = turret.on; if (!isClient()) setTurret(false); say(`Утро! +1 возрождение, лодка у причала, перки в новых местах${slept ? '. Турель выключилась' : ''}`, 5500); }
+      if (was && q.danger && !was.danger) { say('Вечер. Гуси злее, а порталы рядом просыпаются сами. Зато волна даёт вдвое больше здоровья', 5500); sound('honk'); }
+      else if (was && !q.danger && was.danger) { if (downed) getUp(100); else { revives = Math.max(revives, Math.min(MAX_LIVES, revives + 1)); showLives(); } sound('squeak'); placePerks(); boatMorning(); const slept = turret.on; if (!isClient()) setTurret(false); say(`Утро! Возрождений: ${revives}, лодка у причала, перки в новых местах${slept ? '. Турель выключилась' : ''}`, 5500); }
       else if (was) say(q.icon === 'moon' ? 'Ночь. Гуси не спят. Где-то появились патроны' : 'День. Где-то появились патроны', 4500);
     }
     const text = `${q.name} ${clockText(left)}`, el = $('clock').lastChild; if (el.textContent !== text) el.textContent = text;
@@ -2959,7 +2995,7 @@ function start(saved) {
 
   const act = $('act'); let near = null, reach = 0;
   let throwReady = false;
-  function action() { if (revive || intro || downed || paused) return; if (throwReady && !over && mode === 'play') { if (cool <= 0) throwDuck(); return; } if (over || mode !== 'play') return; if (switchNear) return pullSwitch(); if (cart.near) return callCart(); if (boat.seat >= 0) { if (!vault) jumpOff(); return; } if (near) toggleDoor(near); else if (boatNear) enterBoat(); else if (nearWindow && !vault && !over && mode === 'play') startVault(nearWindow); }
+  function action() { if (revive || intro || downed || paused) return; if (throwReady && !over && mode === 'play') { if (cool <= 0) throwDuck(); return; } if (over || mode !== 'play') return; if (portalNear) return wakeRift(portalNear); if (tripNear) return openTrip(); if (switchNear) return pullSwitch(); if (cart.near) return callCart(); if (boat.seat >= 0) { if (!vault) jumpOff(); return; } if (near) toggleDoor(near); else if (boatNear) enterBoat(); else if (nearWindow && !vault && !over && mode === 'play') startVault(nearWindow); }
   act.addEventListener('pointerdown', e => { e.preventDefault(); hideHint(); action(); });   // срабатывает сразу при касании
   act.addEventListener('click', e => { if (e.detail === 0) action(); });                     // клавиатура и скринридер
   $('swap').addEventListener('pointerdown', e => { e.preventDefault(); swapWeapon(); }); $('swap').addEventListener('click', e => { if (e.detail === 0) swapWeapon(); });
@@ -3098,8 +3134,9 @@ function start(saved) {
     if (best !== near) { if (near) near.leaf.renderOverlay = false; near = best; if (near) near.leaf.renderOverlay = true; }
     boatNear = !vault && boat.alive && boat.seat < 0 && !best && !nearWindow && besideBoat();
     throwReady = !vault && boat.seat !== 0 && ducks > 0 && !!riftAhead(near || nearWindow ? .2 : .5);   // можно кинуть, не меняя оружия
+    portalNear = !vault && boat.seat !== 0 && rifts.find(q => q.state === 'open' && !q.on && q.t > .8 && Math.hypot(player.position.x - q.node.position.x, player.position.z - q.node.position.z) < (boat.seat > 0 ? 7 : 4)) || null; tripNear = !vault && boat.seat < 0 && !bossUp() && campNear() >= 0;
     switchNear = !vault && boat.seat < 0 && !turret.on && Math.hypot(player.position.x - SWITCH.x, player.position.z - SWITCH.z) < 1.9;
-    const label = throwReady ? 'Кинуть' : switchNear ? 'Турель' : cart.near ? cart.near === 1 ? 'Поехали' : 'Вызвать' : boat.seat >= 0 ? 'Прыгнуть' : boatNear ? 'В лодку' : near ? (near.open ? 'Закрыть' : 'Открыть') : nearWindow ? nearWindow.ledge ? 'Залезть' : nearWindow.fence ? 'Перелезть' : (houseAt(player.position.x, player.position.z) ? 'Вылезти' : 'Залезть') : 'Действие', enabled = !!(near || nearWindow || throwReady || switchNear || cart.near || boatNear || (boat.seat >= 0 && !vault));
+    const label = throwReady ? 'Кинуть' : portalNear ? 'Разбудить' : tripNear ? 'Переход' : switchNear ? 'Турель' : cart.near ? cart.near === 1 ? 'Поехали' : 'Вызвать' : boat.seat >= 0 ? 'Прыгнуть' : boatNear ? 'В лодку' : near ? (near.open ? 'Закрыть' : 'Открыть') : nearWindow ? nearWindow.ledge ? 'Залезть' : nearWindow.fence ? 'Перелезть' : (houseAt(player.position.x, player.position.z) ? 'Вылезти' : 'Залезть') : 'Действие', enabled = !!(portalNear || tripNear || near || nearWindow || throwReady || switchNear || cart.near || boatNear || (boat.seat >= 0 && !vault));
     if (act.textContent !== label) act.textContent = label;
     if (act.disabled === enabled) act.disabled = !enabled;
   }
@@ -3249,7 +3286,7 @@ function start(saved) {
     updateGrenades(dt); raft.t += dt;
     if (raft.state === 'sink') { placeRaft(); if (raft.t > 2.6) hideRaft(RAFT.again); return; }
     if (isClient()) { raft.at = -1; if (raft.state === 'run') { const g = glide(raft.log, nowMs() - (net.hostMate ? lagOf(net.hostMate) : 110)); if (g) { raft.x = g[0]; raft.z = g[2]; raft.yaw = g[3]; } placeRaft(); } return; }
-    if (raft.state === 'off') { const q = dangerous() && !bossUp() && !over && rifts.find(o => o.water && o.state === 'open'); if (q && (raft.wait -= dt) <= 0) launchRaft(q); return; }
+    if (raft.state === 'off') { const q = !bossUp() && !over && rifts.find(o => o.i === 2 && o.state === 'open' && o.on && o.left > 0); if (q && (raft.wait -= dt) <= 0) launchRaft(q); return; }
     if (raft.at < 0) { let bd = 1e9; RAFT_WAY.forEach(([x, z], i) => { const [u, v] = RAFT_WAY[(i + 2) % RAFT_WAY.length], d = Math.hypot(x - raft.x, z - raft.z) + Math.abs(angleDiff(Math.atan2(u - x, v - z), raft.yaw)) * 2; if (d < bd) { bd = d; raft.at = i; } }); }   // игру вёл другой телефон
     if (helm.state !== 'run' && lobber.state !== 'run') { if ((raft.empty = (raft.empty || 0) + dt) > 1.2) { raft.empty = 0; sinkRaft(); } placeRaft(); return; } raft.empty = 0;
     const steers = helm.state === 'run' && helm.stun <= 0 && helm.frozen <= 0, bx = boat.x - raft.x, bz = boat.z - raft.z, bl = Math.hypot(bx, bz) || 1, stuck = boat.alive && bl < 3.2 && (bx * Math.sin(raft.yaw) + bz * Math.cos(raft.yaw)) / bl > .3, manned = boat.seat >= 0 || [...net.mates.values()].some(m => m.ready && m.seat >= 0);
@@ -3270,7 +3307,7 @@ function start(saved) {
   piece(turret.head, [['box', [.46, .36, .6], [0, 0, -.05], '#4d5c34'], ['box', [.5, .07, .64], [0, .2, -.05], '#39452a'], ['box', [.1, .1, 1.05], [0, 0, .72], '#2a2d31'], ['box', [.17, .17, .2], [0, 0, 1.26], '#17181b'], ['box', [.24, .26, .34], [.34, -.04, -.08], '#8a6a2c'], ['box', [.06, .46, .5], [-.27, .02, .12], '#f2b233']]);
   box('millpanel', .62, .8, .14, SWITCH.x, SWITCH.y - .42, SWITCH.z, '#33363b'); box('millpanel', .5, .12, .04, SWITCH.x, SWITCH.y + .22, SWITCH.z - .08, '#f2b233'); merge('millpanel', M.paint, { cast: false }); const lever = new B.TransformNode('lever', scene); lever.position.set(SWITCH.x, SWITCH.y - .08, SWITCH.z - .09); piece(lever, [['box', [.07, .34, .06], [0, .14, -.03], '#c9ccd0'], ['ball', [.15, .15, .15], [0, .32, -.04], '#c8321f']]);
   const powerLamps = [[SWITCH.x + .2, SWITCH.y + .06, SWITCH.z - .1, null], [0, .3, -.2, turret.head]].map(([x, y, z, par]) => { const m = B.MeshBuilder.CreateSphere('power', { diameter: .13, segments: 8 }, scene); m.parent = par; m.position.set(x, y, z); m.material = powerMat; m.metadata = {}; return m; });
-  const turretShot = tracer.clone('turretShot'), turretFlash = B.MeshBuilder.CreateIcoSphere('turretFlash', { radius: .24, subdivisions: 1 }, scene); turretShot.metadata = {}; turretShot.isVisible = false; turretFlash.parent = turret.head; turretFlash.position.z = 1.45; turretFlash.material = flash.material; turretFlash.metadata = {}; turretFlash.isVisible = false; let switchNear = false;
+  const turretShot = tracer.clone('turretShot'), turretFlash = B.MeshBuilder.CreateIcoSphere('turretFlash', { radius: .24, subdivisions: 1 }, scene); turretShot.metadata = {}; turretShot.isVisible = false; turretFlash.parent = turret.head; turretFlash.position.z = 1.45; turretFlash.material = flash.material; turretFlash.metadata = {}; turretFlash.isVisible = false; let switchNear = false, portalNear = null, tripNear = false;
   function setTurret(on, quiet) { if (turret.on === on) return; turret.on = on; turret.cool = 1.2; if (quiet) return; if (on) { sound('perk'); say('Турель на мосту у фермы включена. Проработает до утра', 4500); } }
   function pullSwitch() { if (turret.on) return; sound('knock'); if (isClient()) { ev('tur'); return; } setTurret(true); }
   const turretMuzzle = () => V3.TransformCoordinates(new V3(0, 0, 1.4), turret.head.computeWorldMatrix(true));
@@ -3366,7 +3403,7 @@ function start(saved) {
   }
   function placeStone() {
     if (stones.placed >= STONES) return; stones.statues[stones.placed++].setEnabled(true); sound('stone'); score();
-    if (stones.placed === STONES) { altarGlow.setEnabled(true); sound('holy'); say('Каменный круг собран! Закройте последний разлом, и король гусей выйдет', 6500); }
+    if (stones.placed === STONES) { altarGlow.setEnabled(true); sound('holy'); say('Каменный круг собран! Закройте последний портал, и король гусей выйдет', 6500); }
     else say(`В тронном зале каменных гусей: ${stones.placed} из ${STONES}`, 4500);
   }
 
@@ -3426,7 +3463,7 @@ function start(saved) {
     for (const d of geese) { d.state = 'off'; d.node.setEnabled(false); } if (hatOff()) wearHat(); firing = false; tapShot = 0; resetStick(); look.id = null; setZoom(false); for (const k in keys) keys[k] = false;
     Object.assign(boss, { state: 'show', t: 0, clock: 0, yaw: Math.PI, x: ALTAR.x, y: ALTAR.y, z: ALTAR.z, hp: BOSS.hp[difficulty] * (1 + .6 * (teamSize() - 1)), max: BOSS.hp[difficulty] * (1 + .6 * (teamSize() - 1)), act: null, wait: 2.5, frozen: 0, lean: 0, jump: 0, shift: 0, calls: 0, calls9: false, spawn: 8, ammo: 9 }); boss.node.scaling.setAll(.01); boss.node.setEnabled(true); poseBoss(0);
     const q = rifts[0]; q.state = 'boss'; q.t = 0; q.node.position.set(ALTAR.x, ALTAR.y, ALTAR.z + .6); q.node.scaling.setAll(6.5); q.node.setEnabled(true); q.sparks.emitter.copyFrom(q.node.position); q.sparks.emitRate = 60;
-    setDay(DUSK + 46); setView(false); intro = { t: 0, rang: 0 }; app.classList.add('cut', 'boss'); $('hurt').style.opacity = 0; sound('rift'); say('Последний разлом закрыт. Каменные гуси зовут вас в замок', 3500);
+    setDay(DUSK + 46); setView(false); intro = { t: 0, rang: 0 }; app.classList.add('cut', 'boss'); $('hurt').style.opacity = 0; sound('rift'); say('Последний портал закрыт. Каменные гуси зовут вас в замок', 3500);
   }
   function updateIntro(dt) {
     const I = intro; I.t += dt; const t = I.t, ring = (n, at, fn) => { if (t > at && I.rang < n) { I.rang = n; fn(); } }; cam.fov = baseFov; updateRifts(dt); updateTrees(dt);
@@ -3503,13 +3540,13 @@ function start(saved) {
     flash.isVisible = tracer.isVisible = false; hint.style.opacity = 0;
     health = 100; hitT = 0; closed = hurtT = tapShot = 0; warned = 1; $('hurt').style.opacity = 0;
     revive = null; endRevive(); revives = 1; bomberTip = false; showLives(); hat.hp = 100; wearHat(); for (const d of geese) d.peckIn = d.lunge = 0;
-    owned.clear(); owned.add('fists'); ammo = ducks = dry = shells = buck = sticks = lures = 0; for (const o of [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } blastT = shake = 0; fireball.setEnabled(false); mendHouses(); for (const f of flying) { f.on = false; f.node.setEnabled(false); } punchT = 0; for (const q of items) { q.on = false; q.node.setEnabled(false);  }
+    owned.clear(); owned.add('fists'); ammo = ducks = shells = buck = sticks = lures = 0; for (const o of [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } blastT = shake = 0; fireball.setEnabled(false); mendHouses(); for (const f of flying) { f.on = false; f.node.setEnabled(false); } punchT = 0; for (const q of items) { q.on = false; q.node.setEnabled(false);  }
     mendWindows(); mendFence(); vault = null; windowTip = false; body.position.y = -HALF; paused = false; app.classList.remove('paused'); $('pausebox').hidden = true;
     for (const h of lostHelmets) { h.t = 9; h.n.setEnabled(false); }
     for (const d of geese) { d.state = 'off'; d.node.setEnabled(false); } hideRaft(RAFT.first); raft.tip = false; setTurret(false, true); setKeep('', true); setRubble(false, true); setRubble(true); Object.assign(cart, { s: cart.len, v: 0, go: 0, ride: false }); turret.tip = false; turret.yaw = -1.57; turret.prey = null;
     for (const d of doors) { d.open = false; d.angle = d.target = d.peck = 0; }
     downed = null; app.classList.remove('downed'); net.end = 0; $('other').hidden = $('again').hidden = false;
-    hideRifts(); hideBoss(); intro = null; crowned = false; trophy.setEnabled(false); trunkLid.setEnabled(false); app.classList.remove('cut'); mendTrees();
+    closeTrip(); camps.length = 0; for (const q of rifts) { q.done = false; q.level = 1; } raiseCamps(); hideRifts(); hideBoss(); intro = null; crowned = false; trophy.setEnabled(false); trunkLid.setEnabled(false); app.classList.remove('cut'); mendTrees();
     if (boat.seat >= 0) leaveBoat(); boatHome(); stones.held = stones.placed = 0; stones.statues.forEach(n => n.setEnabled(false)); altarGlow.setEnabled(false);
     armor = 0; perk.held = perk.active = null; showPerk(); stamina = 100; running = sprinting = winded = swimming = swimTip = false; score();
   }
@@ -3535,7 +3572,7 @@ function start(saved) {
     if (!isClient() && rifts.every(q => q.state === 'off')) openRifts(); if (net.on) player.position.set(-1 + [0, 1.2, -1.2, 2.4][net.slot], HALF, -11.1 - (net.slot ? 1 : 0));
     buildField(); score(); setDay(0);
     if (!isClient()) placeWeapons(); placePerks(); placeStones(); score();
-    say('До вечера найдите, чем отбиваться от гусей. Осмотрите дом, окрестности и озеро на востоке' + (touchDevice ? '. Чтобы бежать, потяните джойстик за край' : '. WASD, мышь, пробел – огонь, E – действие, Q – оружие, Shift – бег, F – перк, Z – прицел'), 8000);
+    say('Портал у дома спит. Найдите, чем отбиваться от гусей, и разбудите его, когда будете готовы' + (touchDevice ? '. Чтобы бежать, потяните джойстик за край' : '. WASD, мышь, пробел – огонь, E – действие, Q – оружие, Shift – бег, F – перк, Z – прицел'), 8000);
   }
   const smooth = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
   const shot = (px, py, pz, tx, ty, tz) => { cam.position.set(px, py, pz); cam.setTarget(new V3(tx, ty, tz)); };
@@ -3616,7 +3653,7 @@ function start(saved) {
     if (BOG.k > .4 && !over && (frogIn -= dt) <= 0) { frogIn = 2.5 + Math.random() * 6; sound('frog'); }
     if ((humIn -= dt) > 0 || over || muted || !audio || audio.state !== 'running') return; humIn = 1.5;
     const P = player.position; let near = null, d = 32; for (const q of rifts) { const l = Math.hypot(q.node.position.x - P.x, q.node.position.z - P.z); if (q.state === 'open' && l < d) { d = l; near = q; } } if (!near) return;
-    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(), pan = audio.createStereoPanner?.(), p = near.node.position, vol = .2 * Math.pow(1 - d / 32, 1.5) * (dangerous() ? 1 : .45);
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(), pan = audio.createStereoPanner?.(), p = near.node.position, vol = .2 * Math.pow(1 - d / 32, 1.5) * (near.on ? 1 : .45);
     g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .5); g.gain.linearRampToValueAtTime(.0001, t + 1.45);
     if (pan) { pan.pan.value = Math.sin(angleDiff(Math.atan2(p.x - P.x, p.z - P.z), yaw)) * .9; g.connect(pan).connect(bus); } else g.connect(bus);
     const o2 = audio.createOscillator(); for (const [x, type, f] of [[o, 'triangle', 330], [o2, 'sawtooth', 247]]) { x.type = type; x.frequency.setValueAtTime(f, t); x.frequency.linearRampToValueAtTime(f * 1.26, t + .7); x.frequency.linearRampToValueAtTime(f * .94, t + 1.45); }
@@ -3777,7 +3814,8 @@ function start(saved) {
       case 'bh': bossSlam(num(a[0]), num(a[1]), num(a[2], 0, 15), num(a[3], 0, 100)); return;
       case 'door': { const d = doors[a[0]]; if (d && !d.gone) { d.open = !!a[1]; d.target = num(a[2], -1.7, 1.7); d.hold = nowMs() + 900; } return; }
       case 'win': { const w = windows[a[0]]; if (w && !w.broken) quiet(() => breakWindow(w, new V3(0, 0, 1))); return; }
-      case 'cl': { const q = rifts[a[0]]; if (q?.state === 'open') quiet(() => closeRift(q)); return; }
+      case 'cl': { const q = rifts[a[0]]; if (q?.state === 'open' && canClose(q)) quiet(() => closeRift(q)); return; }
+      case 'back': retreat(); return;
       case 'duck': { const f = flying.find(o => !o.on); if (f) { f.on = f.ghost = true; f.node.setEnabled(true); f.node.position.copyFrom(V(0)); f.v.copyFrom(V(3)); } return; }
       case 'lure': bait.state = 'fly'; bait.t = 0; bait.node.setEnabled(true); bait.node.position.copyFrom(V(0)); bait.v.copyFrom(V(3)); return;
       case 'perk': if (near) sound('perk'); return;
@@ -3794,6 +3832,7 @@ function start(saved) {
       case 'put': { const q = duckItems.find(o => !o.on); if (q) putItem(q, num(a[0]), num(a[1]), .04); return; }
       case 'ram': ramRaft(); return;
       case 'tur': setTurret(true); return;
+      case 'wk': wakeRift(rifts[a[0]]); return;
       case 'cart': startCart(cart.s > cart.len / 2 ? -1 : 1); return;
       case 'stun': stunAt(num(a[0]), num(a[1]), num(a[2], 0, 8)); return;
       case 'shock': shockAt(num(a[0]), num(a[1])); return;
@@ -3807,7 +3846,7 @@ function start(saved) {
   const SHARED = () => items.map((q, i) => [q, i]).filter(([q]) => !PERSONAL.has(q.kind)), ST = ['off', 'run', 'dead', 'show'], RS = ['off', 'open', 'closing', 'boss'], HS = ['head', 'fly', 'goose', 'ground'], BS = ['off', 'show', 'run', 'dying'];
   function worldShot() {
     const g = d => { const p = d.node.position, f = (d.hasHelmet ? 1 : 0) | (d.hasVest ? 2 : 0) | (d.knife.isEnabled(false) ? 4 : 0) | (d.bomber ? 8 : 0) | (d.frozen > 0 ? 16 : 0) | (d.lunge > 0 ? 32 : 0); return d.state === 'off' ? 0 : [ST.indexOf(d.state), d.gen || 0, i2(p.x), i2(p.y), i2(p.z), i2(d.yaw), f]; };
-    return { r: net.run, pl: 1, sl: net.slots, df: difficulty === 'hard' ? 1 : 0, d: i2(dayT) / 100, c: closed, k: kills, pt: Math.round(playTime), g: geese.map(g), q: rifts.map(q => [q.state === 'off' && q.reopen > 0 ? 9 : RS.indexOf(q.state), i2(q.node.position.x), i2(q.node.position.y), i2(q.node.position.z), q.level]),
+    return { r: net.run, pl: 1, sl: net.slots, df: difficulty === 'hard' ? 1 : 0, d: i2(dayT) / 100, c: closed, k: kills, pt: Math.round(playTime), g: geese.map(g), q: rifts.map(q => [q.state === 'off' && q.reopen > 0 ? 9 : RS.indexOf(q.state), i2(q.node.position.x), i2(q.node.position.y), i2(q.node.position.z), q.level, (q.on ? 1 : 0) | (q.done ? 2 : 0) | (drained(q) ? 4 : 0), q.count]),
       i: SHARED().filter(([q]) => q.on).map(([q, i]) => [i, i2(q.node.position.x), i2(q.node.position.y), i2(q.node.position.z)]), h: homes.map?.(([q, s]) => [items.indexOf(q), ...s.map(v => i2(v))]) || [],
       dr: doors.map(d => d.open ? d.target > 0 ? 1 : 2 : 0).join(''), wn: windows.map(w => w.broken ? 1 : 0).join(''), pn: panels.map(q => q.broken ? 1 : 0).join(''), ap: apples.map(q => q.down ? 1 : 0).join(''), fl: felled.map(t => t.id), cr: craterList(), ...(houseCode() ? { hs: houseCode() } : {}), s: stones.placed,
       b: [i2(boat.x), i2(boat.z), i2(boat.yaw), i2(boat.v), Math.ceil(boat.hp), boat.belts, boat.alive ? 1 : 0], ht: hat.state === 'head' ? 0 : [HS.indexOf(hat.state), i2(hat.node.position.x), i2(hat.node.position.y), i2(hat.node.position.z), geese.indexOf(hat.goose), hat.hp, hat.owner || net.me],
@@ -3830,10 +3869,11 @@ function start(saved) {
       if (d.state !== 'run') return; d.goal.set(x, y, z); track(d, net.stampW || t, [x, y, z, num(a[5]) / 100]); d.frozen = f & 16 ? 1 : 0; if (f & 32) d.lunge = .2; for (const [bit, flag, gear] of [[1, 'hasHelmet', 'helmet'], [2, 'hasVest', 'vest']]) if (d[flag] && !(f & bit)) { d[flag] = false; dropGear(d, gear); }
     });
     rifts.forEach((q, i) => {
-      const a = w.q?.[i]; if (!Array.isArray(a) || !free(q)) return; const st = RS[a[0]] || 'off', p = q.node.position, x = num(a[1]) / 100, z = num(a[3]) / 100; q.level = num(a[4], 1, 3) | 0; q.pending = a[0] === 9;
+      const a = w.q?.[i]; if (!Array.isArray(a) || !free(q)) return; const st = RS[a[0]] || 'off', p = q.node.position, x = num(a[1]) / 100, z = num(a[3]) / 100; q.level = num(a[4], 1, 3) | 0; { const f = num(a[5]) | 0, was = [q.on, q.count, q.pending, q.done].join(), woke = !!(f & 1) && !q.on; q.pending = a[0] === 9; q.on = !!(f & 1); if (f & 4 && !q.spent && !fresh) tiredText(); q.spent = !!(f & 4); q.count = num(a[6], 0, 99) | 0; if (woke && !fresh) waveText(q); if (f & 2 && !q.done) { if (fresh) { q.done = true; camps.push(i); raiseCamps(); } else clearBiome(q); } if (was !== [q.on, q.count, q.pending, q.done].join()) changed = true; }
       if (st === 'open' && (q.state !== 'open' || Math.hypot(p.x - x, p.z - z) > .1)) { p.set(x, num(a[2]) / 100, z); q.node.scaling.setAll(1); q.node.setEnabled(true); q.sparks.emitter.copyFrom(p); q.sparks.emitRate = 24; q.state = 'open'; q.t = fresh ? 1 : 0; if (!fresh) sound('rift'); }
       else if (st === 'closing' && q.state === 'open') { q.state = 'closing'; q.t = 0; q.sparks.emitRate = 0; } else if (st === 'off' && q.state === 'open') { q.state = 'off'; q.node.setEnabled(false); q.sparks.emitRate = 0; }
     });
+    if (fresh && cleared()) say(`Вы в игре. Закрыто порталов: ${cleared()} из ${RIFTS}. Золотая утка у дома перенесёт вас к другим`, 6000);
     const on = new Map((Array.isArray(w.i) ? w.i : []).map(a => [a[0], a])); for (const [q, i] of SHARED()) { const a = on.get(i); if (a && free(q)) { if (!q.on) { q.on = true; q.t = 0; q.node.setEnabled(true); } q.node.position.set(num(a[1]) / 100, num(a[2]) / 100, num(a[3]) / 100); } else if (!a && q.on) { q.on = false; q.node.setEnabled(false); } }
     const bit = (s, i) => typeof s === 'string' && s[i] === '1'; net.quiet = true;
     doors.forEach((d, i) => { const s = w.dr?.[i]; if (d.gone || !free(d) || s === undefined) return; d.open = s !== '0'; d.target = s === '1' ? 1.65 : s === '2' ? -1.65 : 0; }); windows.forEach((q, i) => { if (bit(w.wn, i) && !q.broken) breakWindow(q, new V3(0, 0, 1)); }); panels.forEach((q, i) => { if (bit(w.pn, i) && !q.broken) breakPanel(q); });
@@ -3876,7 +3916,7 @@ function start(saved) {
     if (client) { mirrorGeese(dt); updateDay(dt); } else updateGeese(dt);
     if (mode !== 'play') return; client ? mirrorBoss(dt) : updateBoss(dt); if (mode !== 'play') return; updatePerk(dt); updateDoors(dt); updateRifts(dt); if (mode !== 'play' || intro) return;
     if (!revive && !downed) { updateAltar(dt); updateTarget(); updateCamera(dt); updateGun(dt); } else { updateProps(dt); hurtT = Math.max(0, hurtT - dt); $('hurt').style.opacity = 0; flash.isVisible = tracer.isVisible = false; for (const m of pellets) m.isVisible = false; } updateHum(dt);
-    if (!client && !over && downed && [...net.mates.values()].every(m => !m.ready || m.down)) { net.end = 2; teamLost(); }
+    if (!client && !over && downed && [...net.mates.values()].every(m => !m.ready || m.down)) { if (canRetreat()) { ev('back'); retreat(); } else { net.end = 2; teamLost(); } }
   }
   function teamLost() { if (over) return; downed = null; app.classList.remove('downed'); finish(false, 'Гуси победили', `Вся команда ранена. Побеждено гусей: ${kills}`, 'Ещё раз', 'В главное меню'); }
   const replay = () => { if (!net.on) return startPlay(true); if (net.host) { net.run = Date.now() % 1e9; net.end = 0; startScene(); } };
@@ -3914,8 +3954,8 @@ function start(saved) {
     else if (w.pl === 2 && w.r === net.run && mode === 'play' && !over && boss.state !== 'dying') { playTime = num(w.pt, 0, 1e5); w.end === 2 ? teamLost() : victory(w.end === 3, Array.isArray(w.rd) ? w.rd : null); }
   }
   function takeOver() {                                                    // ведущий пропал: продолжаем с того, что видели
-    net.host = true; net.ep++; net.end = 0; net.dirty = true; net.worldAt = nowMs(); if (mode === 'scene' && ending === null) { net.run = net.sceneRun; $('skip').hidden = false; } if (mode !== 'play') return; for (const d of geese) if (d.state === 'run') { d.hp = 100; d.stun = 0; d.jump = null; d.rift = rifts[0]; d.bite = d.bomber ? 0 : LEVELS[d.knife.isEnabled(false) ? 2 : 0][difficulty === 'hard' ? 'bite' : 'easy']; }
-    rifts.forEach(q => { q.wait = 2; q.hold = 0; if (q.pending) q.reopen = 2; }); boss.act = null; boss.wait = 2; boss.spawn = 8; boss.ammo = 9; boss.calls = 2; mark.setEnabled(false); freshField(); say('Ведущий отключился. Теперь игру ведёт ваш телефон', 4500);
+    net.host = true; net.ep++; net.end = 0; net.dirty = true; net.worldAt = nowMs(); if (mode === 'scene' && ending === null) { net.run = net.sceneRun; $('skip').hidden = false; } if (mode !== 'play') return; for (const d of geese) if (d.state === 'run') { d.hp = 100; d.stun = 0; d.jump = null; d.rift = rifts.find(q => q.on) || rifts[0]; d.bite = d.bomber ? 0 : LEVELS[d.knife.isEnabled(false) ? 2 : 0][difficulty === 'hard' ? 'bite' : 'easy']; }
+    rifts.forEach(q => { q.wait = 2; q.hold = 0; if (q.pending) q.reopen = 2; q.pending = false; if (q.on) q.left = q.spent ? 0 : Math.max(0, q.count - spawnedBy(q)); }); boss.act = null; boss.wait = 2; boss.spawn = 8; boss.ammo = 9; boss.calls = 2; mark.setEnabled(false); freshField(); say('Ведущий отключился. Теперь игру ведёт ваш телефон', 4500);
   }
   // ── комнаты: список открытых игр, создать, войти
   const coopText = t => $('coopinfo').textContent = t;
@@ -4068,11 +4108,12 @@ function start(saved) {
   // ───────── Компас: дома, лодка, мосты, гора, друзья и король. Оружие, патроны и разломы игрок ищет сам ─────────
   const DIAL = { w: 360, h: 58, arc: 1.22, names: ['Дом', 'Хижина', 'Дача', 'Ферма'] }, dial = $('compass'), dialG = dial.getContext('2d'), dialScale = Math.min(3, Math.max(2, devicePixelRatio || 1)); dial.width = DIAL.w * dialScale; dial.height = DIAL.h * dialScale;
   const DIAL_ICON = Object.fromEntries(Object.entries({
-    house: 'M12 3L2 12h3v8h5v-6h4v6h5v-8h3z', castle: 'M2 4h3v3h2V4h3v3h4V4h3v3h2V4h3v17h-8v-5h-4v5H2z', pick: 'M3 9c5-6 13-6 18 0l-2 1c-2-2-4-3-6-3.500V21h-2V6.500C9 7 7 8 5 10z', peak: 'M1 20L9 5l4 7 2-3 8 11zM9 5l-3 5.500 2-1 1.500 1.500L11 9z', bog: 'M6 4h2v7H6zM6.500 11h1v7h-1zM12 2h2v7h-2zM12.500 9h1v9h-1zM17 6h2v6h-2zM17.500 12h1v6h-1zM2 18c3-2 5 2 8 0s5 2 7 0 4 1 5 0v3c-2 1-3-1-5 0s-4-2-7 0-5-2-8 0z', boat: 'M11 2v12H4zM13 5v9h6zM2 16h20l-3 5H5z', hill: 'M9 4l5 9 2-3 6 10H1z', gun: 'M2 8h9V6h4v2h7v4h-7v3h-2l3 6h-3l-3-6-3 6H5l3-6V12H2z', mill: 'M11 11h2l2 11H9zM12 10L4 2l3-1zM12 10l8-8 1 3zM12 10l8 8-3 1zM12 10l-8 8-1-3z', bridge: 'M2 9c5-5 15-5 20 0v3h-2v7h-3v-6H7v6H4v-7H2z', king: 'M3 7l5 4 4-7 4 7 5-4-2 12H5z', mate: 'M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM4 21c0-5 3-8 8-8s8 3 8 8z', hurt: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z' }).map(([k, d]) => [k, new Path2D(d)]));
+    house: 'M12 3L2 12h3v8h5v-6h4v6h5v-8h3z', rift: 'M12 1l4 6-2 3 4 4-3 2 1 7-6-6 1-3-5-4 4-3z', castle: 'M2 4h3v3h2V4h3v3h4V4h3v3h2V4h3v17h-8v-5h-4v5H2z', pick: 'M3 9c5-6 13-6 18 0l-2 1c-2-2-4-3-6-3.500V21h-2V6.500C9 7 7 8 5 10z', peak: 'M1 20L9 5l4 7 2-3 8 11zM9 5l-3 5.500 2-1 1.500 1.500L11 9z', bog: 'M6 4h2v7H6zM6.500 11h1v7h-1zM12 2h2v7h-2zM12.500 9h1v9h-1zM17 6h2v6h-2zM17.500 12h1v6h-1zM2 18c3-2 5 2 8 0s5 2 7 0 4 1 5 0v3c-2 1-3-1-5 0s-4-2-7 0-5-2-8 0z', boat: 'M11 2v12H4zM13 5v9h6zM2 16h20l-3 5H5z', hill: 'M9 4l5 9 2-3 6 10H1z', gun: 'M2 8h9V6h4v2h7v4h-7v3h-2l3 6h-3l-3-6-3 6H5l3-6V12H2z', mill: 'M11 11h2l2 11H9zM12 10L4 2l3-1zM12 10l8-8 1 3zM12 10l8 8-3 1zM12 10l-8 8-1-3z', bridge: 'M2 9c5-5 15-5 20 0v3h-2v7h-3v-6H7v6H4v-7H2z', king: 'M3 7l5 4 4-7 4 7 5-4-2 12H5z', mate: 'M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM4 21c0-5 3-8 8-8s8 3 8 8z', hurt: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z' }).map(([k, d]) => [k, new Path2D(d)]));
   function dialPoints() {
     const list = houses.map((h, i) => ({ icon: 'house', name: DIAL.names[i], x: h.x, z: h.z, near: Math.max(h.hx, h.hz) + 1 })); list.push({ icon: 'hill', name: 'Гора', x: HILL.x, z: HILL.z, near: 9 }); list.push({ icon: 'mill', name: 'Мельница', x: MILL.x, z: MILL.z, near: 5 }); list.push({ icon: 'castle', name: 'Замок', x: 0, z: 214, near: 32 }); for (const [x, z] of MINE.mouths) list.push({ icon: 'pick', name: 'Шахта', x, z, near: 5 }); list.push({ icon: 'peak', name: 'Перевал', x: SNOW.top.x, z: SNOW.top.z, near: 12 }); list.push({ icon: 'bog', name: 'Болото', x: BOG.isle.x, z: BOG.isle.z, near: 34 }); for (const x of BRIDGE.x) list.push({ icon: 'bridge', name: 'Мост', x, z: ROAD, near: 9 });
     if (boat.alive && boat.seat < 0) list.push({ icon: 'boat', name: 'Лодка', x: boat.x, z: boat.z, near: 2.5, color: '#8fdcff' });
     if (turret.on) list.push({ icon: 'gun', name: 'Турель', x: TURRET.x, z: TURRET.z, near: 4, color: '#8fe07f' });
+    if (!bossUp()) for (const q of rifts) if (q.state === 'open') list.push({ icon: 'rift', name: `${q.biome.name}: портал${q.on ? '' : ' спит'}`, x: q.node.position.x, z: q.node.position.z, near: 2, color: q.on ? '#d9a2ff' : '#a992c9', big: q.on ? 1 : 0 });
     if (bossUp()) list.push({ icon: 'king', name: 'Король', x: boss.x, z: boss.z, near: 0, color: '#ff6a5a', big: 1 });
     if (net.on) for (const m of net.mates.values()) if (m.ready) list.push({ icon: m.down ? 'hurt' : 'mate', name: m.down ? TEAM[m.slot][0] + ' ранен' : TEAM[m.slot][0], x: m.pos.x, z: m.pos.z, near: 0, color: m.down ? '#ff6a5a' : ['#5fd0e4', '#ff8a72', '#8fe07f', '#c3a0ff'][m.slot], big: 1 });
     return list;
@@ -4107,7 +4148,7 @@ function start(saved) {
   engine.runRenderLoop(loop);
   scene.executeWhenReady(() => $('load').remove());
   // для экспериментов в консоли: demo.scene, demo.doors, demo.player
-  window.demo = { KEEP, ALTAR, HILL, bricks, keepGround, keepBase, inKeep, hitKeep, setKeep, keepCode, keepMesh, rays, layRays, updateIntro, get intro() { return intro; }, MINE, mineDist, inMine, rubble, setRubble, cart, startCart, callCart, stationAt, placeCart, geese, SNOW, TRAIL, snowTick, updateBog, snowLand, lakeOf, onIce, inHole, trailDist, blizzard, prints, tracks, flakes, slip, zonePick, trunks, updateEyes, BOG, bogLand, air, wisps, keepIn, inWorld, stones, stoneItems, rifts, openRift, aground, turret, TURRET, SWITCH, setTurret, turretPrey, updateTarget, action, DUSK, NIGHT, lobGrenade, raft, RAFT, RAFT_WAY, grenades, helm, lobber, launchRaft, sinkRaft, raftPrey, cropAt, crops, meP, concealed, CROPS, MILL, WORLD, updateCover, glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
+  window.demo = { BIOMES, camps, totems, openRifts, wakeRift, startWave, closeRift, clearBiome, retreat, resetWaves, openTrip, landAtCamp, campNear, canClose, cleared, tierOf, waveSize, dropLoot, duckItems, get ducks() { return ducks; }, set ducks(v) { ducks = v; }, get revivesLeft() { return revives; }, gameOver, KEEP, ALTAR, HILL, bricks, keepGround, keepBase, inKeep, hitKeep, setKeep, keepCode, keepMesh, rays, layRays, updateIntro, get intro() { return intro; }, MINE, mineDist, inMine, rubble, setRubble, cart, startCart, callCart, stationAt, placeCart, geese, SNOW, TRAIL, snowTick, updateBog, snowLand, lakeOf, onIce, inHole, trailDist, blizzard, prints, tracks, flakes, slip, zonePick, trunks, updateEyes, BOG, bogLand, air, wisps, keepIn, inWorld, stones, stoneItems, rifts, openRift, aground, turret, TURRET, SWITCH, setTurret, turretPrey, updateTarget, action, DUSK, NIGHT, lobGrenade, raft, RAFT, RAFT_WAY, grenades, helm, lobber, launchRaft, sinkRaft, raftPrey, cropAt, crops, meP, concealed, CROPS, MILL, WORLD, updateCover, glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
 }
 </script>
 </body>
