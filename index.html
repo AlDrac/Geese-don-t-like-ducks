@@ -66,6 +66,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #app.boss:not(.cut) #hint{top:calc(228px + var(--t))}
 #mates{position:absolute;inset:0;overflow:hidden;pointer-events:none}#mates span{position:absolute;left:0;top:0;padding:3px 9px;border-radius:8px;color:#fff;font-size:13px;font-weight:700;white-space:nowrap}#mates [hidden],#app:not(.play) #mates,#app.cut #mates{display:none}
 #menu .row{display:flex;gap:10px}#app #menu #tune{width:60px;padding:0;display:grid;place-items:center;background:var(--paper)}#tune svg{width:30px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+@media(max-aspect-ratio:1/1){#app:not(.turn) #menu #begin{padding:0 18px;font-size:18px;white-space:nowrap}}
 #app #gfx{position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:72%;display:flex;flex-direction:column;gap:6px;padding:16px calc(20px + var(--r)) calc(14px + var(--b)) calc(20px + var(--l));background:#2b1712eb;color:#fff;overflow:auto}#app #gfx[hidden]{display:none}
 #app.tuning :is(#menu,#pausebox,#coop,#top,#info){display:none!important}
 #gfx>b{font-size:24px;line-height:1.1;margin-bottom:2px}.knob{display:grid;grid-template-columns:104px 1fr 48px;gap:10px;align-items:center;min-height:42px;font-size:16px;font-weight:600}.knob span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
@@ -75,10 +76,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #app:not(.menu) #install,#app #howto[hidden]{display:none}
 #app #howto{position:absolute;inset:0;z-index:4;display:grid;align-content:safe center;justify-items:center;gap:12px;padding:calc(16px + var(--t)) calc(20px + var(--r)) calc(16px + var(--b)) calc(20px + var(--l));background:#1d4a5cf2;color:#fff;text-align:center;overflow:auto;touch-action:pan-y}
 #howto b{font-size:28px;line-height:1.05}#howto p{margin:0;max-width:420px}#howto ol{margin:0;padding-left:24px;max-width:420px;text-align:left;font-size:17px;display:grid;gap:6px}#hownote:empty,#howcopy[hidden]{display:none}#app #howcopy{background:var(--paper)}#howto button{height:48px;margin:2px;padding:0 22px;border-radius:26px;background:var(--accent);color:var(--ink);font-weight:700;font-size:18px}
-#app #coop{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:12px;padding:16px;text-align:center;background:#1d4a5cf2;color:#fff;overflow:auto}#app #coop[hidden],#coop [hidden]{display:none}#coop>b{font-size:32px;line-height:1.05}#coop p{margin:0;max-width:420px}
-#coop button{height:52px;padding:0 28px;border-radius:26px;background:var(--accent);color:var(--ink);font-weight:700;font-size:18px}#coop .alt{background:transparent;color:#fff;height:44px;font-size:17px}#coop button:disabled{opacity:.5}
-#join{display:flex;gap:8px;justify-content:center}#code{width:150px;height:52px;padding:0 10px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:700 20px/1 "Golos Text",system-ui,sans-serif;text-align:center;touch-action:manipulation;-webkit-user-select:text;user-select:text}#coop #share{background:var(--paper)}
-#games{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#games button{background:var(--paper)}#games span{padding:8px 14px;border-radius:10px;font-weight:700}
+#app #coop{position:absolute;inset:0;z-index:4;display:grid;place-items:center;overflow:auto;padding:calc(12px + var(--t)) calc(16px + var(--r)) calc(12px + var(--b)) calc(16px + var(--l));background:#2b1712b3;color:var(--ink)}#app #coop[hidden],#coop [hidden]{display:none!important}
+#coop .card,#room,#room>div{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}#coop .card{width:100%;max-width:360px;padding:18px;border-radius:20px;background:var(--paper)}
+#coop p{margin:0}#cooptitle{font-size:24px;line-height:1.1}#showcode{font-size:44px;line-height:1.1;letter-spacing:.12em;margin-right:-.12em;font-variant-numeric:tabular-nums}
+#coop button{height:52px;padding:0 26px;border-radius:26px;background:var(--accent);color:var(--ink);font-weight:700;font-size:18px}#coop .alt{height:40px;padding:0 18px;font-size:15px;background:#efe4d0}#coop button:disabled{opacity:1;background:transparent;padding:0}
+#join{display:flex;gap:10px;justify-content:center}#code{width:140px;height:52px;padding:0 8px;border:2px solid #b9a98e;border-radius:14px;background:#fff;color:var(--ink);font:700 20px/1 "Golos Text",system-ui,sans-serif;text-align:center;touch-action:manipulation;-webkit-user-select:text;user-select:text}
+#games{display:grid;grid-template-columns:auto auto;gap:6px 18px;margin:0;padding:0;list-style:none;text-align:left}#games li{display:flex;gap:8px;align-items:center}#games i{flex:none;width:16px;height:16px;border-radius:50%;border:2px dashed #b9a98e}#games .off{opacity:.55}#coopinfo:empty{display:none}
+@media(min-aspect-ratio:1/1){#app:not(.turn) #coop .card{max-width:640px}#app:not(.turn) #room{flex-direction:row;gap:36px}}#app.turn #coop .card{max-width:640px}#app.turn #room{flex-direction:row;gap:36px}
 #app.downed :is(#fire,#swap,#zoom,#act,#stick,#run,#perk,#aim){display:none}
 #hurt{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#d8202000 35%,#d82020c0)}
 #lives{display:flex;gap:5px;align-items:center;font-weight:700}#lives svg{width:17px;fill:#ffd21f}
@@ -153,7 +157,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="pausebox" hidden><b>Пауза</b><p>Гуси терпеливо ждут</p><button id="resume">Продолжить</button><button id="tune2" class="alt">Настройки графики</button><button id="quit" class="alt">В главное меню</button></div>
 <div id="gfx" role="dialog" aria-label="Настройки графики" hidden><b>Графика</b><div id="knobs"></div><div class="go2"><button id="gfxok">Готово</button><button id="gfxoff" class="alt">Выключить всё</button></div></div>
 <div id="howto" hidden><b>Игра на весь экран</b><p>Добавьте игру на главный экран и запускайте её с него: панелей браузера не будет.</p><ol id="howsteps"></ol><p id="hownote"></p><div><button id="howcopy">Скопировать ссылку</button> <button id="howclose">Понятно</button></div></div>
-<div id="coop" hidden><b id="cooptitle">Играть вместе</b><p id="coopinfo"></p><div id="games"></div><button id="share" hidden>Отправить ссылку</button><button id="create" hidden>Создать игру</button><div id="join" hidden><input id="code" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="Код друга" aria-label="Код игры"><button id="enter">Войти</button></div><button id="go" hidden>Начать</button><button id="coopback" class="alt">Назад</button></div>
+<div id="coop" hidden><div class="card"><b id="cooptitle">Играть с друзьями</b><div id="room" hidden><div><p>Код игры</p><b id="showcode"></b><button id="share" class="alt">Отправить ссылку</button></div><div><ul id="games"></ul><button id="level" class="alt"></button><button id="go">Поехали!</button></div></div><button id="create" hidden>Создать игру</button><p id="coopinfo" role="status"></p><div id="join" hidden><input id="code" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="Код друга" aria-label="Код игры"><button id="enter">Войти</button></div><button id="coopback" class="alt">Назад</button></div></div>
 <div id="over" hidden><b id="verdict"></b><p id="result"></p><button id="again"></button><button id="other" class="alt"></button></div>
 <div id="load"><div><b>Гуси не любят уток</b><span id="msg">Загружаю движок…</span></div></div>
 </div>
@@ -2978,7 +2982,7 @@ function start(saved) {
     clearLevel(); setView(false); setMode('menu'); setWeapon('fists'); car.setEnabled(false);
     player.position.set(-1, HALF, -6.7); facing = Math.PI;
     [[-2, -5.95, 2.2], [.05, -6.1, -2.2], [1.15, -6.9, -1.7]].forEach(([x, z, y], i) => { geese[i].state = 'show'; equip(geese[i], [1, 3, 2][i]); placeGoose(geese[i], x, z, y, 1); geese[i].t = i; });
-    showLevel(); setDay(NOON + 30);
+    if (!net.on) ownLevel(); else showLevel(); setDay(NOON + 30);
   }
   function showLevel() {
     for (const b of document.querySelectorAll('#diff button')) b.setAttribute('aria-checked', b.dataset.d === difficulty);
@@ -3142,12 +3146,17 @@ function start(saved) {
   }
   // ── друзья на экране
   const matesEl = $('mates');
+  let worn = 0; const shirt = body.getChildMeshes().filter(m => { const c = m.getVerticesData('color'), near = f => { for (let i = 0; i < c.length; i += 4) if (Math.abs(c[i] - f.r) + Math.abs(c[i + 1] - f.g) + Math.abs(c[i + 2] - f.b) < .01) return true; }; return c && (near(hex(C.shirt)) || near(hex(C.dark))); }).map(m => ({ m, base: m.getVerticesData('color').slice(), own: false }));
+  function dyeSelf(slot) {                                                 // свои рукава и рубашка – того же цвета, каким вас видят друзья
+    if (slot === worn) return; worn = slot; const from = [hex(C.shirt), hex(C.dark)], to = [hex(TEAM[slot][1]), hex(TEAM[slot][2])];
+    for (const q of shirt) { if (!q.own) { q.own = true; q.m.makeGeometryUnique(); } const c = q.base.slice(); for (let i = 0; i < c.length; i += 4) from.forEach((f, k) => { if (Math.abs(q.base[i] - f.r) + Math.abs(q.base[i + 1] - f.g) + Math.abs(q.base[i + 2] - f.b) < .01) { c[i] = to[k].r; c[i + 1] = to[k].g; c[i + 2] = to[k].b; } }); q.m.setVerticesData('color', c); }
+  }
   function makeRig(slot) {
     const map = new Map(), root = body.instantiateHierarchy(null, { doNotInstantiate: true }, (a, b) => map.set(a, b)), get = n => map.get(n); root.parent = null;
-    const from = [hex(C.shirt), hex(C.dark)], to = [hex(TEAM[slot][1]), hex(TEAM[slot][2])];
+    const from = [C.shirt, C.dark, TEAM[worn][1], TEAM[worn][2]].map(hex), to = [hex(TEAM[slot][1]), hex(TEAM[slot][2])];   // копируем себя, а рубашка на нас уже может быть перекрашена
     for (const m of root.getChildMeshes()) {
       m.metadata = {}; m.visibility = 1; if (m.material === head.material) m.material = M.paint; if (m.name.includes('flash')) { m.setEnabled(false); continue; } shadows.addShadowCaster(m);
-      const c = slot && m.getVerticesData('color')?.slice(); if (c) { let hit = false; for (let i = 0; i < c.length; i += 4) from.forEach((f, k) => { if (Math.abs(c[i] - f.r) + Math.abs(c[i + 1] - f.g) + Math.abs(c[i + 2] - f.b) < .01) { c[i] = to[k].r; c[i + 1] = to[k].g; c[i + 2] = to[k].b; hit = true; } }); if (hit) { m.makeGeometryUnique(); m.setVerticesData('color', c); } }
+      const c = m.getVerticesData('color')?.slice(); if (c) { let hit = false; for (let i = 0; i < c.length; i += 4) { const k = from.findIndex(f => Math.abs(c[i] - f.r) + Math.abs(c[i + 1] - f.g) + Math.abs(c[i + 2] - f.b) < .01); if (k >= 0) { const q = to[k % 2]; c[i] = q.r; c[i + 1] = q.g; c[i + 2] = q.b; hit = true; } } if (hit) { m.makeGeometryUnique(); m.setVerticesData('color', c); } }
     }
     const held = {}; for (const k in HELD) { held[k] = get(HELD[k]); held[k]?.setEnabled(false); }
     const L = l => ({ up: get(l.up), low: get(l.low) }); for (const [n, on] of [[fistL, 1], [fistR, 1], [palmL, 0], [gripR, 0], [hatOnHead, 1]]) get(n).setEnabled(!!on);
@@ -3161,10 +3170,21 @@ function start(saved) {
     m.el.remove(); m.stick.dispose(); if (m.rig) { for (const q of m.rig.root.getChildMeshes()) shadows.removeShadowCaster(q); m.rig.root.dispose(); } net.mates.delete(m.peer); net.dirty = true; if (quiet) return;
     if (mode === 'play') { say(`${TEAM[m.slot][0]} вышел из игры`); if (net.host) { if (hat.state !== 'head' && hat.owner === m.peer) wearHat(); for (let i = 0; i < m.stones; i++) { const q = stoneItems.find(o => !o.on); if (q) putItem(q, m.pos.x + i * .5, m.pos.z, .04); } } }
   }
+  function stamp(m, tm) {                                                  // время отправки по нашим часам: сеть доставляет неровно, а двигался друг ровно
+    const t = nowMs(); if (!Number.isFinite(tm)) return m.stamp = t; const d = t - tm; m.off = m.off === undefined || Math.abs(d - m.off) > 3000 ? d : Math.min(m.off + .05, d); m.late = Math.max((m.late || 0) * .985, Math.min(260, d - m.off)); return m.stamp = tm + m.off;
+  }
+  const lagOf = m => { const want = Math.max(110, Math.min(330, (m.late || 0) + 85)); m.lag = (m.lag || want) + (want - (m.lag || want)) * .02; return m.lag; };   // чем неровнее связь, тем больше запас
+  function track(o, at, p) {                                               // запомнить присланное [x, y, z, поворот]
+    const L = o.log ||= [], b = L[L.length - 1]; if (b) { if (at < b.at) return; if (at - b.at > 2000 || Math.hypot(p[0] - b.p[0], p[2] - b.p[2]) > 6) L.length = 0; } L.push({ at, p }); if (L.length > 30) L.shift();
+  }
+  function glide(L, t) {
+    if (!L?.length) return null; while (L.length > 2 && L[1].at <= t) L.shift(); const a = L[0], b = L[1] || a, k = a === b ? 1 : Math.max(0, Math.min(1, (t - a.at) / Math.max(1, b.at - a.at))); return [0, 1, 2].map(i => a.p[i] + (b.p[i] - a.p[i]) * k).concat(a.p[3] + angleDiff(b.p[3], a.p[3]) * k);
+  }
   function readMate(m, a) {                                                // [x, y, z, yaw, pitch, оружие, здоровье, флаги, место, камни, патроны минигана, лодка x z yaw v, динамит x y z]
-    if (!Array.isArray(a)) return; m.to.set(num(a[0]) / 100, num(a[1]) / 100, num(a[2]) / 100); m.yawTo = num(a[3]) / 100; m.pitch = num(a[4]) / 100; m.weapon = num(a[5]) | 0; m.hp = num(a[6], 0, 100) | 0; const f = num(a[7]) | 0;
+    if (!Array.isArray(a)) return; m.to.set(num(a[0]) / 100, num(a[1]) / 100, num(a[2]) / 100); m.yawTo = num(a[3]) / 100; const rev = m.reviving; m.pitch = num(a[4]) / 100; m.weapon = num(a[5]) | 0; m.hp = num(a[6], 0, 100) | 0; const f = num(a[7]) | 0;
     m.down = !!(f & 1); m.reviving = !!(f & 2); m.god = !!(f & 4); m.play = !!(f & 8); if (f & 16) m.hurtT = Math.max(m.hurtT, .3); if (f & 32) m.hurtT = Math.max(m.hurtT, 2.6); m.seat = num(a[8], -1, 3) | 0; m.stones = num(a[9], 0, 7) | 0; m.belts = num(a[10], 0, 999) | 0;
     m.boat = m.seat === 0 ? [num(a[11]) / 100, num(a[12]) / 100, num(a[13]) / 100, num(a[14]) / 100] : null; m.charge = a.length > 15 ? [num(a[15]) / 100, num(a[16]) / 100, num(a[17]) / 100] : null;
+    if (m.reviving && !rev) { m.skyT = 0; m.skyY = m.to.y - HALF; m.rang = 0; } if (!m.ready && m.play) m.log = []; track(m, m.stamp || nowMs(), [m.to.x, m.to.y, m.to.z, m.yawTo]);
     if (!m.ready && m.play) { m.ready = true; m.pos.copyFrom(m.to); freshField(); } if (!m.play) m.ready = false;
   }
   const _p = new V3();
@@ -3172,24 +3192,34 @@ function start(saved) {
     for (const m of net.mates.values()) {
       const show = m.ready && mode === 'play' && !intro; if (show && (!m.rig || m.rigSlot !== m.slot)) { m.rig?.root.dispose(); m.rig = makeRig(m.slot); m.rigSlot = m.slot; } m.rig?.root.setEnabled(show); m.stick.setEnabled(show && !!m.charge); if (m.charge) m.stick.position.set(...m.charge);
       m.hurtT = Math.max(0, m.hurtT - dt); if (!show) { m.el.hidden = true; continue; } const x0 = m.pos.x, z0 = m.pos.z, sit = m.seat >= 0 ? SEATS[m.seat] : null;
-      if (sit) { const [x, z] = boatWorld(...sit.at); m.pos.set(x, boat.node.position.y + .1 + HALF - sit.sit, z); } else { const k = V3.Distance(m.pos, m.to) > 6 ? 1 : Math.min(1, dt * 11); V3.LerpToRef(m.pos, m.to, k, m.pos); }
-      m.yaw += angleDiff(m.yawTo, m.yaw) * Math.min(1, dt * 12); m.moved += ((sit ? 0 : Math.hypot(m.pos.x - x0, m.pos.z - z0) / Math.max(dt, .001)) - m.moved) * Math.min(1, dt * 10); poseMate(m, dt);
+      if (sit) { const [x, z] = boatWorld(...sit.at); m.pos.set(x, boat.node.position.y + .1 + HALF - sit.sit, z); } else { const g = glide(m.log, nowMs() - lagOf(m)); if (g) { m.pos.set(g[0], g[1], g[2]); m.yaw = g[3]; } }
+      if (sit) m.yaw += angleDiff(m.yawTo, m.yaw) * Math.min(1, dt * 12); m.moved += ((sit ? 0 : Math.hypot(m.pos.x - x0, m.pos.z - z0) / Math.max(dt, .001)) - m.moved) * Math.min(1, dt * 10); poseMate(m, dt);
     }
+  }
+  function mateSky(dt) {
+    let on = false; for (const m of net.mates.values()) {
+      if (!m.ready || !m.reviving) continue; const t = m.skyT = (m.skyT || 0) + dt, x = m.pos.x, y = m.skyY, z = m.pos.z, near = Math.hypot(x - player.position.x, z - player.position.z) < 60, ring = (n, name) => { if (m.rang < n) { m.rang = n; if (near && !revive) sound(name); } };
+      if (t > 1.5) ring(1, 'holy'); if (t > 3.1) ring(2, 'ray'); if (t > BEAM_AT && m.rang < 3) { ring(3, 'shock'); puff.emitter = new V3(x, y + .4, z); puff.manualEmitCount = 60; }
+      if (on || revive || t < 1.5 || t > REVIVE_TIME) continue; on = true; const k = smooth(t, 1.5, 2.5) * (1 - smooth(t, 5.8, REVIVE_TIME)), len = SKY * smooth(t, 3.1, BEAM_AT), thin = 1 - smooth(t, 5.6, REVIVE_TIME);
+      skyDuck.setEnabled(true); skyDuck.position.set(x, y + SKY + Math.sin(t * 2) * .5, z); skyDuck.scaling.setAll(.01 + 26 * k); skyDuck.rotation.y = m.yaw + .65 + Math.sin(t * 1.3) * .2; beams.forEach(b => { b.setEnabled(len > .1 && thin > .02); b.scaling.set(thin, Math.max(.01, len), thin); b.position.set(x, y + SKY - len / 2, z); });
+    }
+    if (!on && net.sky && !revive) { skyDuck.setEnabled(false); for (const b of beams) b.setEnabled(false); } net.sky = on;
   }
   function poseMate(m, dt) {
     const r = m.rig, k = Math.min(1, m.moved / 2.6), id = WEAPONS[m.weapon]?.id || 'fists', out = m.down || m.reviving, kick = m.kick = Math.max(0, (m.kick || 0) - dt * 6); r.phase += m.moved * dt * 3.3; const s = Math.sin(r.phase), c = Math.cos(r.phase);
-    r.root.position.set(m.pos.x, m.pos.y - HALF + (out ? .16 : Math.abs(c) * .025 * k), m.pos.z); r.root.rotation.set(out ? 1.5 : 0, m.seat === 0 ? boat.yaw : m.yaw, 0);
+    const lie = m.reviving ? smooth(m.skyT || 0, 0, .6) * (1 - smooth(m.skyT || 0, BEAM_AT + .1, 5.2)) : m.down ? 1 : 0;
+    r.root.position.set(m.pos.x, m.pos.y - HALF + (out ? .16 * lie : Math.abs(c) * .025 * k), m.pos.z); r.root.rotation.set(1.5 * lie, m.seat === 0 ? boat.yaw : m.yaw + (m.reviving ? smooth(m.skyT || 0, 4, 5.8) * Math.PI * 2 : 0), 0);
     const legs = (l, q, h) => { l.up.rotation.x = q; l.low.rotation.x = h; }; if (m.seat >= 0 && m.seat !== 1) { legs(r.legL, -1.45, 1.15); legs(r.legR, -1.45, 1.15); } else { legs(r.legL, -s * .62 * k, Math.max(0, c) * .95 * k); legs(r.legR, s * .62 * k, Math.max(0, -c) * .95 * k); }
     const melee = id === 'fists' || id === 'knife', wheel = id === 'wheel' || id === 'minigun'; legs(r.armL, out ? -.2 : wheel ? -1.15 : melee ? -.7 + s * .3 * k : -1.2 + m.pitch * .7, wheel ? -.35 : melee ? -1.3 : -.5); legs(r.armR, out ? -.2 : wheel ? -1.15 : melee ? (kick > 0 ? -1.7 : -.7 - s * .3 * k) : -1.5 + m.pitch - kick * .12, wheel ? -.35 : melee ? (kick > 0 ? -.1 : -1.3) : 0); r.armL.up.rotation.y = melee || wheel ? 0 : .5;
     const key = id + (m.charge ? '+' : '') + out; if (r.key !== key) { r.key = key; for (const q in r.held) r.held[q]?.setEnabled(!out && q === (id === 'dynamite' && m.charge ? 'remote' : id)); r.fists.forEach(q => q.setEnabled(id === 'fists' || out)); r.palms.forEach(q => q.setEnabled(id !== 'fists' && !out)); }
     r.hat.setEnabled(!(hat.state !== 'head' && hat.owner === m.peer) && id !== 'hat');
   }
   function labelMates() {                                                  // имя и расстояние над головой; сквозь стены, чтобы не потеряться
-    const w = engine.getRenderWidth(), h = engine.getRenderHeight(), fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const w = engine.getRenderWidth(), h = engine.getRenderHeight(), fx = Math.sin(yaw), fz = Math.cos(yaw), low = dial.offsetTop + dial.offsetHeight + 26, half = dial.offsetWidth / 2 + 50;
     for (const m of net.mates.values()) {
       if (!m.ready || mode !== 'play' || intro || revive) { m.el.hidden = true; continue; } const dx = m.pos.x - cam.position.x, dz = m.pos.z - cam.position.z, far = Math.hypot(dx, dz), front = dx * fx + dz * fz > .3; m.el.hidden = !front; if (!front) continue;
       _p.set(m.pos.x, m.pos.y + (m.down ? .1 : 1.45), m.pos.z); const q = V3.Project(_p, B.Matrix.IdentityReadOnly, scene.getTransformMatrix(), cam.viewport.toGlobal(w, h)), text = m.down ? `${TEAM[m.slot][0]} ранен! ${Math.round(far)} м` : `${TEAM[m.slot][0]} ${m.hp}%${far > 12 ? ` · ${Math.round(far)} м` : ''}`;
-      if (m.el.textContent !== text) m.el.textContent = text; m.el.style.background = m.down ? '#b3172e' : TEAM[m.slot][2]; m.el.style.transform = `translate(${q.x / w * app.clientWidth}px,${Math.max(112, q.y / h * app.clientHeight)}px) translate(-50%,-100%)`;
+      if (m.el.textContent !== text) m.el.textContent = text; m.el.style.background = m.down ? '#b3172e' : TEAM[m.slot][2]; m.el.style.transform = `translate(${q.x / w * app.clientWidth}px,${Math.max(Math.abs(q.x / w - .5) * app.clientWidth < half ? low : 112, q.y / h * app.clientHeight)}px) translate(-50%,-100%)`;
     }
   }
   const mateShots = Array.from({ length: 6 }, () => { const m = tracer.clone('mateShot'); m.metadata = {}; m.isVisible = false; return { m, t: 0 }; });
@@ -3245,9 +3275,9 @@ function start(saved) {
     if (fresh && Array.isArray(w.h)) { homes = w.h.filter(a => items[a[0]] && PERSONAL.has(items[a[0]].kind)).map(a => [items[a[0]], [num(a[1]) / 100, num(a[2]) / 100, num(a[3]) / 100]]); returnWeapons(); }
     geese.forEach((d, i) => {
       const a = w.g?.[i]; if (!Array.isArray(a)) { if (d.state === 'run' || d.state === 'show') { d.state = 'off'; d.node.setEnabled(false); } return; } const st = ST[a[0]], f = num(a[6]) | 0, x = num(a[2]) / 100, y = num(a[3]) / 100, z = num(a[4]) / 100; d.goal ||= new V3();
-      if (st === 'run' && (d.gen !== a[1] || d.state === 'off')) { d.gen = a[1]; equip(d, f & 4 ? 3 : f & 1 ? 2 : 1, !!(f & 8)); placeGoose(d, x, z, num(a[5]) / 100, .01); d.node.position.y = y; d.state = 'run'; if (!fresh && Math.hypot(x - player.position.x, z - player.position.z) < 45) sound('honk'); }
+      if (st === 'run' && (d.gen !== a[1] || d.state === 'off')) { d.gen = a[1]; equip(d, f & 4 ? 3 : f & 1 ? 2 : 1, !!(f & 8)); d.log = []; placeGoose(d, x, z, num(a[5]) / 100, .01); d.node.position.y = y; d.state = 'run'; if (!fresh && Math.hypot(x - player.position.x, z - player.position.z) < 45) sound('honk'); }
       if (st === 'dead' && d.state === 'run' && d.gen === a[1]) { d.state = 'dead'; d.t = 0; d.v.set((d.goal.x - x) || Math.sin(d.yaw + 3) * 2, 4.5, Math.cos(d.yaw + 3) * 2); puff.emitter = d.node.position.add(new V3(0, .7, 0)); puff.manualEmitCount = 20; sound('hit'); }
-      if (d.state !== 'run') return; d.goal.set(x, y, z); d.goalYaw = num(a[5]) / 100; d.frozen = f & 16 ? 1 : 0; if (f & 32) d.lunge = .2; for (const [bit, flag, gear] of [[1, 'hasHelmet', 'helmet'], [2, 'hasVest', 'vest']]) if (d[flag] && !(f & bit)) { d[flag] = false; dropGear(d, gear); }
+      if (d.state !== 'run') return; d.goal.set(x, y, z); track(d, net.stampW || t, [x, y, z, num(a[5]) / 100]); d.frozen = f & 16 ? 1 : 0; if (f & 32) d.lunge = .2; for (const [bit, flag, gear] of [[1, 'hasHelmet', 'helmet'], [2, 'hasVest', 'vest']]) if (d[flag] && !(f & bit)) { d[flag] = false; dropGear(d, gear); }
     });
     rifts.forEach((q, i) => {
       const a = w.q?.[i]; if (!Array.isArray(a) || !free(q)) return; const st = RS[a[0]] || 'off', p = q.node.position, x = num(a[1]) / 100, z = num(a[3]) / 100; q.level = num(a[4], 1, 3) | 0; q.pending = a[0] === 9;
@@ -3270,12 +3300,12 @@ function start(saved) {
     if (changed || fresh) score();
   }
   function mirrorGeese(dt) {                                               // участник только повторяет движения гусей
-    updateHelmets(dt); playTime += dt;
+    updateHelmets(dt); playTime += dt; const seen = nowMs() - (net.hostMate ? lagOf(net.hostMate) : 110);
     for (const d of geese) {
       if (d.state === 'off') continue; d.t += dt; const n = d.node, p = n.position;
       if (d.state === 'dead') { d.v.y -= 9 * dt; p.addInPlace(d.v.scale(dt)); n.rotation.x -= 11 * dt; n.scaling.setAll(Math.max(.01, 1 - d.t * 1.5)); if (d.t > .65) { d.state = 'off'; n.setEnabled(false); } continue; }
-      if (d.state !== 'run' || !d.goal) continue; const x = p.x, z = p.z, k = V3.Distance(p, d.goal) > 5 ? 1 : Math.min(1, dt * 10); V3.LerpToRef(p, d.goal, k, p); d.yaw += angleDiff(d.goalYaw, d.yaw) * Math.min(1, dt * 10); d.lunge = Math.max(0, (d.lunge || 0) - dt); n.scaling.setAll(Math.min(1, d.t * 2.5 + .01));
-      const walk = d.frozen ? 0 : Math.min(1, Math.hypot(p.x - x, p.z - z) / Math.max(dt, .001)), close = preyOf(p).far < 4; poseGoose(d, walk, close && !d.frozen ? 1 : 0); n.rotation.set(d.lunge > 0 ? .45 : close ? .12 : 0, d.yaw, d.frozen ? Math.sin(d.t * 5) * .16 : Math.sin(d.t * 11) * .1 * walk);
+      if (d.state !== 'run' || !d.goal) continue; const x = p.x, z = p.z, g = glide(d.log, seen); if (g) { p.set(g[0], g[1], g[2]); d.yaw = g[3]; } d.lunge = Math.max(0, (d.lunge || 0) - dt); n.scaling.setAll(Math.min(1, d.t * 2.5 + .01));
+      const walk = d.pace = (d.pace || 0) + ((d.frozen ? 0 : Math.min(1, Math.hypot(p.x - x, p.z - z) / Math.max(dt, .001))) - (d.pace || 0)) * Math.min(1, dt * 8), close = preyOf(p).far < 4; poseGoose(d, walk, close && !d.frozen ? 1 : 0); n.rotation.set(d.lunge > 0 ? .45 : close ? .12 : 0, d.yaw, d.frozen ? Math.sin(d.t * 5) * .16 : Math.sin(d.t * 11) * .1 * walk);
       if (d.bomber) { if (Math.floor(d.t * 2.2) !== Math.floor((d.t - dt) * 2.2) && preyOf(p).far < 16) sound('fuse'); d.bomb.rotation.z = Math.sin(d.t * 18) * .06; }
     }
   }
@@ -3290,7 +3320,7 @@ function start(saved) {
   }
   // ── кадр сетевой игры
   function tickCoop(dt) {
-    updateMates(dt); for (const t of mateShots) { t.t -= dt; t.m.isVisible = t.t > 0; } const client = isClient();
+    updateMates(dt); mateSky(dt); for (const t of mateShots) { t.t -= dt; t.m.isVisible = t.t > 0; } const client = isClient();
     if (intro) { updateIntro(dt); return; } if (!client) { const b = mateAt(1); if (b) boat.belts = b.belts; } updateBoat(dt);
     if (revive) updateRevive(dt); else if (downed) updateDown(dt); else updatePlayer(dt);
     if (client) { mirrorGeese(dt); updateDay(dt); } else updateGeese(dt);
@@ -3307,7 +3337,7 @@ function start(saved) {
     for (const p of peers) {
       if (p.sameTab || p.kind !== 'viewer') continue; here.add(p.peer); let m = net.mates.get(p.peer); if (!m) { if (net.mates.size >= 8) continue; net.mates.set(p.peer, m = makeMate(p.peer)); net.dirty = true; }
       const s = p.presence, ep = num(s.ep, 0, 1e6); if (ep && (!boss1 || ep > boss1.ep || (ep === boss1.ep && p.peer < boss1.peer))) boss1 = { peer: p.peer, ep };
-      if (s === m.raw) continue; m.raw = s; m.at = t; readMate(m, s.p);
+      if (s === m.raw) continue; m.raw = s; m.at = t; stamp(m, s.tm); readMate(m, s.p);
       if (Array.isArray(s.e)) { const top = s.e.reduce((n, e) => Math.max(n, num(e?.[0], 0, 1e9)), 0); if (m.lastSeq === null) m.lastSeq = top; else for (const e of s.e) if (Array.isArray(e) && e[0] > m.lastSeq) { try { hear(m, e); } catch (err) { console.error(err); } } m.lastSeq = Math.max(m.lastSeq, top); }
     }
     for (const m of [...net.mates.values()]) if (!here.has(m.peer)) dropMate(m);
@@ -3315,18 +3345,19 @@ function start(saved) {
     if (net.host) {
       let moved = false; for (const id in net.slots) if (id !== net.me && !here.has(id)) { delete net.slots[id]; moved = true; } for (const id of [net.me, ...here]) if (net.slots[id] === undefined) { const used = Object.values(net.slots), n = [0, 1, 2, 3].find(i => !used.includes(i)); if (n !== undefined) { net.slots[id] = n; moved = true; } } if (moved) { net.slots = { ...net.slots }; net.dirty = true; }
     } else if (boss1) {
-      const w = net.mates.get(boss1.peer)?.raw?.w; net.ep = boss1.ep; if (w && w !== net.w) { net.w = w; net.worldAt = t; if (w.sl && typeof w.sl === 'object' && JSON.stringify(w.sl) !== JSON.stringify(net.slots)) { net.slots = { ...w.sl }; net.dirty = true; } follow(w); if (!net.on) return; }
+      const hm = net.mates.get(boss1.peer), w = hm?.raw?.w; net.hostMate = hm; net.stampW = hm?.stamp; net.ep = boss1.ep; if (w && w !== net.w) { net.w = w; net.worldAt = t; if (w.sl && typeof w.sl === 'object' && JSON.stringify(w.sl) !== JSON.stringify(net.slots)) { net.slots = { ...w.sl }; net.dirty = true; } follow(w); if (!net.on) return; }
     }
     if (!net.host && t - net.worldAt > (boss1 ? NET.stall : 1500) && t - net.joinedAt > NET.stall + 2000) { const heirs = [net.me, ...[...net.mates.values()].filter(m => m.peer !== boss1?.peer && t - m.at < 3000).map(m => m.peer)].sort(); if (heirs[0] === net.me) takeOver(); else net.worldAt = t - NET.stall + 1500; }
-    net.slot = net.slots[net.me] ?? 0; for (const m of net.mates.values()) m.slot = num(net.slots[m.peer], 0, 3) | 0;
+    net.slot = net.slots[net.me] ?? 0; dyeSelf(net.slot); for (const m of net.mates.values()) m.slot = num(net.slots[m.peer], 0, 3) | 0;
     if (boat.seat >= 0) { const m = mateAt(boat.seat); if (m && m.peer < net.me) { const i = freeSeat(boat.seat); if (i >= 0) takeSeat(i); else leaveBoat(); } }
     if (net.dirty) { net.dirty = false; showRoom(); } if (t - net.sentAt < NET.every) return; net.sentAt = t; net.out = net.out.filter(o => t - o.at < NET.keep);
     const P = player.position, playing = mode === 'play' && !over, f = (downed ? 1 : 0) | (revive ? 2 : 0) | (perkOn('god') ? 4 : 0) | (playing ? 8 : 0) | (hurtT > 0 ? 16 : 0) | (hurtT > 2.5 ? 32 : 0), b = boat.seat === 0 ? [i2(boat.x), i2(boat.z), i2(boat.yaw), i2(boat.v)] : [0, 0, 0, 0];
-    const state = { p: [i2(P.x), i2(P.y), i2(P.z), i2(yaw % 6.2832), i2(pitch), WEAPONS.findIndex(w => w.id === weapon), health, f, boat.seat, stones.held, boat.belts, ...b, ...(charge.state === 'off' ? [] : [i2(charge.node.position.x), i2(charge.node.position.y), i2(charge.node.position.z)])], e: net.out.map(o => o.e) };
+    const state = { p: [i2(P.x), i2(P.y), i2(P.z), i2(yaw % 6.2832), i2(pitch), WEAPONS.findIndex(w => w.id === weapon), health, f, boat.seat, stones.held, boat.belts, ...b, ...(charge.state === 'off' ? [] : [i2(charge.node.position.x), i2(charge.node.position.y), i2(charge.node.position.z)])], e: net.out.map(o => o.e), tm: Math.round(t) };
     if (net.host) { state.ep = net.ep; state.w = mode === 'play' && !over ? worldShot() : { r: net.run, pl: net.end ? 2 : mode === 'scene' ? 3 : 0, df: difficulty === 'hard' ? 1 : 0, rd: net.riders, end: net.end, pt: Math.round(playTime), sl: net.slots }; }
     while (state.e.length && JSON.stringify(state).length > 3900) state.e.shift(); net.room.presence(state).catch(() => {});
   }
   function follow(w) {
+    if (w.df !== net.df) { net.df = w.df; net.dirty = true; }
     if (net.slots[net.me] === undefined) { if (Object.keys(net.slots).length >= NET.max) { leaveRoom(); coopText('В этой игре уже четыре игрока.'); } return; }
     if (w.pl === 3) { if (w.r !== net.sceneRun) { net.sceneRun = w.r; difficulty = w.df ? 'hard' : 'easy'; $('coop').hidden = true; startScene(); } return; }
     if (w.pl === 1) { const fresh = w.r !== net.run || (mode !== 'play' && mode !== 'scene'); if (fresh) { net.run = w.r; difficulty = w.df ? 'hard' : 'easy'; $('coop').hidden = true; startPlay(true); } if (mode === 'play' && !over) takeWorld(w, fresh); }
@@ -3339,18 +3370,21 @@ function start(saved) {
   // ── комнаты: список открытых игр, создать, войти
   const coopText = t => $('coopinfo').textContent = t;
   function showRoom() {
-    const list = $('games'), inside = net.on; $('join').hidden = inside || !net.lobby; $('share').hidden = !inside; $('create').hidden = inside || !net.lobby; $('go').hidden = !inside || !net.host; $('coopback').textContent = inside ? 'Выйти из игры' : 'Назад'; list.textContent = '';
+    const list = $('games'), inside = net.on; $('join').hidden = $('create').hidden = inside || !net.lobby; $('room').hidden = !inside; $('cooptitle').hidden = inside; $('go').hidden = !inside || !net.host; $('coopback').textContent = inside ? 'Выйти' : 'Назад'; list.textContent = '';
     if (inside) {
-      coopText(net.host ? (net.mates.size ? 'Все в сборе? Начинайте!' : 'Отправьте друзьям ссылку или код. Можно начать и одному: они присоединятся по ходу.') : 'Ждём, когда ведущий начнёт…'); $('cooptitle').textContent = 'Игра ' + net.code;
-      for (const id of [net.me, ...net.mates.keys()]) { const n = net.slots[id]; if (n === undefined) continue; const s = document.createElement('span'); s.textContent = TEAM[num(n, 0, 3) | 0][0] + (id === net.me ? ' (вы)' : ''); s.style.background = TEAM[num(n, 0, 3) | 0][2]; list.append(s); }
-      if (net.host) net.lobby.presence({ g: net.code, n: net.mates.size + 1 }).catch(() => {}); else net.lobby.presence({ g: null, n: null }).catch(() => {}); return;
+      $('showcode').textContent = net.code; showHard(); coopText(net.host ? (net.mates.size ? 'Все в сборе? Поехали! Остальные смогут войти и по ходу игры' : 'Отправьте друзьям ссылку или код. Начать можно в любой момент') : 'Ждём, когда ведущий нажмёт «Поехали!»');
+      for (let n = 0; n < NET.max; n++) { const me = net.slots[net.me] === n, m = [...net.mates.values()].find(q => net.slots[q.peer] === n), li = document.createElement('li'), dot = document.createElement('i'); if (me || m) { dot.style.background = TEAM[n][1]; dot.style.border = '0'; } else li.className = 'off'; li.append(dot, me || m ? TEAM[n][0] + (me ? ' (вы)' : (m.raw?.w) ? ' – ведущий' : '') : 'Свободно'); list.append(li); }
+      net.lobby.presence(net.host ? { g: net.code, n: net.mates.size + 1 } : { g: null, n: null }).catch(() => {}); return;
     }
-    $('cooptitle').textContent = 'Играть вместе'; if (net.lobby) coopText('Создайте игру или введите код друга.');
+    if (net.lobby) coopText('или введите код друга');
   }
+  function showHard() { const hard = net.host || !net.w ? difficulty === 'hard' : !!net.w.df, b = $('level'); b.textContent = 'Сложность: ' + (hard ? 'сложная' : 'лёгкая'); b.disabled = !net.host; }   // меняет ведущий, остальные видят
+  function ownLevel() { difficulty = 'easy'; try { if (localStorage.getItem('goose-level') === 'hard') difficulty = 'hard'; } catch {} loadBest(); showLevel(); }   // в чужой игре могла быть другая сложность
+  $('level').addEventListener('click', () => { if (!net.host) return; difficulty = difficulty === 'hard' ? 'easy' : 'hard'; showHard(); });
   const NO_ROOM = 'Не получилось подключиться. Проверьте интернет и попробуйте ещё раз.';
   const JOIN_FAIL = { no_game: 'Игры с таким кодом нет. Проверьте код.', full: 'В этой игре уже четыре игрока.', no_link: 'Не получилось соединиться. Попробуйте обоим подключиться к Wi‑Fi.', network: NO_ROOM };
   async function openCoop() {
-    $('coop').hidden = false; $('create').hidden = $('go').hidden = $('join').hidden = $('share').hidden = true; if (net.lobby) return showRoom(); coopText('Подключаюсь…'); let dead = false;
+    $('coop').hidden = false; $('cooptitle').hidden = false; $('create').hidden = $('room').hidden = $('join').hidden = true; if (net.lobby) return showRoom(); coopText('Подключаюсь…'); let dead = false;
     const room = await Promise.race([Promise.resolve(window.claude?.use?.('room')).catch(() => null), new Promise(r => setTimeout(r, 20000, null))]); if (!room) return coopText(NO_ROOM);
     const lost = () => { dead = true; if (net.on) { leaveRoom(); say('Связь с друзьями потеряна'); } net.lobby = null; $('create').hidden = true; coopText(NO_ROOM); }; room.onPeers(() => { if (!net.on && !$('coop').hidden && net.lobby) showRoom(); }, lost);
     for (let i = 0; i < 100 && !room.connected() && !dead; i++) await new Promise(r => setTimeout(r, 100)); if (dead) return; if (!room.connected()) return coopText(NO_ROOM); net.lobby = room; showRoom();
@@ -3361,7 +3395,7 @@ function start(saved) {
     if (!room) { showRoom(); return coopText(JOIN_FAIL[why] || 'Не получилось войти в игру. Попробуйте ещё раз.'); } if ($('coop').hidden) { room.leave().catch(() => {}); return; }
     const t = nowMs(); Object.assign(net, { on: true, host, room, code, ep: host ? 1 : 0, run: 0, seq: 0, out: [], w: null, boat: null, boss: null, slots: {}, worldAt: t, joinedAt: t, stepAt: t, sentAt: 0, end: 0, dirty: true }); room.onPeers(() => {}, () => { if (net.room === room) { leaveRoom(); if (mode === 'play') showMenu(); openCoop(); } }); showRoom();
   }
-  function leaveRoom() { if (!net.on) return; for (const m of [...net.mates.values()]) dropMate(m, true); const r = net.room; Object.assign(net, { on: false, host: false, room: null, w: null, slots: {} }); downed = null; app.classList.remove('downed'); net.lobby?.presence({ g: null, n: null }).catch(() => {}); r.leave().catch(() => {}); loadBest(); }
+  function leaveRoom() { if (!net.on) return; for (const m of [...net.mates.values()]) dropMate(m, true); if (net.sky && !revive) { skyDuck.setEnabled(false); for (const b of beams) b.setEnabled(false); } net.sky = false; const r = net.room; Object.assign(net, { on: false, host: false, room: null, w: null, slots: {} }); downed = null; app.classList.remove('downed'); net.lobby?.presence({ g: null, n: null }).catch(() => {}); r.leave().catch(() => {}); dyeSelf(0); if (mode === 'menu') ownLevel(); else loadBest(); }
   $('together').addEventListener('click', () => { wakeAudio(); openCoop(); }); $('create').addEventListener('click', () => enterRoom(newCode(), true));
   $('enter').addEventListener('click', () => { const c = $('code').value.replace(/\D/g, ''); if (c.length !== 5) return coopText('В коде пять цифр.'); $('code').blur(); enterRoom(c, false); });
   $('code').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('enter').click(); });
@@ -3481,7 +3515,7 @@ function start(saved) {
   engine.runRenderLoop(loop);
   scene.executeWhenReady(() => $('load').remove());
   // для экспериментов в консоли: demo.scene, demo.doors, demo.player
-  window.demo = { get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
+  window.demo = { glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
 }
 </script>
 </body>
