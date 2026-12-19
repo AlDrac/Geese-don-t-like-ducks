@@ -3,7 +3,7 @@
 // «Дверь» – запись на сервере PeerJS с кодом игры. Её держит один из игроков и выдаёт новичкам список остальных.
 // Если он ушёл, дверь открывает другой, поэтому игра живёт, пока в ней есть хоть кто-то.
 (() => {
-  const PREFIX = 'gusi-utok-9-', MAX = 4, BEAT = 2000, QUIET = 12000, FORGET = 60000;   // мс: пульс, после какого молчания игрок считается ушедшим, сколько пытаться вернуть связь
+  const PREFIX = 'gusi-utok-10-', MAX = 4, BEAT = 2000, QUIET = 12000, FORGET = 60000;   // мс: пульс, после какого молчания игрок считается ушедшим, сколько пытаться вернуть связь
   const fail = code => Object.assign(new Error(code), { code }), now = () => performance.now();
   // свой сервер знакомств можно указать в адресе страницы: ?peer=example.com:443
   const options = () => { const own = new URLSearchParams(location.search).get('peer'); if (!own) return {}; const [host, port] = own.split(':'); return { host, port: +port || 443, path: '/', secure: location.protocol === 'https:' }; };

@@ -1058,14 +1058,14 @@ function start(saved) {
   const LEVELS = [{ bite: 35, easy: 20 }, { bite: 35, easy: 20, helmet: true }, { bite: 70, easy: 40, helmet: true, vest: true, knife: true }];
   const BODY_DAMAGE = 34;                                                  // выстрел в тело снимает треть, в голову – всё
   const MAX_GEESE = 4;                                                     // столько живых гусей одновременно
-  const geese = Array.from({ length: MAX_GEESE * 2 + 5 }, () => {              // запас нужен, пока подбитые ещё улетают
+  const geese = Array.from({ length: MAX_GEESE * 2 + 7 }, (_, n) => {              // запас нужен, пока подбитые ещё улетают
     const node = gooseBody.createInstance('goose'); node.metadata = {};
     const sub = (src, x, y, z) => { const i = src.createInstance('part'); i.parent = node; i.position.set(x, y, z); i.metadata = {}; return i; };
     const legs = [sub(gooseLeg, -.12, .32, 0), sub(gooseLeg, .12, .32, 0)], wings = [sub(gooseWing, -.2, .62, .06), sub(gooseWing, .2, .62, .06)];
     const helmet = sub(gooseHelm, 0, 1.235, .36), knife = sub(gooseKnife, 0, 1.1, .56), vest = sub(gooseVest, 0, .5, 0), bomb = sub(gooseBomb, 0, 1.07, .62);
     node.setEnabled(false); shadows.addShadowCaster(node);                   // до глаз: они тени не дают
     const eyes = [-1, 1].map(q => sub(eyeSrc, q * .09, 1.165, .425)), glows = [0, 1].map(() => { const i = sub(glowSrc, 0, 0, 0); i.parent = null; i.setEnabled(false); return i; });
-    return { node, eyes, glows, legs, wings, helmet, knife, vest, bomb, bomber: false, fuse: 0, hop: 0, held: 0, hasHelmet: false, hasVest: false, hp: 100, bite: 35, stun: 0, state: 'off', t: 0, yaw: 0, v: new V3(), rift: null };
+    return { node, eyes, glows, legs, wings, helmet, knife, vest, bomb, bomber: false, fuse: 0, hop: 0, held: 0, hasHelmet: false, hasVest: false, hp: 100, bite: 35, stun: 0, state: 'off', t: 0, yaw: 0, v: new V3(), rift: null, crew: Math.max(0, n - MAX_GEESE * 2 - 4) };   // crew: последние двое живут на плоту, 1 – рулевой, 2 – гранатомётчик
   });
   function equip(g, level, bomber = false) {                               // bomber – камикадзе с динамитом в клюве: без брони, зато быстрый
     const l = bomber ? { bite: 0, easy: 0 } : LEVELS[level - 1]; g.bomber = bomber; g.fuse = g.hop = g.held = 0; g.bomb.setEnabled(bomber); g.hp = 100; g.bite = difficulty === 'hard' ? l.bite : l.easy; g.stun = g.frozen = 0; g.jump = null; g.hasHelmet = !!l.helmet; g.hasVest = !!l.vest;
@@ -1165,7 +1165,7 @@ function start(saved) {
         }
         const L = links.get(c); if (L && L.w.broken && cost + WINDOW_COST < draft[L.to]) { const f = cost + WINDOW_COST; draft[L.to] = f; buckets[f & 127].push(L.to); job.open++; }
       }
-      if (job.limit === FAR && job.cost > 400 && geese.every(g => { if (g.state !== 'run') return true; let done = false; const q = g.node.position; eachCell(q.x, q.z, .8, .8, c => { if (draft[c] <= job.cost) done = true; }); return done; })) job.limit = job.cost + 130;
+      if (job.limit === FAR && job.cost > 400 && geese.every(g => { if (g.state !== 'run' || g.crew) return true; let done = false; const q = g.node.position; eachCell(q.x, q.z, .8, .8, c => { if (draft[c] <= job.cost) done = true; }); return done; })) job.limit = job.cost + 130;
       job.cost++;
       if (job.open <= 0 || job.cost > job.limit) { job.on = false; job.rest = .15; [field, draft] = [draft, field]; }
     }
@@ -1282,6 +1282,7 @@ function start(saved) {
   }
   let rustleVol = 1;
   const SOUNDS = {
+    pop() { burst(1100, 300, .5, .9, 0, .5); tone('sawtooth', 340, 80, .4, .25); }, lob() { burst(600, 1500, .22, .3, 0, 1.2); },
     shot() { burst(2600, 700, .16, .9); tone('square', 900, 180, .1, .16); tone('triangle', 320, 90, .16, .3); },
     sniper() { burst(3200, 500, .3, 1.1); tone('sawtooth', 700, 120, .25, .25); burst(1200, 400, .8, .3, .12); },
     shotgun() { burst(1800, 350, .34, 1.4, 0, .5); tone('sawtooth', 460, 80, .3, .35); burst(2600, 1500, .07, .4, .42, 2); burst(1900, 1200, .07, .4, .55, 2); },
@@ -1755,7 +1756,7 @@ function start(saved) {
   function blast(p, R, title, text) {
     ev('bm', p.x, p.y, p.z, R); makeCrater(p, R); hitHouses(p, R); trample(p.x, p.z, R * .72, p.x, p.z);
     sound('boom'); blastT = .45; blastR = R; shake = 1; fireball.position.set(p.x, p.y + .5, p.z); fireball.setEnabled(true); smoke.emitter = new V3(p.x, p.y + .5, p.z); smoke.manualEmitCount = 110;
-    if (!isClient()) {
+    if (!isClient()) { if (raft.state === 'run' && Math.hypot(raft.x - p.x, raft.z - p.z) < R + 1.2) sinkRaft();
     for (const d of geese) if (d.state === 'run' && V3.Distance(d.node.position, p) < R) {
       if (d.bomber) { d.fuse = .15; continue; }                            // соседний динамит сдетонирует следом
       for (const [flag, gear] of [['hasHelmet', 'helmet'], ['hasVest', 'vest']]) if (d[flag]) { d[flag] = false; dropGear(d, gear); } hitGoose(d, 'head', aimPoint(d, 'body'));
@@ -1828,7 +1829,7 @@ function start(saved) {
       const n = Math.max(1, Math.ceil(hat.v.length() * dt / .07)), h = dt / n; hat.node.rotation.y += dt * 9;
       for (let i = 0; i < n && hat.state === 'fly'; i++) {
         if (hat.aim && hat.aim.state === 'run' && hat.left > .04) { hat.v.x = (hat.aim.node.position.x - p.x) / hat.left; hat.v.z = (hat.aim.node.position.z - p.z) / hat.left; hat.left -= h; }
-        const down = fly(p, hat.v, h), g = hat.bounced ? null : geese.find(d => d.state === 'run' && !d.jump && !d.bomber && Math.hypot(d.node.position.x - p.x, d.node.position.z - p.z) < .6 && p.y > d.node.position.y + .2 && p.y < d.node.position.y + 1.8);
+        const down = fly(p, hat.v, h), g = hat.bounced ? null : geese.find(d => d.state === 'run' && !d.jump && !d.bomber && !d.crew && Math.hypot(d.node.position.x - p.x, d.node.position.z - p.z) < .6 && p.y > d.node.position.y + .2 && p.y < d.node.position.y + 1.8);
         if (g && !g.hasHelmet) {
           hat.state = 'goose'; hat.goose = g; hat.node.parent = g.node; p.set(0, 1.17, .36); hat.node.rotation.setAll(0); hat.node.scaling.setAll(.82); g.hp = 100; g.stun = 0; g.flee = g.yaw; sound('squeak'); say('Попали! Теперь гуси думают, что утка – он'); freshField();
         } else if (g) { hat.bounced = true; hat.aim = null; hat.v.x *= -.3; hat.v.z *= -.3; hat.v.y = 2.4; sound('clang'); say('На каске шапка не держится!'); }
@@ -1914,7 +1915,7 @@ function start(saved) {
   const BOMBER = { chance: .16, speed: 1.35, blast: 4.4 };                  // вероятность, во сколько раз быстрее, радиус взрыва
   let bomberTip = false;
   function spawnGoose(q) {                                                 // гусь выходит из своего разлома
-    const d = geese.find(g => g.state === 'off'), p = q.node.position; if (!d) return false;
+    const d = geese.find(g => g.state === 'off' && !g.crew), p = q.node.position; if (!d) return false;
     q.wait = SPAWN_EVERY; d.rift = q; d.state = 'run'; d.gen = (d.gen || 0) + 1; equip(d, q.level, kills > 2 && Math.random() < BOMBER.chance && !geese.some(g => g.state === 'run' && g.bomber));
     if (d.bomber && !bomberTip) { bomberTip = true; say('Гусь с динамитом! Выстрелите в динамит издалека – взорвутся все вокруг', 5500); }
     placeGoose(d, p.x, p.z, Math.atan2(preyOf(p).pl.pos.x - p.x, prey.pl.pos.z - p.z), .01);
@@ -1985,7 +1986,7 @@ function start(saved) {
     if (mode === 'play' && !over) {
       playTime += dt; updateCover(dt);
       runField(dt);
-      let alive = geese.filter(d => d.state === 'run').length;
+      let alive = geese.filter(d => d.state === 'run' && !d.crew).length;
       updateDay(dt);
       const ready = !dangerous() ? [] : rifts.filter(q => q.state === 'open' && (q.wait -= dt) <= 0 && preyOf(q.node.position).far < 45).sort((a, b) => a.wait - b.wait);   // кто дольше ждёт, тот первый
       for (const q of ready) if (alive < maxGeese() && spawnGoose(q)) alive++;
@@ -1998,6 +1999,7 @@ function start(saved) {
         d.v.y -= 9 * dt; p.addInPlace(d.v.scale(dt)); n.rotation.x -= 11 * dt; n.scaling.setAll(Math.max(.01, 1 - d.t * 1.5));
         if (d.t > .65) { d.state = 'off'; n.setEnabled(false); } continue;
       }
+      if (d.crew) { crewGoose(d, dt); continue; }
       const { pl, far } = preyOf(p); if (d.state === 'run' && mode === 'play' && far > 80 && hat.goose !== d) { d.state = 'off'; n.setEnabled(false); continue; }   // отстал
       n.scaling.setAll(Math.min(1, d.t * 2.5 + .01));
       if (d.fuse > 0 && mode === 'play' && (d.fuse -= dt) <= 0) { detonate(d); continue; }
@@ -2845,13 +2847,73 @@ function start(saved) {
     const on = boat.seat === 1 && weapon === 'minigun', look = on ? `${Math.round(boat.heat * 50)}|${boat.hot}` : ''; if (look === heatShown) return; heatShown = look;
     const b = $('fire'); b.classList.toggle('warm', on && !boat.hot && boat.heat > 0); b.classList.toggle('hot', on && boat.hot); b.style.setProperty('--h', boat.heat.toFixed(2));
   }
+  // ───────── Плот: патрулирует реку и озеро по кругу. Считает ведущий, остальные повторяют ─────────
+  const RAFT = { speed: 2.6, see: 25, close: 5, pause: { easy: 6.5, hard: 5 }, fly: 1.35, fuse: .7, R: 3.2, hit: { easy: 20, hard: 36 }, first: 25, again: 120, hp: 100, ram: 35 };
+  const RAFT_WAY = []; { const E = [[80, 50], [80, 43], [89, 41], [97.5, 32], [97, 20], [89, 9], [80, 4], [80, -4], [80, -12]], W = [[80, 50], [80, 43], [73, 37], [68.5, 29], [68.5, 17], [73, 8], [80, 4], [80, -4], [80, -12]];   // вокруг острова: то с востока, то с запада
+    for (const P of [E, W]) { RAFT_WAY.push(...RIVER.line); for (let i = 1; i < P.length - 2; i++) { const [a, b, c, d] = [P[i - 1], P[i], P[i + 1], P[i + 2]], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1])); for (let k = 0; k < n; k++) { const t = k / n, q = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); RAFT_WAY.push([q(0), q(1)]); } } } }
+  const raft = { state: 'off', x: 80, z: 20, yaw: 0, at: -1, v: 0, t: 0, wait: RAFT.first, aim: 3, hp: RAFT.hp, seen: false, tip: false, node: new B.TransformNode('raft', scene) }, [helm, lobber] = geese.filter(d => d.crew);
+  { const parts = []; for (let i = 0; i < 6; i++) parts.push(['box', [.36, .3, 3.5 + (i % 2) * .3], [-1 + i * .4, 0, 0], i % 2 ? '#8a5a35' : '#7a4d2c']); for (const z of [-1.2, 0, 1.2]) parts.push(['box', [2.5, .09, .2], [0, .18, z], '#5d3b22']);
+    parts.push(['box', [.08, 2.1, .08], [-.85, 1.1, -.2], '#5d3b22'], ['box', [.04, .5, .8], [-.85, 1.8, .24], '#7a1fff'], ['box', [.6, .42, .5], [.75, .42, .1], '#4d5c34'], ['box', [.62, .06, .52], [.75, .5, .1], '#f2b233'], ['box', [.07, .07, 1.5], [.3, .55, -2], '#a9713f'], ['box', [.06, .6, .34], [.3, .1, -2.6], '#a9713f']); for (const [x, z] of [[.62, .02], [.86, .1], [.72, .24]]) parts.push(['ball', [.17, .2, .17], [x, .7, z], '#39452a']);
+    piece(raft.node, parts); raft.node.setEnabled(false); }
+  const raftWorld = (side, along) => { const u = Math.sin(raft.yaw), v = Math.cos(raft.yaw); return [raft.x + u * along + v * side, raft.z + v * along - u * side]; };
+  function placeRaft() { const s = raft.state === 'sink' ? Math.min(1, raft.t / 2.6) : 0; raft.node.position.set(raft.x, WATER + .1 + Math.sin(fxTime() * 1.7) * .035 - s * s * 1.7, raft.z); raft.node.rotation.set(Math.sin(fxTime() * 1.3) * .025 + s * .5, raft.yaw, Math.sin(fxTime()) * .03 + s * .25); }
+  function showRaft() { raft.state = 'run'; raft.t = raft.v = 0; raft.hp = RAFT.hp; raft.log = []; raft.node.setEnabled(true); if (!raft.tip) { raft.tip = true; say('Гуси спустили на воду плот! Красный круг – туда прилетит граната', 5500); } }
+  function launchRaft(q) {                                                 // выплывает из водного разлома
+    let best = 0, bd = 1e9; RAFT_WAY.forEach(([x, z], i) => { const d = Math.hypot(x - q.node.position.x, z - q.node.position.z); if (d < bd) { bd = d; best = i; } }); raft.at = best; [raft.x, raft.z] = RAFT_WAY[best]; const [u, v] = RAFT_WAY[(best + 2) % RAFT_WAY.length]; raft.yaw = Math.atan2(u - raft.x, v - raft.z); showRaft(); raft.aim = 3; raft.seen = false;
+    for (const d of [helm, lobber]) { d.gen = (d.gen || 0) + 1; d.rift = null; equip(d, d === lobber && difficulty === 'hard' ? 2 : 1); d.knife.setEnabled(false); const [x, z] = raftWorld(0, d === helm ? -1.35 : .95); placeGoose(d, x, z, raft.yaw, .01); d.state = 'run'; } placeRaft(); sound('honk'); splash(raft.x, raft.z, 30);
+  }
+  function sinkRaft() {
+    if (raft.state !== 'run') return; for (const d of [helm, lobber]) if (d.state === 'run') { d.hasHelmet = d.hasVest = false; hitGoose(d, 'head', aimPoint(d, 'body')); }
+    raft.state = 'sink'; raft.t = 0; sound('crack'); splash(raft.x, raft.z, 40); if (isClient()) return; const pool = Math.random() < .5 ? bombItems : clipItems, q = pool.find(o => !o.on) || [...bombItems, ...clipItems].find(o => !o.on); if (q) putItem(q, raft.x, raft.z, .04);
+  }
+  function ramRaft() { if (isClient()) return ev('ram'); if (raft.state !== 'run') return; raft.hp -= RAFT.ram; for (const d of [helm, lobber]) if (d.state === 'run') d.stun = 1.2; raft.aim = Math.max(raft.aim, 2); if (raft.hp <= 0) sinkRaft(); }
+  function hideRaft(wait) { raft.state = 'off'; raft.wait = wait; raft.at = -1; raft.node.setEnabled(false); for (const g of grenades) { g.on = false; g.node.setEnabled(false); g.ring.setEnabled(false); } }
+  function crewGoose(d, dt) {                                              // стоят на своих местах, пока целы
+    const n = d.node, [x, z] = raftWorld(0, d === helm ? -1.35 : .95); d.stun = Math.max(0, d.stun - dt); d.frozen = Math.max(0, d.frozen - dt); d.hop = 0; d.lunge = Math.max(0, (d.lunge || 0) - dt); n.scaling.setAll(Math.min(1, d.t * 2.5 + .01)); n.position.set(x, raft.node.position.y + .2, z);
+    const look = d === lobber && raft.prey && raft.seen ? Math.atan2(raft.prey.pos.x - x, raft.prey.pos.z - z) : raft.yaw; d.yaw += angleDiff(look, d.yaw) * Math.min(1, dt * 6); poseGoose(d, 0, d.lunge > 0 || d.frozen > 0 ? 1 : 0); n.rotation.set(d.lunge > 0 ? .5 : 0, d.yaw, d.frozen > 0 ? Math.sin(d.t * 5) * .16 : Math.sin(d.t * 2) * .03);
+  }
+  function raftPrey() {                                                    // кого видно с плота: не в кукурузе, не под крышей и не под мостом
+    let best = null, far = RAFT.see; for (const m of squad()) { const p = m.pos, l = Math.hypot(p.x - raft.x, p.z - raft.z); if (l > far || m.hidden || cropAt(p.x, p.z) === 'corn' && !m.noise || roofOver(p.x, p.z) || onSpan(p.x, p.z) && p.y - HALF < 1) continue; best = m; far = l; } return best;
+  }
+  function lobGrenade(a, b) {
+    const g = grenades.find(q => !q.on) || grenades[0]; g.on = true; g.t = g.beep = 0; g.from.copyFrom(a); g.to.copyFrom(b); g.node.position.copyFrom(a); g.node.setEnabled(true); g.ring.position.set(b.x, b.y + .1, b.z); g.ring.scaling.setAll(.3); g.ring.setEnabled(true); if (Math.hypot(a.x - player.position.x, a.z - player.position.z) < 45) sound('lob');
+  }
+  function updateGrenades(dt) {                                            // летит у каждого своя копия, урон каждый считает себе сам
+    for (const g of grenades) {
+      if (!g.on) continue; g.t += dt; const k = Math.min(1, g.t / RAFT.fly), far = Math.hypot(g.from.x - g.to.x, g.from.z - g.to.z); V3.LerpToRef(g.from, g.to, k, g.node.position); g.node.position.y += (2.6 + far * .14) * 4 * k * (1 - k) + .12; if (k < 1) { g.node.rotation.x += 9 * dt; g.node.rotation.z += 5 * dt; } g.ring.scaling.setAll(RAFT.R * Math.min(1, .35 + k * .65)); g.ring.setEnabled(k < 1 || Math.sin(g.t * 30) > -.3);
+      const P = player.position, d = Math.hypot(P.x - g.to.x, P.y - HALF - g.to.y, P.z - g.to.z); if (k === 1 && (g.beep -= dt) <= 0) { g.beep = .16; if (d < 22) sound('beep'); }
+      if (g.t < RAFT.fly + RAFT.fuse) continue;
+      g.on = false; g.node.setEnabled(false); g.ring.setEnabled(false); if (d < 60) sound('pop'); blastT = .4; blastR = RAFT.R; shake = Math.max(shake, Math.max(0, .8 - d / 20)); fireball.position.set(g.to.x, g.to.y + .4, g.to.z); fireball.setEnabled(true); smoke.emitter = new V3(g.to.x, g.to.y + .4, g.to.z); smoke.manualEmitCount = 45; if (wet(g.to.x, g.to.z, .1)) splash(g.to.x, g.to.z, 40);
+      if (boat.alive && Math.hypot(boat.x - g.to.x, boat.z - g.to.z) < RAFT.R && !isClient()) hurtBoat(12);
+      if (d < RAFT.R && mode === 'play' && !over && !revive && !downed && !intro && hurtT <= 0 && houseAt(P.x, P.z) === houseAt(g.to.x, g.to.z)) { hurtPlayer(Math.round(RAFT.hit[difficulty] * (1 - .6 * d / RAFT.R) * (boat.seat >= 0 ? .6 : 1))); hurtT = 1.2; shield = perkOn('god'); score(); if (!health) gameOver('Граната с плота', 'Отбегайте из красного круга'); }
+    }
+  }
+  function updateRaft(dt) {
+    updateGrenades(dt); raft.t += dt;
+    if (raft.state === 'sink') { placeRaft(); if (raft.t > 2.6) hideRaft(RAFT.again); return; }
+    if (isClient()) { raft.at = -1; if (raft.state === 'run') { const g = glide(raft.log, nowMs() - (net.hostMate ? lagOf(net.hostMate) : 110)); if (g) { raft.x = g[0]; raft.z = g[2]; raft.yaw = g[3]; } placeRaft(); } return; }
+    if (raft.state === 'off') { const q = dangerous() && !bossUp() && !over && rifts.find(o => o.water && o.state === 'open'); if (q && (raft.wait -= dt) <= 0) launchRaft(q); return; }
+    if (raft.at < 0) { let bd = 1e9; RAFT_WAY.forEach(([x, z], i) => { const [u, v] = RAFT_WAY[(i + 2) % RAFT_WAY.length], d = Math.hypot(x - raft.x, z - raft.z) + Math.abs(angleDiff(Math.atan2(u - x, v - z), raft.yaw)) * 2; if (d < bd) { bd = d; raft.at = i; } }); }   // игру вёл другой телефон
+    if (helm.state !== 'run' && lobber.state !== 'run') { if ((raft.empty = (raft.empty || 0) + dt) > 1.2) { raft.empty = 0; sinkRaft(); } placeRaft(); return; } raft.empty = 0;
+    const steers = helm.state === 'run' && helm.stun <= 0 && helm.frozen <= 0, bx = boat.x - raft.x, bz = boat.z - raft.z, bl = Math.hypot(bx, bz) || 1, stuck = boat.alive && bl < 3.2 && (bx * Math.sin(raft.yaw) + bz * Math.cos(raft.yaw)) / bl > .3, manned = boat.seat >= 0 || [...net.mates.values()].some(m => m.ready && m.seat >= 0);
+    if (stuck && !manned) { const q = bx * Math.cos(raft.yaw) - bz * Math.sin(raft.yaw) < 0 ? -1 : 1, x = boat.x + Math.cos(raft.yaw) * q * 1.6 * dt, z = boat.z - Math.sin(raft.yaw) * q * 1.6 * dt; if (groundAt(x, z) < WATER - .4) { boat.x = x; boat.z = z; } }   // пустую лодку отпихивает
+    raft.v += ((steers && !(stuck && manned) ? RAFT.speed : 0) - raft.v) * Math.min(1, dt * (steers ? 1 : .5)); raft.at = (raft.at + raft.v * dt) % RAFT_WAY.length;
+    const i = Math.floor(raft.at), k = raft.at - i, A = RAFT_WAY[i], C = RAFT_WAY[(i + 1) % RAFT_WAY.length], D = RAFT_WAY[(i + 4) % RAFT_WAY.length]; raft.x += (A[0] + (C[0] - A[0]) * k - raft.x) * Math.min(1, dt * 5); raft.z += (A[1] + (C[1] - A[1]) * k - raft.z) * Math.min(1, dt * 5); if (raft.v > .3) raft.yaw += angleDiff(Math.atan2(D[0] - A[0], D[1] - A[1]), raft.yaw) * Math.min(1, dt * 1.6); placeRaft();
+    if (lobber.state !== 'run' || lobber.stun > 0 || lobber.frozen > 0 || over || bossUp()) return;
+    const pl = raft.prey = raftPrey(); if (!pl) { raft.seen = false; raft.aim = Math.max(raft.aim, 1.6); return; } const P = pl.pos, vx = pl.gx === undefined ? 0 : (P.x - pl.gx) / dt, vz = pl.gz === undefined ? 0 : (P.z - pl.gz) / dt; pl.gx = P.x; pl.gz = P.z;
+    if (!raft.seen) { raft.seen = true; raft.aim = Math.max(raft.aim, 1.8); sound('honk'); }   // крякнул – заметил
+    if ((raft.aim -= dt) > 0) return; const far = Math.hypot(P.x - raft.x, P.z - raft.z); if (far < RAFT.close) { raft.aim = .5; return; }   // вплотную не бросает: сам бы подорвался
+    raft.aim = RAFT.pause[difficulty] * (.9 + Math.random() * .25); lobber.lunge = .3; const hard = difficulty === 'hard', lead = hard && Math.hypot(vx, vz) < 7 ? .9 : 0, miss = hard ? .8 : 1.5, x = P.x + vx * lead + (Math.random() - .5) * 2 * miss, z = P.z + vz * lead + (Math.random() - .5) * 2 * miss, a = lobber.node.position.add(new V3(0, 1.1, 0)), b = new V3(x, floorAt(x, z, P.y - HALF), z); lobGrenade(a, b); ev('gr', a.x, a.y, a.z, b.x, b.y, b.z);
+  }
   function updateBoat(dt) {
+    updateRaft(dt);
     updateHeat(dt);                                                // лодка плывёт, даже когда за рулём никого нет
     if (!boat.alive) { foam.emitRate = 0; return; } boat.t += dt; if (!steersBoat()) return followBoat(dt); const [sx, sy] = boat.seat === 0 && !over && !revive && !paused ? steering() : [0, 0], gas = Math.max(-1, Math.min(1, sy)), steer = Math.max(-1, Math.min(1, sx));
     if (Math.abs(gas) > .1) boat.v += (gas * (gas > 0 ? BOAT.speed : BOAT.back) - boat.v) * Math.min(1, dt * .9); else boat.v *= Math.exp(-dt * .4);
     const was = aground(), { x, z, yaw: y0 } = boat, turn = steer * BOAT.turn * dt * (boat.v < -.2 ? -.6 : Math.max(.35, Math.min(1, boat.v / 2.5)));
     if (turn) { boat.yaw += turn; if (aground() > was) boat.yaw = y0; }
     boat.x += Math.sin(boat.yaw) * boat.v * dt; boat.z += Math.cos(boat.yaw) * boat.v * dt; if (aground() > was) { boat.x = x; boat.z = z; if (Math.abs(boat.v) > 2.5) { sound('knock'); hurtBoat(2); } boat.v *= -.3; }
+    if (raft.state === 'run') { const dx = boat.x - raft.x, dz = boat.z - raft.z, l = Math.hypot(dx, dz) || 1; if (l < 2.9) { const hard = Math.abs(boat.v) > 2.5; boat.x = raft.x + dx / l * 2.9; boat.z = raft.z + dz / l * 2.9; if (aground() > was) { boat.x = x; boat.z = z; } if (hard) { boat.v *= -.45; sound('crack'); shake = .5; hurtBoat(4); ramRaft(); } else boat.v *= Math.exp(-dt * 3); } }   // таран
     if (aground()) { let px = 0, pz = 0, bow = 0; for (const [a, b] of HULL) { const [hx, hz] = boatWorld(a, b); if (groundAt(hx, hz) > WATER - .35) { px += boat.x - hx; pz += boat.z - hz; bow -= Math.sign(a || steer * -.1) * Math.sign(b); } } const l = Math.hypot(px, pz), n = aground(), k = boat.yaw; if (l > .01) { boat.x += px / l * 1.6 * dt; boat.z += pz / l * 1.6 * dt; boat.yaw += Math.max(-1, Math.min(1, bow)) * .5 * dt; if (aground() > n) boat.yaw = k; } }
     boat.tilt += (-steer * Math.min(1, Math.abs(boat.v) / 4) * .13 - boat.tilt) * Math.min(1, dt * 4); if (boat.seat >= 0) yaw += boat.yaw - y0; placeBoat();
     boatGear(dt, gas);
@@ -2946,6 +3008,7 @@ function start(saved) {
   const mark = new B.TransformNode('mark', scene), markMat = haloMat.clone('markMat'); markMat.emissiveColor = hex('#ff2a12'); markMat.opacityTexture = null; markMat.alpha = .34;
   { const d = B.MeshBuilder.CreateDisc('markDisc', { radius: 1, tessellation: 32 }, scene); d.rotation.x = Math.PI / 2; const r = B.MeshBuilder.CreateTorus('markRing', { diameter: 2, thickness: .07, tessellation: 40 }, scene); r.scaling.y = .2; for (const m of [d, r]) { m.parent = mark; m.material = markMat; m.metadata = {}; m.alphaIndex = 6; m.applyFog = false; } mark.setEnabled(false); }
   let intro = null;
+  const grenades = Array.from({ length: 4 }, () => { const node = new B.TransformNode('grenade', scene); piece(node, [['ball', [.2, .25, .2], [0, 0, 0], '#39452a'], ['box', [.07, .09, .07], [0, .14, 0], '#c9ccd0'], ['box', [.03, .16, .06], [.06, .1, 0], '#c9ccd0']]); const ring = new B.TransformNode('drop', scene); for (const m of mark.getChildMeshes()) { const c = m.clone('drop', ring); c.metadata = {}; c.setEnabled(true); } node.setEnabled(false); ring.setEnabled(false); return { on: false, t: 0, from: new V3(), to: new V3(), node, ring, beep: 0 }; });
   function hideBoss() { boss.state = 'off'; boss.act = null; boss.node.setEnabled(false); mark.setEnabled(false); $('bossbar').hidden = true; app.classList.remove('boss'); }
   function showBossHp() { const b = $('bossbar'), k = Math.max(0, boss.hp / boss.max); b.hidden = false; b.firstChild.style.transform = `scaleX(${k})`; b.setAttribute('aria-label', `Король гусей: ${Math.ceil(k * 100)}%`); }
   function poseBoss(anger) { const n = boss.node, f = [Math.sin(boss.yaw), Math.cos(boss.yaw)]; poseGoose({ t: boss.clock, legs: boss.legs, wings: boss.wings }, 1, anger); n.position.set(boss.x + f[0] * (boss.shift || 0), boss.y + boss.jump, boss.z + f[1] * (boss.shift || 0)); n.rotation.set(boss.lean, boss.yaw, Math.sin(boss.clock * 11) * .05); }
@@ -2976,7 +3039,7 @@ function start(saved) {
     const P = player.position, near = Math.hypot(P.x - x, P.z - z), under = roofOver(P.x, P.z); crush(x, z, R > 5 ? R * .5 : 2.3, true); sound('step'); sound('thud'); shake = Math.max(shake, Math.max(0, 1.1 - near / 22)); smoke.emitter = new V3(x, floorAt(x, z) + .2, z); smoke.manualEmitCount = 24; if (wet(x, z, .2)) { splash(x, z, 60); sound('splash'); }
     if (near > R || hurtT > 0 || over || downed || revive || vault && !vault.fence) return; hurtPlayer(Math.round(under ? dmg / 2 : dmg)); hurtT = 1.6; shield = perkOn('god'); score(); if (!health) gameOver(title, 'Его величество недовольно');   // целая крыша гасит половину удара
   }
-  function callGeese(n, level) { for (let i = 0; i < n; i++) { const a = boss.yaw + (i - 1) * 1.2, x = boss.x + Math.sin(a) * 4.5, z = boss.z + Math.cos(a) * 4.5; if (geese.filter(d => d.state === 'run').length < maxGeese()) spawnGoose({ node: { position: new V3(x, floorAt(x, z), z) }, level, wait: 0 }); } }
+  function callGeese(n, level) { for (let i = 0; i < n; i++) { const a = boss.yaw + (i - 1) * 1.2, x = boss.x + Math.sin(a) * 4.5, z = boss.z + Math.cos(a) * 4.5; if (geese.filter(d => d.state === 'run' && !d.crew).length < maxGeese()) spawnGoose({ node: { position: new V3(x, floorAt(x, z), z) }, level, wait: 0 }); } }
   function updateBoss(dt) {
     updateTrees(dt); if (boss.state === 'off' || boss.state === 'show') return; boss.t += dt; const P = preyOf(boss).pl.pos;
     if (boss.state === 'dying') {
@@ -3033,7 +3096,7 @@ function start(saved) {
     owned.clear(); owned.add('fists'); ammo = ducks = dry = shells = buck = sticks = lures = 0; for (const o of [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } blastT = shake = 0; fireball.setEnabled(false); mendHouses(); for (const f of flying) { f.on = false; f.node.setEnabled(false); } punchT = 0; for (const q of items) { q.on = false; q.node.setEnabled(false);  }
     mendWindows(); mendFence(); vault = null; windowTip = false; body.position.y = -HALF; paused = false; app.classList.remove('paused'); $('pausebox').hidden = true;
     for (const h of lostHelmets) { h.t = 9; h.n.setEnabled(false); }
-    for (const d of geese) { d.state = 'off'; d.node.setEnabled(false); }
+    for (const d of geese) { d.state = 'off'; d.node.setEnabled(false); } hideRaft(RAFT.first); raft.tip = false;
     for (const d of doors) { d.open = false; d.angle = d.target = d.peck = 0; }
     downed = null; app.classList.remove('downed'); net.end = 0; $('other').hidden = $('again').hidden = false;
     hideRifts(); hideBoss(); intro = null; crowned = false; trophy.setEnabled(false); trunkLid.setEnabled(false); app.classList.remove('cut'); mendTrees();
@@ -3166,7 +3229,7 @@ function start(saved) {
   const NET = { every: 66, keep: 1500, stall: 5000, max: 4, help: 3 };     // мс между отправками, сколько живёт событие, через сколько мс молчания сменить ведущего, игроков, секунд на помощь раненому
   const TEAM = [['Синий', '#2f7f8c', '#26687a'], ['Красный', '#c8402c', '#9e2f20'], ['Зелёный', '#4f9a45', '#3b7a34'], ['Фиолетовый', '#7a52b8', '#5c3b91']];
   const net = { on: false, host: false, lobby: null, room: null, code: '', me: '', slot: 0, slots: {}, ep: 0, run: 0, seq: 0, out: [], mates: new Map(), boss: null, w: null, worldAt: 0, quiet: false, sentAt: 0, stepAt: 0, end: 0, joinedAt: 0, dirty: false };
-  const isClient = () => net.on && !net.host, teamSize = () => net.on ? net.mates.size + 1 : 1, maxGeese = () => Math.min(geese.length - 3, MAX_GEESE + (teamSize() - 1) * 2);
+  const isClient = () => net.on && !net.host, teamSize = () => net.on ? net.mates.size + 1 : 1, maxGeese = () => Math.min(geese.length - 5, MAX_GEESE + (teamSize() - 1) * 2);
   const PERSONAL = new Set(['pistol', 'rifle', 'shotgun', 'knife', 'dynamite']);   // оружие каждый находит себе сам, остальное общее
   const nowMs = () => performance.now(), num = (v, lo = -1e6, hi = 1e6) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0, i2 = v => Math.round(v * 100);
   function ev(...a) { if (!net.on || net.quiet) return; net.out.push({ at: nowMs(), e: [++net.seq, ...a.map(v => typeof v === 'number' ? Math.round(v * 100) / 100 : v)] }); }
@@ -3293,6 +3356,7 @@ function start(saved) {
     switch (k) {
       case 's': { const id = WEAPONS[num(a[0]) | 0]?.id, G = GUNS[id], t = mateShots.reduce((x, y) => x.t < y.t ? x : y); if (!G) return; m.kick = 1; m.noise = COVER.loud; t.t = .07; trace(t.m, V(1), V(4)); if (near) sound(G.sound); return; }
       case 'p': m.kick = 1; return;
+      case 'gr': lobGrenade(V(0), V(3)); return;
       case 'bite': if (a[0] === net.me && !downed && !revive && hurtT <= 0) { hurtPlayer(num(a[1], 0, 100)); hurtT = 2; shield = perkOn('god'); score(); sound(shield ? 'clang' : 'bite'); if (!health) gameOver(); } return;
       case 'bm': quiet(() => blast(V(0), num(a[3], 0, 8), 'Вас задело взрывом', 'Держитесь дальше от динамита')); return;
       case 'bw': crush(num(a[0]), num(a[1]), num(a[2], 0, 6)); return;
@@ -3314,6 +3378,7 @@ function start(saved) {
         foreign = { dbl: !!(f & 2), pos: m.pos }; try { if (f & 1 && d !== boss) { const gear = part === 'head' ? ['hasHelmet', 'helmet'] : ['hasVest', 'vest']; if (d[gear[0]]) { d[gear[0]] = false; dropGear(d, gear[1]); } } hitGoose(d, part, aimPoint(d, part), num(a[3], 0, 200), num(a[4], 0, 200)); if (d !== boss && d.state === 'run') d.stun = Math.max(d.stun, num(a[6], 0, 1)); } finally { foreign = null; } return; }
       case 't': { const q = items[a[0]]; if (q && !PERSONAL.has(q.kind)) { q.on = false; q.node.setEnabled(false); } return; }
       case 'put': { const q = duckItems.find(o => !o.on); if (q) putItem(q, num(a[0]), num(a[1]), .04); return; }
+      case 'ram': ramRaft(); return;
       case 'stun': stunAt(num(a[0]), num(a[1]), num(a[2], 0, 8)); return;
       case 'shock': shockAt(num(a[0]), num(a[1])); return;
       case 'bhurt': hurtBoat(num(a[0], 0, 20)); return;
@@ -3330,12 +3395,14 @@ function start(saved) {
       i: SHARED().filter(([q]) => q.on).map(([q, i]) => [i, i2(q.node.position.x), i2(q.node.position.y), i2(q.node.position.z)]), h: homes.map?.(([q, s]) => [items.indexOf(q), ...s.map(v => i2(v))]) || [],
       dr: doors.map(d => d.open ? d.target > 0 ? 1 : 2 : 0).join(''), wn: windows.map(w => w.broken ? 1 : 0).join(''), pn: panels.map(q => q.broken ? 1 : 0).join(''), ap: apples.map(q => q.down ? 1 : 0).join(''), fl: felled.map(t => t.id), cr: craterList(), ...(houseCode() ? { hs: houseCode() } : {}), s: stones.placed,
       b: [i2(boat.x), i2(boat.z), i2(boat.yaw), i2(boat.v), Math.ceil(boat.hp), boat.belts, boat.alive ? 1 : 0], ht: hat.state === 'head' ? 0 : [HS.indexOf(hat.state), i2(hat.node.position.x), i2(hat.node.position.y), i2(hat.node.position.z), geese.indexOf(hat.goose), hat.hp, hat.owner || net.me],
+      rf: raft.state === 'off' ? 0 : [raft.state === 'sink' ? 2 : 1, i2(raft.x), i2(raft.z), i2(raft.yaw)],
       B: boss.state === 'off' ? 0 : [BS.indexOf(boss.state), i2(boss.x), i2(boss.y), i2(boss.z), i2(boss.yaw), i2(boss.lean), i2(boss.jump), i2(boss.shift || 0), i2(boss.clock), Math.ceil(boss.hp), boss.max, mark.isEnabled() ? [i2(mark.position.x), i2(mark.position.y), i2(mark.position.z), i2(mark.scaling.x)] : 0, boss.act === 'stomp' ? 1 : 0] };
   }
   function takeWorld(w, fresh) {
     const t = nowMs(), free = o => !(o.hold > t); if (Math.abs(dayT - num(w.d, 0, DAY)) > .6) { const big = Math.abs(dayT - w.d) > 20 && dayT < DAY - 20; dayT = num(w.d, 0, DAY - .01); if (big || fresh) { phaseNow = null; lookIn = 0; } }
     const c0 = closed; closed = num(w.c, 0, 99) | 0; kills = num(w.k, 0, 9999) | 0; playTime = num(w.pt, 0, 1e5); let changed = c0 !== closed;
     if (fresh && Array.isArray(w.h)) { homes = w.h.filter(a => items[a[0]] && PERSONAL.has(items[a[0]].kind)).map(a => [items[a[0]], [num(a[1]) / 100, num(a[2]) / 100, num(a[3]) / 100]]); returnWeapons(); }
+    { const a = w.rf; if (!Array.isArray(a)) { if (raft.state === 'run') hideRaft(RAFT.first); } else { const x = num(a[1]) / 100, z = num(a[2]) / 100, y = num(a[3]) / 100; if (a[0] === 1) { if (raft.state !== 'run') { showRaft(); raft.x = x; raft.z = z; raft.yaw = y; placeRaft(); } track(raft, net.stampW || t, [x, 0, z, y]); } else if (raft.state === 'run') { raft.state = 'sink'; raft.t = 0; sound('crack'); splash(raft.x, raft.z, 40); } } }
     geese.forEach((d, i) => {
       const a = w.g?.[i]; if (!Array.isArray(a)) { if (d.state === 'run' || d.state === 'show') { d.state = 'off'; d.node.setEnabled(false); } return; } const st = ST[a[0]], f = num(a[6]) | 0, x = num(a[2]) / 100, y = num(a[3]) / 100, z = num(a[4]) / 100; d.goal ||= new V3();
       if (st === 'run' && (d.gen !== a[1] || d.state === 'off')) { d.gen = a[1]; equip(d, f & 4 ? 3 : f & 1 ? 2 : 1, !!(f & 8)); d.log = []; placeGoose(d, x, z, num(a[5]) / 100, .01); d.node.position.y = y; d.state = 'run'; if (!fresh && Math.hypot(x - player.position.x, z - player.position.z) < 45) sound('honk'); }
@@ -3368,7 +3435,7 @@ function start(saved) {
       if (d.state === 'off') continue; d.t += dt; const n = d.node, p = n.position;
       if (d.state === 'dead') { d.v.y -= 9 * dt; p.addInPlace(d.v.scale(dt)); n.rotation.x -= 11 * dt; n.scaling.setAll(Math.max(.01, 1 - d.t * 1.5)); if (d.t > .65) { d.state = 'off'; n.setEnabled(false); } continue; }
       if (d.state !== 'run' || !d.goal) continue; const x = p.x, z = p.z, g = glide(d.log, seen); if (g) { p.set(g[0], g[1], g[2]); d.yaw = g[3]; } d.lunge = Math.max(0, (d.lunge || 0) - dt); n.scaling.setAll(Math.min(1, d.t * 2.5 + .01));
-      const walk = d.pace = (d.pace || 0) + ((d.frozen ? 0 : Math.min(1, Math.hypot(p.x - x, p.z - z) / Math.max(dt, .001))) - (d.pace || 0)) * Math.min(1, dt * 8), close = preyOf(p).far < 4; poseGoose(d, walk, close && !d.frozen ? 1 : 0); n.rotation.set(d.lunge > 0 ? .45 : close ? .12 : 0, d.yaw, d.frozen ? Math.sin(d.t * 5) * .16 : Math.sin(d.t * 11) * .1 * walk);
+      const walk = d.pace = (d.pace || 0) + ((d.frozen || d.crew ? 0 : Math.min(1, Math.hypot(p.x - x, p.z - z) / Math.max(dt, .001))) - (d.pace || 0)) * Math.min(1, dt * 8), close = preyOf(p).far < 4; poseGoose(d, walk, close && !d.frozen ? 1 : 0); n.rotation.set(d.lunge > 0 ? .45 : close ? .12 : 0, d.yaw, d.frozen ? Math.sin(d.t * 5) * .16 : Math.sin(d.t * 11) * .1 * walk);
       goosRustle(d, dt); if (d.bomber) { if (Math.floor(d.t * 2.2) !== Math.floor((d.t - dt) * 2.2) && preyOf(p).far < 16) sound('fuse'); d.bomb.rotation.z = Math.sin(d.t * 18) * .06; }
     }
   }
@@ -3579,7 +3646,7 @@ function start(saved) {
   engine.runRenderLoop(loop);
   scene.executeWhenReady(() => $('load').remove());
   // для экспериментов в консоли: demo.scene, demo.doors, demo.player
-  window.demo = { cropAt, crops, meP, concealed, CROPS, MILL, WORLD, updateCover, glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
+  window.demo = { lobGrenade, raft, RAFT, RAFT_WAY, grenades, helm, lobber, launchRaft, sinkRaft, raftPrey, cropAt, crops, meP, concealed, CROPS, MILL, WORLD, updateCover, glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
 }
 </script>
 </body>
