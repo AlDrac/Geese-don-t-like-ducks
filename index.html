@@ -289,7 +289,7 @@ function start(saved) {
   }
 
   // ───────── Гора: четыре террасы, между ними тропа-пандус для гусей и уступы, на которые игрок залезает руками ─────────
-  const WORLD = { x0: -47, x1: 109, z0: -32.5, z1: 54 }, inWorld = (x, z, m = 2) => x > WORLD.x0 + m && x < WORLD.x1 - m && z > WORLD.z0 + m && z < WORLD.z1 - m;   // границы мира
+  const WORLD = { x0: -84, x1: 109, z0: -60, z1: 82 }, inWorld = (x, z, m = 2) => x > WORLD.x0 + m && x < WORLD.x1 - m && z > WORLD.z0 + m && z < WORLD.z1 - m;   // границы мира
   // Озеро к востоку от дачи: пологое дно, остров и причал. WATER – уровень воды, глубже SWIM игрок плывёт
   const LAKE = { x: 80, z: 20, rx: 24, rz: 27, slope: .28, deep: -2.4 }, WATER = -.25, SWIM = 1.32, ISLE = { x: 87, z: 29, r: 6.6, h: .6 }, PIER = { x0: 53.6, x1: 63.6, z: 20, hw: 1.1 };
   const lakeEdge = (x, z) => { const a = (x - LAKE.x) / LAKE.rx, b = (z - LAKE.z) / LAKE.rz, q = Math.atan2(b, a); return Math.hypot(a, b) - .035 * Math.sin(q * 3 + 1) - .02 * Math.sin(q * 5); };   // 1 – берег, 0 – середина
@@ -298,10 +298,31 @@ function start(saved) {
     const bed = Math.min(0, Math.max(LAKE.deep, (lakeEdge(x, z) - 1) * LAKE.rx * LAKE.slope));
     return Math.max(bed, Math.min(ISLE.h, (ISLE.r - Math.hypot(x - ISLE.x, z - ISLE.z)) * LAKE.slope));
   }
+  // Река огибает карту: вытекает из озера на юге, проходит под двумя мостами и возвращается в озеро с севера
+  const ROAD = -14, RIVER = { hw: 6.2, slope: .32, deep: -2, pts: [[80, 4], [80, -4], [80, -12], [80, -22], [76, -34], [64, -43], [45, -47], [22, -44], [0, -47], [-24, -44], [-46, -46], [-61, -38], [-67, -26], [-68, -14], [-67, 0], [-63, 16], [-66, 34], [-63, 52], [-50, 64], [-28, 69], [-6, 65], [16, 69], [38, 65], [56, 69], [70, 66], [78, 58], [80, 50], [80, 43], [80, 36]] };
+  RIVER.line = []; { const P = RIVER.pts; for (let i = 1; i < P.length - 2; i++) { const [a, b, c, d] = [P[i - 1], P[i], P[i + 1], P[i + 2]], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1])); for (let k = 0; k < n; k++) { const t = k / n, q = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); RIVER.line.push([q(0), q(1)]); } } }
+  // расстояние до середины реки посчитано заранее на сетке в полметра
+  const RG = { x: -90, z: -66, w: 420, h: 310 }, riverMap = new Float32Array(RG.w * RG.h).fill(99);
+  for (const [x, z] of RIVER.line) for (let j = Math.max(0, Math.floor((z - 11 - RG.z) * 2)); j < Math.min(RG.h, (z + 11 - RG.z) * 2); j++) for (let i = Math.max(0, Math.floor((x - 11 - RG.x) * 2)); i < Math.min(RG.w, (x + 11 - RG.x) * 2); i++) { const d = Math.hypot(RG.x + i / 2 - x, RG.z + j / 2 - z), c = j * RG.w + i; if (d < riverMap[c]) riverMap[c] = d; }
+  function riverDist(x, z) {
+    const u = (x - RG.x) * 2, v = (z - RG.z) * 2, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= RG.w - 1 || j >= RG.h - 1) return 99;
+    const c = j * RG.w + i, a = riverMap[c], b = riverMap[c + 1], e = riverMap[c + RG.w], f = riverMap[c + RG.w + 1]; if (a > 11 && b > 11 && e > 11 && f > 11) return 99; const p = u - i, q = v - j; return (a * (1 - p) + b * p) * (1 - q) + (e * (1 - p) + f * p) * q;
+  }
+  const riverBed = (x, z) => { const d = riverDist(x, z); return d >= RIVER.hw ? 0 : Math.max(RIVER.deep, (d - RIVER.hw) * RIVER.slope); };
+  // Мост: насыпи по краям – часть рельефа, а пролёт над водой – второй ярус, под ним плавают
+  const BRIDGE = { x: [-68, 80], span: 7, end: 18.5, hw: 2.3, edge: 2.2, top: 2.75 };
+  const bridgeH = d => d >= BRIDGE.end ? 0 : d > BRIDGE.span ? BRIDGE.edge * (BRIDGE.end - d) / (BRIDGE.end - BRIDGE.span) : BRIDGE.top - (BRIDGE.top - BRIDGE.edge) * (d / BRIDGE.span) ** 2;   // d – вдоль дороги от середины моста
+  const roadY = x => Math.max(...BRIDGE.x.map(b => bridgeH(Math.abs(x - b))));
+  const nearBridge = (x, z, m = 3) => Math.abs(z - ROAD) < BRIDGE.hw + m && BRIDGE.x.some(b => Math.abs(x - b) < BRIDGE.end + m);
+  const onSpan = (x, z) => Math.abs(z - ROAD) < BRIDGE.hw && BRIDGE.x.some(b => Math.abs(x - b) <= BRIDGE.span);
   const TERRACES = [[-24, 16, 22, 50, 1.9], [-20, 12, 26, 48, 3.8], [-15, 8, 30.5, 46, 5.7], [-10, 4, 35, 44, 7.6],      // x0, x1, z0, z1, высота
     [8, 10.4, 19.6, 22, 1.9], [-14.4, -12, 23.6, 26, 3.8], [4, 6.4, 28.1, 30.5, 5.7], [-9.4, -7, 32.6, 35, 7.6]];           // площадки в конце пандусов
   const RAMPS = [[2, 8, 19.6, 22, 0, 1.9], [-12, -6, 23.6, 26, 3.8, 1.9], [-2, 4, 28.1, 30.5, 3.8, 5.7], [-7, -1, 32.6, 35, 7.6, 5.7]];   // x0, x1, z0, z1, высота у x0 и у x1
   function groundAt(x, z) {
+    if (Math.abs(z - ROAD) < BRIDGE.hw) for (const b of BRIDGE.x) { const d = Math.abs(x - b); if (d > BRIDGE.span && d < BRIDGE.end) return bridgeH(d); }
+    const h = landAt(x, z); return h > 0 ? h : Math.min(h, riverBed(x, z));
+  }
+  function landAt(x, z) {
     if (x > 50) return lakeBed(x, z);
     if (z < 19 || z > 51 || x < -25 || x > 17) return 0; let h = 0;
     for (const [a, b, c, d, y] of TERRACES) if (x >= a && x <= b && z >= c && z <= d && y > h) h = y;
@@ -390,8 +411,14 @@ function start(saved) {
   const porch = box('roof', 3.8, .1, 2, -1, 0, 0); porch.position.set(-1, 2.62, -5.05); porch.rotation.x = -.16;
   box('gravel', 1.5, .03, 4.3, -1, 0, -7.9);
   box('gravel', 1.5, .03, 2, -1, 0, -11);
-  box('road', 320, .03, 4, 0, 0, -14);
-  for (const [x0, x1, z0, z1] of [[-210, 52, -210, 210], [108, 260, -210, 210], [52, 108, -210, -11], [52, 108, 51, 210]]) { const g = B.MeshBuilder.CreateGround('g', { width: x1 - x0, height: z1 - z0 }, scene); g.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); add('grass', g); }
+  for (const [a, b] of [[-160, -68 - 9], [-68 + 9, 80 - 9], [80 + 9, 160]]) box('road', b - a, .03, 4, (a + b) / 2, 0, ROAD);
+  const wetTiles = [];                                                     // квадраты 2 × 2 м, по которым идёт русло
+  { const flat = (x0, x1, z0, z1) => { const g = B.MeshBuilder.CreateGround('g', { width: x1 - x0, height: z1 - z0 }, scene); g.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); add('grass', g); };
+    flat(-210, 210, -210, -65); flat(-210, 210, 91, 210); flat(-210, -90, -65, 91); flat(114, 210, -65, 91); let open = new Map();
+    for (let z = -65; z <= 91; z += 2) {                                   // ровные квадраты собираем в большие прямоугольники
+      const runs = []; let from = null; if (z < 91) for (let x = -90; x <= 114; x += 2) { const lake = x >= 52 && x < 108 && z >= -11 && z < 51, wet = !lake && x < 114 && riverDist(x + 1, z + 1) < 8.6, dry = x < 114 && !lake && !wet; if (wet) wetTiles.push([x, z]); if (dry && from === null) from = x; if (!dry && from !== null) { runs.push(from + ',' + x); from = null; } }
+      const next = new Map(); for (const k of runs) next.set(k, open.get(k) ?? z); for (const [k, z0] of open) if (!next.has(k)) { const [a, b] = k.split(',').map(Number); flat(a, b, z0, z); } open = next;
+    } }
 
   // ───────── Ещё два дома строятся одной функцией: хижина в лесу и дачный дом у дороги ─────────
   const extraDoors = [];
@@ -424,22 +451,32 @@ function start(saved) {
   const decks = [[-1, -Z - .95, 3.4, 1.7], [-1.5, Z + 1.5, 6, 2.8], [CT.x - 2.2, CT.z - 4.3, 2.4, 1.4], [CB.x - 1, CB.z - 3.8, 2.4, 1.4]];
 
   // ───────── Озеро: берег, дно, вода, причал ─────────
-  let waterTex = null;
+  let waterTex = null, flowTex = null;
   {
     const nx = 56, nz = 62, pos = [], col = [], idx = [], nor = [], grass = hex('#7eac4e'), sand = hex('#e2cd94'), mud = hex('#5f6f55');
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-      const x = 52 + i, z = -11 + j, h = lakeBed(x, z), e = lakeEdge(x, z), isle = Math.hypot(x - ISLE.x, z - ISLE.z) < ISLE.r + 2;
-      const c = h > .4 || (e > 1.07 && !isle) ? grass : h < WATER ? B.Color3.Lerp(sand, mud, Math.min(1, (WATER - h) / 1.1)) : sand; pos.push(x, h, z); col.push(c.r, c.g, c.b, 1);
+      const x = 52 + i, z = -11 + j, h = groundAt(x, z), e = lakeEdge(x, z), isle = Math.hypot(x - ISLE.x, z - ISLE.z) < ISLE.r + 2;
+      const c = h > .4 || (e > 1.07 && !isle && riverDist(x, z) > RIVER.hw + .7) ? grass : h < WATER ? B.Color3.Lerp(sand, mud, Math.min(1, (WATER - h) / 1.1)) : sand; pos.push(x, h, z); col.push(c.r, c.g, c.b, 1);
       if (i && j) { const a = j * (nx + 1) + i, b = a - nx - 1; idx.push(b - 1, b, a - 1, b, a, a - 1); }
     }
     B.VertexData.ComputeNormals(pos, idx, nor); if (nor[1] < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; B.VertexData.ComputeNormals(pos, idx, nor); }
     const shore = new B.Mesh('shore', scene), vd = new B.VertexData(); vd.positions = pos; vd.indices = idx; vd.normals = nor; vd.colors = col; vd.applyToMesh(shore); worldUV(shore, 4);
     shore.material = M.shore = material('shore', texture('shore', speckle('#ffffff', 9000, 3, .13))); M.shore.backFaceCulling = false; shore.receiveShadows = true; shore.metadata = { ground: true }; shore.freezeWorldMatrix();
+    // русло реки: сетка с шагом в метр только там, где идёт вода
+    { const at = new Map(), P = [], K = [], I = [], N = []; const put = (x, z) => { const key = x + ',' + z; let n = at.get(key); if (n === undefined) { n = at.size; at.set(key, n); const h = riverBed(x, z), d = riverDist(x, z), c = h < WATER ? B.Color3.Lerp(sand, mud, Math.min(1, (WATER - h) / 1.1)) : d < RIVER.hw + .8 ? sand : grass; P.push(x, h, z); K.push(c.r, c.g, c.b, 1); } return n; };
+      for (const [x0, z0] of wetTiles) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const x = x0 + a, z = z0 + b, p = put(x, z), q = put(x + 1, z), u = put(x, z + 1), v = put(x + 1, z + 1); I.push(p, q, u, q, v, u); }
+      B.VertexData.ComputeNormals(P, I, N); if (N[1] < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; B.VertexData.ComputeNormals(P, I, N); }
+      const bed = new B.Mesh('riverbed', scene), d = new B.VertexData(); d.positions = P; d.indices = I; d.normals = N; d.colors = K; d.applyToMesh(bed); worldUV(bed, 4); bed.material = M.shore; bed.receiveShadows = true; bed.metadata = { ground: true }; bed.freezeWorldMatrix(); }
     // рябь: карта нормалей из нескольких волн, бесшовная
     const WAVES = [[2, 1, .5], [-1, 3, .42], [4, -2, .24], [3, 5, .2], [-6, 2, .15], [7, 6, .1]];
-    waterTex = texture('waves', (g, n) => { const img = g.createImageData(n, n), d = img.data, w = Math.PI * 2 / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let u = 0, v = 0; for (const [a, b, k] of WAVES) { const c = Math.cos((a * x + b * y) * w + a) * k * .45; u += c * Math.sign(a); v += c * Math.sign(b) * .8; } const l = Math.hypot(u, v, 1), i = (y * n + x) * 4; d[i] = 127 + 127 * u / l; d[i + 1] = 127 + 127 * v / l; d[i + 2] = 127 + 127 / l; d[i + 3] = 255; } g.putImageData(img, 0, 0); });
+    const drawWaves = (g, n) => { const img = g.createImageData(n, n), d = img.data, w = Math.PI * 2 / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let u = 0, v = 0; for (const [a, b, k] of WAVES) { const c = Math.cos((a * x + b * y) * w + a) * k * .45; u += c * Math.sign(a); v += c * Math.sign(b) * .8; } const l = Math.hypot(u, v, 1), i = (y * n + x) * 4; d[i] = 127 + 127 * u / l; d[i + 1] = 127 + 127 * v / l; d[i + 2] = 127 + 127 / l; d[i + 3] = 255; } g.putImageData(img, 0, 0); }; waterTex = texture('waves', drawWaves);
     waterTex.uScale = waterTex.vScale = 9; M.water = material('water', null); M.water.diffuseColor = hex('#1d6585'); M.water.alpha = .84; M.water.specularColor = new B.Color3(.75, .75, .7); M.water.specularPower = 70; M.water.bumpTexture = waterTex;
     const water = B.MeshBuilder.CreateGround('water', { width: 56, height: 62 }, scene); water.position.set(80, WATER, 20); water.material = M.water; water.alphaIndex = 2; water.receiveShadows = false; water.metadata = { ground: true }; water.freezeWorldMatrix();
+    { flowTex = texture('flow', drawWaves); M.flow = material('flow', null); M.flow.diffuseColor = hex('#1d6585'); M.flow.alpha = .84; M.flow.specularColor = new B.Color3(.75, .75, .7); M.flow.specularPower = 70; M.flow.bumpTexture = flowTex; M.flow.backFaceCulling = false;   // вода в реке: лента вдоль русла, рябь бежит по течению
+      const L = RIVER.line.filter(([, z], i, a) => i > 0).filter(([x, z]) => !(x > 52 && x < 108 && z > -11 && z < 51)); L.unshift([80, -11]); L.push([80, 51]); const P = [], U = [], I = [], N = []; let run = 0;
+      L.forEach(([x, z], i) => { const a = L[Math.max(0, i - 3)], b = L[Math.min(L.length - 1, i + 3)], end = i === 0 || i === L.length - 1, tx = end ? 0 : b[0] - a[0], tz = end ? -1 : b[1] - a[1], l = Math.hypot(tx, tz) || 1; if (i) run += Math.hypot(x - L[i - 1][0], z - L[i - 1][1]);
+        for (let k = 0; k <= 10; k++) { const w = (k / 5 - 1) * 7.2; P.push(x - tz / l * w, WATER, z + tx / l * w); U.push(k / 5, run / 7); N.push(0, 1, 0); if (i && k) { const c = i * 11 + k, e = c - 11; I.push(e - 1, e, c - 1, e, c, c - 1); } } });
+      const m = new B.Mesh('riverwater', scene), d = new B.VertexData(); d.positions = P; d.indices = I; d.normals = N; d.uvs = U; d.applyToMesh(m); m.material = M.flow; m.alphaIndex = 2; m.receiveShadows = false; m.metadata = { ground: true }; m.freezeWorldMatrix(); }
     const w = PIER.x1 - PIER.x0, cx = (PIER.x0 + PIER.x1) / 2; box('deck', w, .1, PIER.hw * 2, cx, .04, PIER.z); decks.push([cx, PIER.z, w, PIER.hw * 2]);
     for (let x = PIER.x0 + .6; x < PIER.x1 + .1; x += 2.2) for (const q of [-1, 1]) { cyl('outdoor', .2, .18, 2.9, x, -2.3, PIER.z + q * PIER.hw, '#6b4a33', 8); }
     box('gravel', 1.8, .03, 33, 51.4, 0, 4.4); box('gravel', 3.2, .03, 1.8, 52.4, 0, PIER.z);
@@ -447,6 +484,25 @@ function start(saved) {
       const x = 54 + rnd() * 52, z = -9 + rnd() * 58, h = lakeBed(x, z); if (h > -.2 || h < -.75 || Math.abs(z - PIER.z) < 4.5) continue; n++;
       for (let i = 0; i < 4; i++) { const a = x + (rnd() - .5) * .7, b = z + (rnd() - .5) * .7, t = 1.1 + rnd() * .7; cyl('outdoor', .035, .02, t, a, h, b, '#6f8f3f', 4); if (i % 2) cyl('outdoor', .09, .09, .26, a, h + t, b, '#6b4426', 6); }
       if (n % 3 === 0) { const a = x + (80 - x) * .12, b = z + (20 - z) * .12; cyl('outdoor', .7, .7, .02, a, WATER + .01, b, '#4f9a4a', 9); ball('outdoor', .2, a, WATER + .09, b, n % 2 ? '#ffd9ec' : '#ffffff', .7); }
+    }
+  }
+  for (let i = 4; i < RIVER.line.length - 4; i += 3) {                     // камыш и валуны по берегам
+    const [x, z] = RIVER.line[i], [u, v] = RIVER.line[i + 1], l = Math.hypot(u - x, v - z) || 1, q = rnd() < .5 ? -1 : 1, off = 5.1 + rnd() * .8, a = x + (v - z) / l * off * q, b = z - (u - x) / l * off * q; if (nearBridge(a, b, 2) || lakeEdge(a, b) < 1.15 || rnd() < .25) continue; const h = riverBed(a, b);
+    if (rnd() < .22) { const d = .5 + rnd() * .8; ball('outdoor', d, a, h + d * .2, b, '#8d867c', .7); continue; }
+    for (let k = 0; k < 4; k++) { const e = a + (rnd() - .5) * .8, f = b + (rnd() - .5) * .8, t = 1 + rnd() * .7; cyl('outdoor', .035, .02, t, e, h, f, '#6f8f3f', 4); if (k % 2) cyl('outdoor', .09, .09, .26, e, h + t, f, '#6b4426', 6); }
+  }
+  for (const bx of BRIDGE.x) {
+    const D = BRIDGE, piece = (w, h, d, x, y, z, color, tilt, group = 'bridge') => { const m = box(group, w, h, d, x, 0, z, color); m.position.y = y; m.rotation.z = tilt; return m; };
+    for (const q of [-1, 1]) {
+      for (let d = D.span + .5; d < D.end; d += 1) { const h = bridgeH(d), t = -q * Math.atan(D.edge / (D.end - D.span)); if (h > .25) box('bridge', 1.02, h - .12, D.hw * 2 - .04, bx + q * d, 0, ROAD, ['#9a948b', '#8d867c', '#a39c90'][Math.round(d) % 3]); piece(1.04, .1, D.hw * 2, bx + q * d, h - .05, ROAD, '#6b6a6c', t); }   // каменная насыпь и въезд
+      for (const z of [-1, 1]) box('bridge', .7, D.edge + 1.15, .5, bx + q * (D.span + .2), 0, ROAD + z * D.hw, '#8d867c');   // столбы у пролёта
+    }
+    for (let d = -D.span + .25; d < D.span; d += .5) { const t = Math.atan(bridgeH(Math.abs(d + .25)) - bridgeH(Math.abs(d - .25))) * 2; piece(.47, .1, D.hw * 2, bx + d, bridgeH(Math.abs(d)) - .05, ROAD, ['#a9713f', '#9c6738', '#b47b47'][Math.abs(Math.round(d * 2)) % 3], Math.atan(Math.tan(t))); }   // настил
+    for (const z of [-1, 1]) for (let d = -D.span + .5; d < D.span; d += 1) { const t = Math.atan(bridgeH(Math.abs(d + .5)) - bridgeH(Math.abs(d - .5))); piece(1.04, .26, .2, bx + d, bridgeH(Math.abs(d)) - .23, ROAD + z * (D.hw - .25), '#6b4426', t); }   // балки
+    for (const z of [-1, 1]) for (let d = -D.end + 2.5; d < D.end - 2; d += 1.5) {                       // перила
+      const a = bridgeH(Math.abs(d)), e = Math.min(D.end - 2.5, d + 1.5), b = bridgeH(Math.abs(e)), L = Math.hypot(e - d, b - a), t = Math.atan2(b - a, e - d); box('bridge', .1, 1, .1, bx + d, a - .05, ROAD + z * (D.hw - .06), '#f6f0e2'); if (e <= d) continue;
+      for (const y of [.5, .92]) piece(L + .05, .09, .06, bx + (d + e) / 2, (a + b) / 2 + y, ROAD + z * (D.hw - .06), '#f6f0e2', t);
+      const m = B.MeshBuilder.CreateBox('rail', { width: e - d, height: 1.4, depth: .1 }, scene); m.position.set(bx + (d + e) / 2, (a + b) / 2 + .6, ROAD + z * (D.hw - .06)); m.isVisible = false; m.checkCollisions = true; m.freezeWorldMatrix(); blockers.push([bx + (d + e) / 2, ROAD + z * (D.hw - .06), (e - d) / 2, .05]); blockers[blockers.length - 1].rail = true;
     }
   }
   // Каменный круг на вершине горы: семь постаментов
@@ -556,6 +612,7 @@ function start(saved) {
   fir(0, 0, 1); const firModel = scene.getMeshByName('outdoorFir'), firs = [], cells = new Map(), near2 = 2.3;
   const cellKey = (x, z) => Math.floor(x / near2) + ',' + Math.floor(z / near2);
   function canPlant(x, z) {
+    if (riverDist(x, z) < 7.6 || nearBridge(x, z, 1.5)) return false;
     if (x > 48 && ((x < 54.5 && z > -14 && z < 24) || (lakeEdge(x, z) < 1.09 && Math.hypot(x - ISLE.x, z - ISLE.z) > 3.4)) || Math.hypot(x - ALTAR.x, z - ALTAR.z) < 5.6) return false;
     if (Math.abs(z + 14) < 3.6 || (Math.abs(x) < 12.6 && Math.abs(z) < 11.8) || (x > -4 && x < 12 && z > 15.5 && z < 22)) return false;
     if (houses.slice(1).some(h => Math.abs(x - h.x) < h.hx + 2.6 && Math.abs(z - h.z) < h.hz + 2.6) || (Math.abs(x - CT.x + 2.2) < 1.8 && z < 0 && z > -14) || (Math.abs(x - CB.x + 1) < 1.8 && z < 6 && z > -14)) return false;
@@ -575,7 +632,9 @@ function start(saved) {
   plant(-47, -15, -10, 20, 150); plant(-47, -26, 20, 54, 110); plant(-47, 109, -33, -18, 190); plant(15, 47, 8, 54, 110); plant(14, 47, -10, 8, 26); plant(-15, 15, 12, 20, 16);
   plant(-24, 16, 22, 50, 26, .95);
   plant(47, 60, -10, 54, 60); plant(58, 109, 44, 54, 50); plant(98, 109, -10, 46, 45); plant(60, 104, -10, 2, 30); plant(84, 90, 26, 32, 5, .7);
-  plant(-66, -48, -50, 72, 70); plant(111, 129, -50, 72, 70); plant(-48, 111, -50, -34, 100); plant(-48, 111, 55, 72, 85);   // за краем мира – только вид
+  plant(-60, -47, -38, 58, 100); plant(-60, 74, -40, -32, 60); plant(-56, 70, 54, 62, 85); plant(84, 109, -40, -18, 50);   // до реки
+  plant(-84, -71, -60, 82, 120); plant(-84, 109, -60, -49, 130); plant(-84, 109, 70, 82, 120); plant(84, 109, 50, 70, 40);   // за рекой
+  plant(-102, -86, -76, 98, 85); plant(111, 127, -76, 98, 80); plant(-86, 111, -78, -62, 95); plant(-86, 111, 84, 100, 95);   // за краем мира – только вид
   const forest = [];
   { const chunks = new Map(); for (const t of firs) { const k = Math.floor(t[0] / 22) + ',' + Math.floor(t[2] / 22); (chunks.get(k) || chunks.set(k, []).get(k)).push(t); }
     for (const list of chunks.values()) {
@@ -610,7 +669,7 @@ function start(saved) {
       const x = -25 + rnd() * 42, z = 19 + rnd() * 31, d = .5 + rnd() * .9; if (!canPlant(x, z)) continue;
       const b = ball('outdoor', d, x, groundAt(x, z) + d * .25, z, ['#8d867c', '#9a948b', '#7f786e'][i % 3], .75); b.rotation.y = rnd() * 6; if (d > .7) trunks.push([x, z, d * .42, d * .6, groundAt(x, z)]);
     }
-    for (const [x, z, w, h] of [[-70, 120, 90, 46], [-12, 135, 110, 62], [52, 122, 84, 42], [104, 96, 70, 34], [-122, 88, 76, 36]]) { cyl('peaks', w, 0, h, x, -2, z, '#7d8794', 7); cyl('peaks', w * .36, 0, h * .36, x, -2 + h * .645, z, '#f2f5f8', 7); }
+    for (const [x, z, w, h] of [[-72, 152, 100, 54], [-12, 168, 126, 74], [58, 156, 96, 50], [150, 118, 74, 38], [-150, 96, 84, 42]]) { cyl('peaks', w, 0, h, x, -2, z, '#7d8794', 7); cyl('peaks', w * .36, 0, h * .36, x, -2 + h * .645, z, '#f2f5f8', 7); }
   }
 
   // ───────── Сборка мешей ─────────
@@ -637,6 +696,7 @@ function start(saved) {
   merge('road', M.road, { uv: 4, cast: false, ground: true });
   merge('grass', M.grass, { uv: 4, cast: false, ground: true });
   const props = merge(P, M.paint);
+  merge('bridge', M.outdoor, { blockCam: true, blockShot: true });
   merge('outdoor', M.outdoor);
 
   // ───────── Двери ─────────
@@ -866,7 +926,7 @@ function start(saved) {
 
   // ───────── Навигация: карта расстояний до игрока на сетке 25 см ─────────
   const FLOAT = .36;                                                       // насколько гусь погружён в воду
-  const CELL = .25, GX = -48, GZ = -34, GW = 632, GH = 354, FAR = 1e9, DOOR_COST = 60;
+  const CELL = .25, GX = -85, GZ = -61, GW = 780, GH = 576, FAR = 1e9, DOOR_COST = 60;
   const leafCost = new Uint8Array(GW * GH), blocked = new Uint8Array(GW * GH), doorCell = new Uint8Array(GW * GH), cellY = new Float32Array(GW * GH);
   let field = new Int32Array(GW * GH).fill(FAR), draft = new Int32Array(GW * GH).fill(FAR);   // готовая карта и та, что считается сейчас
   const cellX = x => Math.floor((x - GX) / CELL), cellZ = z => Math.floor((z - GZ) / CELL);
@@ -885,6 +945,10 @@ function start(saved) {
   }
   for (let j = cellZ(-11); j < cellZ(51); j++) for (let i = cellX(52); i < cellX(108); i++) {   // озеро: гусь плывёт, причал – вровень с берегом
     const x = GX + (i + .5) * CELL, z = GZ + (j + .5) * CELL; cellY[j * GW + i] = x > PIER.x0 && x < PIER.x1 && Math.abs(z - PIER.z) < PIER.hw ? 0 : Math.max(groundAt(x, z), WATER - FLOAT);
+  }
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {              // река, насыпи и пролёты мостов: гусь плывёт или идёт по настилу
+    const x = GX + (i + .5) * CELL, z = GZ + (j + .5) * CELL, c = j * GW + i, by = nearBridge(x, z, .6); if (!by && riverDist(x, z) > RIVER.hw) continue; if (!by && x > 52 && x < 108 && z > -11 && z < 51) continue;
+    const h = cellY[c] = onSpan(x, z) ? roadY(x) : Math.max(groundAt(x, z), WATER - FLOAT); if (by) for (let a = 0; a < 6.2; a += .785) if (groundAt(x + Math.cos(a) * .32, z + Math.sin(a) * .32) > h + .45) { blocked[c] = 1; break; }
   }
   const level = (a, b) => Math.abs(cellY[a] - cellY[b]) < .12;             // гусь шагает с клетки на клетку, но не сбоку на пандус
   const corner = (c, a, b) => blocked[a] || blocked[b] || fenced(a) || fenced(b) || !level(c, a) || !level(c, b);   // по диагонали – только если свободны обе соседние клетки
@@ -906,7 +970,8 @@ function start(saved) {
     for (const d of doors) if (Math.abs(d.angle) >= 1) { const a = d.base + d.angle; for (let k = .25; k <= d.w; k += .2) eachCell(d.hinge.position.x + Math.cos(a) * k, d.hinge.position.z - Math.sin(a) * k, .3, .3, c => { if (!doorCell[c]) leafCost[c] = 30; }); }
     job.open = 0; job.cost = 0; job.limit = FAR; job.on = true;
     const seed = c => { draft[c] = 0; buckets[0].push(c); job.open++; };
-    for (const { x: px, z: pz } of bait.state === 'lying' || hatOff() ? [groundSpot()] : squad().map(groundSpot)) { const home = cellZ(pz) * GW + cellX(px), had = job.open;
+    for (const { x: px, z: pz } of bait.state === 'lying' || hatOff() ? [groundSpot()] : squad().map(groundSpot)) { if (onSpan(px, pz) && bait.state !== 'lying' && !hatOff() && squad().some(q => Math.hypot(q.pos.x - px, q.pos.z - pz) < .1 && q.pos.y - HALF < 1)) { const had = job.open; for (const q of [-1, 1]) eachCell(px, ROAD + q * (BRIDGE.hw + .9), .4, .4, c => { if (!blocked[c]) seed(c); }); if (job.open > had) continue; }
+    const home = cellZ(pz) * GW + cellX(px), had = job.open;
     for (const R of [.45, .6, .75]) if (job.open === had) eachCell(px, pz, R, R, c => { if (!blocked[c] && !shut(c) && Math.abs(cellY[c] - cellY[home]) < .5) seed(c); });
     if (job.open === had && draft[home] !== undefined) seed(home); }
   }
@@ -993,9 +1058,10 @@ function start(saved) {
     return true;
   }
   const within = (x, z, cx, cz, w, d) => Math.abs(x - cx) < w / 2 && Math.abs(z - cz) < d / 2;
-  const floorAt = (x, z) => houseAt(x, z) ? Y : decks.some(d => within(x, z, ...d)) ? .14 : Math.max(groundAt(x, z), WATER);   // предметы на воде плавают
-  const afloat = (x, z, deep) => { const y = floorAt(x, z); return y > WATER + .001 ? y : Math.max(groundAt(x, z), WATER - deep); };
-  const gooseY = (x, z) => afloat(x, z, FLOAT), standAt = (x, z) => afloat(x, z, SWIM), wet = (x, z, deep) => floorAt(x, z) <= WATER + .001 && groundAt(x, z) < WATER - deep;
+  const floorAt = (x, z, y = 99) => houseAt(x, z) ? Y : decks.some(d => within(x, z, ...d)) ? .14 : onSpan(x, z) && y > roadY(x) - .9 ? roadY(x) : Math.max(groundAt(x, z), WATER);   // y – высота ног: под мостом пол – это вода
+    // предметы на воде плавают
+  const afloat = (x, z, deep, at) => { const y = floorAt(x, z, at); return y > WATER + .001 ? y : Math.max(groundAt(x, z), WATER - deep); };
+  const gooseY = (x, z, at) => afloat(x, z, FLOAT, at), standAt = (x, z, at) => afloat(x, z, SWIM, at), wet = (x, z, deep, at) => floorAt(x, z, at) <= WATER + .001 && groundAt(x, z) < WATER - deep;
 
   // Луч против стволов: расстояние до ближайшего дерева или Infinity
   function treeHit(o, dir, len) {
@@ -1128,9 +1194,10 @@ function start(saved) {
   function openRift(q, inFront = false, close = false) {                   // close – неподалёку от игрока: только если он ушёл от всех разломов
     const p = q.node.position, P = player.position, others = rifts.filter(o => o !== q && o.state !== 'off').map(o => o.node.position); let x = 0, z = 0, best = -1;
     for (let k = 0, found = 0; k < 900 && found < (inFront ? 1 : close ? 1 : 30); k++) {   // из тридцати подходящих мест берём самое далёкое от других разломов
-      let tx = -44 + Math.random() * 150, tz = -30 + Math.random() * 81; if (q.water && !close) { tx = 57 + Math.random() * 46; tz = -5 + Math.random() * 50; if (groundAt(tx, tz) > -1) continue; }
+      let tx = WORLD.x0 + 3 + Math.random() * (WORLD.x1 - WORLD.x0 - 6), tz = WORLD.z0 + 3 + Math.random() * (WORLD.z1 - WORLD.z0 - 6); if (q.water && !close) { tx = 57 + Math.random() * 46; tz = -5 + Math.random() * 50; if (groundAt(tx, tz) > -1) continue; }
       if (tx > PIER.x0 - 2 && tx < PIER.x1 + 3 && Math.abs(tz - PIER.z) < 5) continue;   // причал не занимаем
      
+      if (nearBridge(tx, tz, 2)) continue;
       if (inFront) { tx = -9.6 + Math.random() * 19.2; tz = -8.6 + Math.random() * 2.2; }
       if (close) { const a = Math.random() * 6.283, R = 6 + Math.random() * (k < 400 ? 5 : 12); tx = P.x + Math.sin(a) * R; tz = P.z + Math.cos(a) * R; if (!inWorld(tx, tz)) continue; }
       let free = true; const y0 = cellY[cellZ(tz) * GW + cellX(tx)]; eachCell(tx, tz, .7, .7, c => { if (blocked[c] || doorCell[c] || !walkable[c] || Math.abs(cellY[c] - y0) > .1) free = false; });
@@ -1270,7 +1337,7 @@ function start(saved) {
   }
   const anywhere = () => [WORLD.x0 + Math.random() * (WORLD.x1 - WORLD.x0), WORLD.z0 + Math.random() * (WORLD.z1 - WORLD.z0)];
   function placePerks() { if (isClient()) return; for (const q of perkItems) { const s = freeSpot(anywhere, 12); if (s) putItem(q, s[0], s[1], .06); } }
-  const STONE_AREAS = [[87, 29, 3.2], [102, 46, 5], [-41, 9, 4], [40, 7, 4], [-22, -26, 6], [-39, 45, 6], [35, 44, 7]];   // остров, дальний берег, за хижиной, за дачей, лес
+  const STONE_AREAS = [[87, 29, 3.2], [102, 46, 5], [-41, 9, 4], [40, 7, 4], [24, -55, 4], [-78, 6, 4], [35, 44, 7]];   // остров, дальний берег, за хижиной, за дачей, за рекой на юге и западе, лес
   function placeStones() {
     stones.held = stones.placed = 0; stones.statues.forEach(n => n.setEnabled(false)); if (isClient()) return;
     stoneItems.forEach((q, i) => { const [x, z, r] = STONE_AREAS[i], s = freeSpot(k => { const a = Math.random() * 6.283, R = Math.random() * (r + k * .02); return [x + Math.sin(a) * R, z + Math.cos(a) * R]; }) || [x, z]; putItem(q, s[0], s[1], .04); });
@@ -1372,7 +1439,7 @@ function start(saved) {
     v.y -= 10 * h; const x = p.x + v.x * h, z = p.z + v.z * h;
     if (solidAt(x, z, p.y) && !solidAt(p.x, p.z, p.y)) { const sx = solidAt(x, p.z, p.y), sz = solidAt(p.x, z, p.y); if (sx || !sz) v.x *= -.35; if (sz || !sx) v.z *= -.35; } else { p.x = x; p.z = z; }
     for (const [tx, tz, r, up, y] of trunks) { const dx = p.x - tx, dz = p.z - tz, l = Math.hypot(dx, dz), q = r + .08; if (l < q && l > 1e-4 && p.y < y + up) { p.x = tx + dx / l * q; p.z = tz + dz / l * q; const k = (v.x * dx + v.z * dz) / l; if (k < 0) { v.x -= 1.4 * k * dx / l; v.z -= 1.4 * k * dz / l; } } }   // отскок от дерева
-    p.y += v.y * h; return p.y <= floorAt(p.x, p.z) + .03;
+    const was = p.y; p.y += v.y * h; return p.y <= floorAt(p.x, p.z, was + .3) + .03;
   }
   function toss(o, power) {
     const P = player.position, fx = Math.sin(yaw), fz = Math.cos(yaw); cool = .5; kick = 1.4; sound('swing');
@@ -1476,7 +1543,7 @@ function start(saved) {
         if (g && !g.hasHelmet) {
           hat.state = 'goose'; hat.goose = g; hat.node.parent = g.node; p.set(0, 1.17, .36); hat.node.rotation.setAll(0); hat.node.scaling.setAll(.82); g.hp = 100; g.stun = 0; g.flee = g.yaw; sound('squeak'); say('Попали! Теперь гуси думают, что утка – он'); freshField();
         } else if (g) { hat.bounced = true; hat.aim = null; hat.v.x *= -.3; hat.v.z *= -.3; hat.v.y = 2.4; sound('clang'); say('На каске шапка не держится!'); }
-        else if (down) { hat.state = 'ground'; hat.t = 0; p.set(Math.max(WORLD.x0 + 1, Math.min(WORLD.x1 - 1, p.x)), 0, Math.max(-32, Math.min(53, p.z))); p.y = floorAt(p.x, p.z) + .02; hat.node.rotation.set(0, hat.node.rotation.y, 0); freshField(); }
+        else if (down) { hat.state = 'ground'; hat.t = 0; p.set(Math.max(WORLD.x0 + 1, Math.min(WORLD.x1 - 1, p.x)), 0, Math.max(WORLD.z0 + 1, Math.min(WORLD.z1 - 1, p.z))); p.y = floorAt(p.x, p.z) + .02; hat.node.rotation.set(0, hat.node.rotation.y, 0); freshField(); }
       }
     } else if (hat.state === 'ground') {
       const P = player.position; if (hat.t > .25 && hatMine() && !downed && !revive && Math.hypot(p.x - P.x, p.z - P.z) < 1.3 && Math.abs(p.y - P.y + HALF) < 1.4 && clearLine(p.x, p.z, P.x, P.z)) { wearHat(); sound('pick'); say('Шапка снова на вас!'); freshField(); showWeapon(); }
@@ -1501,7 +1568,7 @@ function start(saved) {
         const q = rifts.find(o => o.state === 'open' && Math.hypot(o.node.position.x - p.x, o.node.position.z - p.z) < .85 && p.y < o.node.position.y + 2.5);
         if (q) { f.on = false; f.node.setEnabled(false); if (!f.ghost) closeRift(q); break; }
         if (landed) {                              // мимо: лежит и ждёт, пока её поднимут снова
-          f.on = false; f.node.setEnabled(false); if (f.ghost) break; const spot = duckItems.find(o => !o.on), x1 = Math.max(WORLD.x0 + 1, Math.min(WORLD.x1 - 1, p.x)), z1 = Math.max(-32, Math.min(53, p.z));
+          f.on = false; f.node.setEnabled(false); if (f.ghost) break; const spot = duckItems.find(o => !o.on), x1 = Math.max(WORLD.x0 + 1, Math.min(WORLD.x1 - 1, p.x)), z1 = Math.max(WORLD.z0 + 1, Math.min(WORLD.z1 - 1, p.z));
           if (isClient()) ev('put', x1, z1); else if (spot) putItem(spot, x1, z1, .04); else { ducks++; showWeapon(); score(); } break;
         }
       }
@@ -1635,7 +1702,7 @@ function start(saved) {
       if (d.fuse > 0 && mode === 'play' && (d.fuse -= dt) <= 0) { detonate(d); continue; }
       if (d.bomber) { if (Math.floor(d.t * 2.2) !== Math.floor((d.t - dt) * 2.2) && Math.hypot(p.x - player.position.x, p.z - player.position.z) < 16) sound('fuse'); d.bomb.rotation.z = Math.sin(d.t * 18) * .06; }
       if (d.jump) { updateJump(d, dt); continue; }
-      if (d.frozen > 0 && !over) { d.frozen -= dt; poseGoose(d, 0, 0); p.y += (gooseY(p.x, p.z) - p.y) * Math.min(1, dt * 12); n.rotation.set(.12, d.yaw, Math.sin(d.t * 5) * .16); continue; }   // оглушён перком
+      if (d.frozen > 0 && !over) { d.frozen -= dt; poseGoose(d, 0, 0); p.y += (gooseY(p.x, p.z, p.y) - p.y) * Math.min(1, dt * 12); n.rotation.set(.12, d.yaw, Math.sin(d.t * 5) * .16); continue; }   // оглушён перком
       if (hat.goose === d && !over) { fleeGoose(d, dt, pace * .95); continue; }
       const goal = groundSpot(pl), dx = goal.x - p.x, dz = goal.z - p.z, dist = Math.hypot(dx, dz);
       if (over || d.state === 'show') { p.y = floorAt(p.x, p.z) + (over ? Math.abs(Math.sin(d.t * 7)) * .3 : 0); poseGoose(d, d.walk || 0, over ? 1 : Math.max(0, Math.sin(d.t * .9 + p.x * 3) * 3 - 2)); d.yaw += angleDiff(Math.atan2(dx, dz), d.yaw) * Math.min(1, dt * 6); n.rotation.set(0, d.yaw, 0); continue; }
@@ -1647,7 +1714,8 @@ function start(saved) {
       d.lunge = Math.max(0, (d.lunge || 0) - dt);
       const here = cellZ(p.z) * GW + cellX(p.x), direct = reachable;
       if (!direct && d.stun <= 0 && d.t > .6 && tryJump(d)) continue;
-      const [wx, wz] = direct ? [goal.x, goal.z] : waypoint(p.x, p.z);
+      const beneath = onSpan(p.x, p.z) && p.y < .9, dive = beneath || !direct && groundAt(p.x, p.z) < WATER - .1 && p.y < .9 && goal.y - HALF < 1 && onSpan(goal.x, goal.z) && Math.abs(p.z - ROAD) < 5 && Math.abs(p.x - goal.x) < 9, chase = dive && onSpan(goal.x, goal.z) && goal.y - HALF < 1;   // под мостом карта пути не действует
+      const [wx, wz] = direct || chase ? [goal.x, goal.z] : beneath ? [p.x, ROAD + (goal.z < ROAD ? -1 : 1) * (BRIDGE.hw + 1)] : waypoint(p.x, p.z);
       let vx = wx - p.x, vz = wz - p.z; const l = Math.hypot(vx, vz) || 1; vx /= l; vz /= l;
       for (const o of geese) if (o !== d && o.state === 'run') {           // не слипаться
         const ox = p.x - o.node.position.x, oz = p.z - o.node.position.z, q = Math.hypot(ox, oz); if (q < .75 && q > .001) { vx += ox / q * (.75 - q) * 2; vz += oz / q * (.75 - q) * 2; }
@@ -1657,6 +1725,7 @@ function start(saved) {
       const m = Math.max(1, Math.hypot(vx, vz)), step = (stunned ? Math.max(0, d.stun) * 3 : reachable && dist < .78 ? 0 : pace * (bait.state === 'lying' ? 1.7 : hatOff() ? 1.35 : 1) * (d.bomber ? BOMBER.speed : 1) * (wet(p.x, p.z, .3) ? SWIM_BOOST : 1) * Math.min(1, d.t)) * dt / m;
       const go = (nx, nz) => {
         const c = cellZ(nz) * GW + cellX(nx);
+        if (dive) { if (groundAt(nx, nz) > WATER - .1) return false; p.x = nx; p.z = nz; return true; }
         if (shut(c)) return false;
         if ((blocked[c] && !blocked[here]) || !level(c, here)) return false;
         p.x = nx; p.z = nz; return true;
@@ -1670,7 +1739,7 @@ function start(saved) {
         }
       }
       d.yaw += angleDiff(stunned ? Math.atan2(dx, dz) : Math.atan2(vx, vz), d.yaw) * Math.min(1, dt * 8);
-      p.y += (gooseY(p.x, p.z) + Math.abs(Math.sin(d.t * 11)) * .04 - p.y) * Math.min(1, dt * 18);
+      p.y += (gooseY(p.x, p.z, p.y) + Math.abs(Math.sin(d.t * 11)) * .04 - p.y) * Math.min(1, dt * 18);
       if (d.hop > 0) { d.hop -= dt; p.y = gooseY(p.x, p.z) + Math.sin(Math.max(0, d.hop) * Math.PI) * 2.2; }   // отброшен – летит по дуге
       if (d.t > .4) keepOut(d);
       const rx = Math.cos(d.yaw) * .6, rz = -Math.sin(d.yaw) * .6, tight = !clearLine(p.x - rx, p.z - rz, p.x + rx, p.z + rz);   // у стены крыльями не машет
@@ -1773,7 +1842,7 @@ function start(saved) {
     return null;
   }
   function findLedge() {
-    const p = player.position, fx = Math.sin(yaw), fz = Math.cos(yaw), feet = p.y - HALF; if (p.z < 18) return null;
+    const p = player.position, fx = Math.sin(yaw), fz = Math.cos(yaw), feet = p.y - HALF; if (p.z < 18 && !nearBridge(p.x, p.z)) return null;
     for (let d = .35; d < 1; d += .1) {
       const h = groundAt(p.x + fx * d, p.z + fz * d); if (h < feet + .55) continue; if (h > feet + 2.4) return null;
       for (const k of [.55, .75, 1]) { const x = p.x + fx * (d + k), z = p.z + fz * (d + k); if (Math.abs(groundAt(x, z) - h) < .1 && trunks.every(q => Math.hypot(x - q[0], z - q[1]) > q[2] + RADIUS + .03)) return { fence: true, ledge: true, x: p.x + fx * d, z: p.z + fz * d, h, land: [x, z] }; }
@@ -1904,7 +1973,7 @@ function start(saved) {
   gold.color1 = new B.Color4(1, .9, .4, 1); gold.color2 = new B.Color4(1, 1, .8, 1); gold.colorDead = new B.Color4(1, .8, .2, 0); gold.minSize = .05; gold.maxSize = .16; gold.minLifeTime = .6; gold.maxLifeTime = 1.4; gold.direction1 = new V3(-.2, 1, -.2); gold.direction2 = new V3(.2, 1, .2); gold.minEmitPower = 1.5; gold.maxEmitPower = 4; gold.gravity = new V3(0, 1, 0); gold.start();
   function showLives() { const b = $('lives'); b.innerHTML = ICON.duck + '<b></b>'; b.lastChild.textContent = revives; b.setAttribute('aria-label', `Возрождений: ${revives}`); }
   function startRevive() {
-    const P = player.position, y = floorAt(P.x, P.z); vault = null; if (boat.seat >= 0) leaveBoat(); armor = 0; perk.held = perk.active = null; showPerk(); running = false; firing = false; tapShot = 0; resetStick(); look.id = null; setZoom(false); hatLost = hat.hp <= 0; if (!net.on || hatMine()) { if (isClient()) { ev('wear'); hat.hold = nowMs() + 900; } wearHat(); hat.hp = 100; } showHat(); if (hatLost) hatOnHead.setEnabled(false);
+    const P = player.position, y = floorAt(P.x, P.z, P.y - HALF); vault = null; if (boat.seat >= 0) leaveBoat(); armor = 0; perk.held = perk.active = null; showPerk(); running = false; firing = false; tapShot = 0; resetStick(); look.id = null; setZoom(false); hatLost = hat.hp <= 0; if (!net.on || hatMine()) { if (isClient()) { ev('wear'); hat.hold = nowMs() + 900; } wearHat(); hat.hp = 100; } showHat(); if (hatLost) hatOnHead.setEnabled(false);
     owned.clear(); owned.add('fists'); ammo = shells = buck = sticks = lures = 0; for (const o of net.on ? [charge] : [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } setWeapon('fists'); returnWeapons(); showLives(); score();
     let dir = 0, room = -1;                                                // камера встаёт туда, где просторнее
     for (let i = 0; i < 14; i++) {
@@ -1960,7 +2029,7 @@ function start(saved) {
     sceneT += dt; const t = sceneT - (crowned ? 1.1 : 0), p = player.position, ring = (at, name) => { if (t >= at && endRang < at) { endRang = at; if (t < at + .5) sound(name); } };
     const gate = crowned ? { x: -7.4, z: -12 } : { x: -1, z: -11.1 }, out = { x: PARK.x - .1, z: -11.7 };
     const go = Math.max(0, t - 9.6), ride = go < 4 ? 1.7 * go * go : 27.2 + 13.6 * (go - 4); parkCar(PARK.x + ride);   // разгон, потом ровно вдаль
-    const running = t > 7.5; car.position.y = running ? Math.sin(t * (go ? 17 : 34)) * .01 : 0; car.setEnabled(car.position.x < 150); body.setEnabled(car.position.x < 150);
+    const running = t > 7.5; car.position.y = roadY(car.position.x) + (running ? Math.sin(t * (go ? 17 : 34)) * .01 : 0); car.setEnabled(car.position.x < 150); body.setEnabled(car.position.x < 150);
     if (running && t < ENDING && (honkT -= dt) <= 0) { sound('engine'); honkT = .12; }
     carDoor.rotation.y = (smooth(t, 5, 5.5) - smooth(t, 6.7, 7.1)) * 1.15;
     if (crowned && t < 3.5) loadCrown(dt);
@@ -2084,6 +2153,7 @@ function start(saved) {
     if ((lookIn -= dt) <= 0) { lookIn = .1; applyDaylight(); }
   }
   const setDay = t => { dayT = t; phaseNow = null; lookIn = 0; applyDaylight(); };
+  scene.onBeforeRenderObservable.add(() => { const k = Math.min(.1, engine.getDeltaTime() / 1000); flowTex.vOffset -= k * .16; waterTex.uOffset += k * .006; waterTex.vOffset += k * .004; });   // течение
   scene.onBeforeRenderObservable.add(() => { if (moveShadows()) placeSun(); (sunDisc.isEnabled() ? sunDisc : moonDisc).position.copyFrom(cam.position).addInPlace(sunAt.scale(195)); });
 
   // ───────── Камера ─────────
@@ -2262,12 +2332,12 @@ function start(saved) {
     for (const [x, z, q] of trunks) { const dx = p.x - x, dz = p.z - z, R = q + RADIUS; if (Math.abs(dx) > R || Math.abs(dz) > R) continue; const l = Math.hypot(dx, dz); if (l < R && l > 1e-4) { p.x = x + dx / l * R; p.z = z + dz / l * R; } }
     p.x = Math.max(WORLD.x0, Math.min(WORLD.x1, p.x)); p.z = Math.max(WORLD.z0, Math.min(WORLD.z1, p.z));
     const fits = (x, z) => { for (let a = 0; a < 6.2; a += .785) if (groundAt(x + Math.cos(a) * .34, z + Math.sin(a) * .34) > feet + .45) return false; return true; };
-    if (p.z < 18 || fits(p.x, p.z) || !fits(x0, z0)) return;                // уже стоим вплотную к скале – шагать можно, наружу вытолкнет pushOut
+    if (p.z < 18 && !nearBridge(p.x, p.z) || fits(p.x, p.z) || !fits(x0, z0)) return;                // уже стоим вплотную к скале – шагать можно, наружу вытолкнет pushOut
     if (fits(p.x, z0)) p.z = z0; else if (fits(x0, p.z)) p.x = x0; else { p.x = x0; p.z = z0; }
   }
   // Упал вплотную к скале: плавно отодвигаем от неё в свободную сторону
   function pushOut(dt) {
-    const p = player.position, feet = p.y - HALF; if (p.z < 18) return; let x = 0, z = 0;
+    const p = player.position, feet = p.y - HALF; if (p.z < 18 && !nearBridge(p.x, p.z)) return; let x = 0, z = 0;
     for (let a = 0; a < 6.2; a += .785) if (groundAt(p.x + Math.cos(a) * .36, p.z + Math.sin(a) * .36) > feet + .45) { x -= Math.cos(a); z -= Math.sin(a); }
     const l = Math.hypot(x, z); if (l > .1) { p.x += x / l * 2.4 * dt; p.z += z / l * 2.4 * dt; }
   }
@@ -2302,7 +2372,7 @@ function start(saved) {
   function updatePlayer(dt) {
     if (vault) { updateVault(dt); rest(dt, false); return; }
     if (boat.seat >= 0) { rideBoat(dt); rest(dt, false); return; }
-    const [sx, sy] = paused ? [0, 0] : steering(), swim = wet(player.position.x, player.position.z, .7), P = player.position;
+    const [sx, sy] = paused ? [0, 0] : steering(), swim = wet(player.position.x, player.position.z, .7, player.position.y - HALF), P = player.position;
     let power = Math.min(1, Math.hypot(sx, sy)); if (power < .12 || over) power = 0;
     if (power) { runMoved = true; stopT = 0; } else if (running && runMoved && (stopT += dt) > .5) running = runMoved = false;   // остановились – бег выключается; нажатый стоя ждёт первого шага
     rest(dt, power > .4);
@@ -2318,7 +2388,7 @@ function start(saved) {
     }
     pushOut(dt); jammed = power > .5 && moved < .25 ? jammed + dt : 0; if (jammed > .5) { jammed = 0; rescue(); if (vault) return; }
     facing = yaw;
-    const gy = standAt(player.position.x, player.position.z) + (swim ? Math.sin(playTime * 2.2) * .04 : 0) + HALF, dy = gy - player.position.y;
+    const gy = standAt(player.position.x, player.position.z, player.position.y - HALF) + (swim ? Math.sin(playTime * 2.2) * .04 : 0) + HALF, dy = gy - player.position.y;
     player.position.y += dy > -.5 ? dy * Math.min(1, dt * 14) : Math.max(dy, -(fall = Math.min(14, fall + dt * 16)) * dt); if (dy > -.5) fall = 0;   // с уступа можно спрыгнуть
     body.rotation.y = facing;
 
@@ -2392,7 +2462,7 @@ function start(saved) {
     const n = new B.TransformNode('wheel', scene); n.parent = car; n.position.set(x, .32, z);
     carPart(n, [['cyl', [.64, .2], [0, 0, 0], '#1d1b1c', [0, 0, H2]], ['cyl', [.36, .22], [0, 0, 0], CR, [0, 0, H2]], ['box', [.23, .3, .05], [0, 0, 0], CH], ['box', [.23, .05, .3], [0, 0, 0], CH]]); return n;
   });
-  const parkCar = x => { const dx = x - car.position.x; car.position.set(x, 0, PARK.z); for (const w of wheels) w.rotation.x += dx / .32; };
+  const parkCar = x => { const dx = x - car.position.x; car.position.set(x, roadY(x), PARK.z); car.rotation.x = -Math.atan((roadY(x + 1) - roadY(x - 1)) / 2); for (const w of wheels) w.rotation.x += dx / .32; };
 
   // ───────── Лодка: четыре места. 0 – руль (стрелять нельзя), 1 – миниган, 2 и 3 – пассажиры со своим оружием ─────────
   const BOAT = { speed: 7, back: 2.2, turn: 1.15, belts: 200, heat: .025, cool: .34, ready: .3, peck: 3, home: { x: 62.4, z: 22.5, yaw: Math.PI / 2 } };   // peck – сколько прочности снимает клевок. Миниган: heat – нагрев за выстрел, cool – остывание в секунду, ready – до какого нагрева ждать после перегрева
@@ -2420,7 +2490,7 @@ function start(saved) {
   const splash = (x, z, n) => { puff.emitter = new V3(x, WATER + .05, z); puff.manualEmitCount = n; };
   const boatWorld = (lx, lz, yaw = boat.yaw) => { const c = Math.cos(yaw), n = Math.sin(yaw); return [boat.x + lx * c + lz * n, boat.z - lx * n + lz * c]; };
   const HULL = [[0, 2.5], [.8, 1.3], [-.8, 1.3], [.9, -.8], [-.9, -.8], [.7, -2.3], [-.7, -2.3]];
-  const aground = () => HULL.reduce((n, [a, b]) => { const [x, z] = boatWorld(a, b); return n + (groundAt(x, z) > WATER - .35 || (x < PIER.x1 + .1 && Math.abs(z - PIER.z) < PIER.hw + .1) ? 1 : 0); }, 0);
+  const aground = () => HULL.reduce((n, [a, b]) => { const [x, z] = boatWorld(a, b); return n + (groundAt(x, z) > WATER - .35 || (x > PIER.x0 - 1 && x < PIER.x1 + .1 && Math.abs(z - PIER.z) < PIER.hw + .1) ? 1 : 0); }, 0);
   function showBoatClass() { app.classList.toggle('driver', boat.seat === 0); app.classList.toggle('gunner', boat.seat === 1); app.classList.toggle('boating', boat.seat >= 0); const b = $('seat'); b.hidden = boat.seat < 0; if (boat.seat >= 0) { const n = SEATS[Math.max(0, freeSeat((boat.seat + 1) % 4))].name; b.textContent = n; b.setAttribute('aria-label', 'Пересесть: ' + n); } score(); }
   function boatHome() { Object.assign(boat, { ...BOAT.home, v: 0, hp: 100, belts: BOAT.belts, alive: true, heat: 0, hot: false }); boat.node.setEnabled(true); placeBoat(); }
   function boatMorning() { if (!isClient()) { if (!crewed()) return boatHome(); boat.hp = 100; } else if (boat.seat !== 1) return; boat.belts = Math.max(boat.belts, BOAT.belts); showWeapon(); score(); }
@@ -2440,7 +2510,7 @@ function start(saved) {
   }
   function leaveBoat() { if (boat.seat > 1) boat.held = weapon; boat.seat = -1; setWeapon(usable(boat.held) ? boat.held : usable('pistol') ? 'pistol' : hands()); showBoatClass(); freshField(); }
   function jumpOff() {                                                     // на причал или берег, если они рядом, иначе в воду
-    let to = null; for (const R of [2.2, 2.8, 3.4]) for (let a = 0; a < 6.2 && !to; a += .39) { const x = boat.x + Math.sin(a) * R, z = boat.z + Math.cos(a) * R; if (floorAt(x, z) > WATER + .01 && roomy(x, z)) to = [x, z]; }
+    let to = null; for (const R of [2.2, 2.8, 3.4]) for (let a = 0; a < 6.2 && !to; a += .39) { const x = boat.x + Math.sin(a) * R, z = boat.z + Math.cos(a) * R; if (floorAt(x, z) > WATER + .01 && floorAt(x, z) < 1.2 && roomy(x, z)) to = [x, z]; }
     to ||= boatWorld(2.1, -.2); leaveBoat(); const p = player.position;
     vault = { fence: true, time: .6, t: 0, from: p.clone(), mid: new V3((p.x + to[0]) / 2, p.y + .55, (p.z + to[1]) / 2), to: new V3(to[0], standAt(...to) + HALF, to[1]) }; speed = 0;
   }
@@ -2473,6 +2543,7 @@ function start(saved) {
     const was = aground(), { x, z, yaw: y0 } = boat, turn = steer * BOAT.turn * dt * (boat.v < -.2 ? -.6 : Math.max(.35, Math.min(1, boat.v / 2.5)));
     if (turn) { boat.yaw += turn; if (aground() > was) boat.yaw = y0; }
     boat.x += Math.sin(boat.yaw) * boat.v * dt; boat.z += Math.cos(boat.yaw) * boat.v * dt; if (aground() > was) { boat.x = x; boat.z = z; if (Math.abs(boat.v) > 2.5) { sound('knock'); hurtBoat(2); } boat.v *= -.3; }
+    if (aground()) { let px = 0, pz = 0, bow = 0; for (const [a, b] of HULL) { const [hx, hz] = boatWorld(a, b); if (groundAt(hx, hz) > WATER - .35) { px += boat.x - hx; pz += boat.z - hz; bow -= Math.sign(a || steer * -.1) * Math.sign(b); } } const l = Math.hypot(px, pz), n = aground(), k = boat.yaw; if (l > .01) { boat.x += px / l * 1.6 * dt; boat.z += pz / l * 1.6 * dt; boat.yaw += Math.max(-1, Math.min(1, bow)) * .5 * dt; if (aground() > n) boat.yaw = k; } }
     boat.tilt += (-steer * Math.min(1, Math.abs(boat.v) / 4) * .13 - boat.tilt) * Math.min(1, dt * 4); if (boat.seat >= 0) yaw += boat.yaw - y0; placeBoat();
     boatGear(dt, gas);
   }
@@ -2493,7 +2564,7 @@ function start(saved) {
     if (l < 1.9 && Math.abs(boat.v) > 3.2) { strike(d, 'body', aimPoint(d, 'body'), 50); if (d.state === 'run') d.stun = 1.1; splash(p.x, p.z, 16); return; }
     const move = l < 1.75 ? -(1.75 - l) * 6 : l > 1.95 ? Math.min(3.4, (l - 1.95) * 5) : 0, nx = p.x + dx / l * move * dt, nz = p.z + dz / l * move * dt; if (!blocked[cellZ(nz) * GW + cellX(nx)]) { p.x = nx; p.z = nz; }
     if ((d.peckIn = (d.peckIn || 0) - dt) <= 0) { d.peckIn = .9; d.lunge = .22; hurtBoat(d.bite > 35 ? BOAT.peck * 1.6 : BOAT.peck); }
-    p.y += (gooseY(p.x, p.z) - p.y) * Math.min(1, dt * 14); d.yaw += angleDiff(Math.atan2(dx, dz), d.yaw) * Math.min(1, dt * 9); poseGoose(d, .6, 1); d.node.rotation.set(d.lunge > 0 ? .5 : .1, d.yaw, Math.sin(d.t * 9) * .06);
+    p.y += (gooseY(p.x, p.z, p.y) - p.y) * Math.min(1, dt * 14); d.yaw += angleDiff(Math.atan2(dx, dz), d.yaw) * Math.min(1, dt * 9); poseGoose(d, .6, 1); d.node.rotation.set(d.lunge > 0 ? .5 : .1, d.yaw, Math.sin(d.t * 9) * .06);
   }
 
   // ───────── Перки: держим один, включаем кнопкой ─────────
@@ -2726,7 +2797,7 @@ function start(saved) {
     if (ending !== null) return updateEnding(dt);
     sceneT += dt; const t = sceneT, p = player.position;
     // машина едет и тормозит у дома
-    const u = Math.min(1, t / 4); parkCar(-36 + (PARK.x + 36) * (1 - Math.pow(1 - u, 2))); car.position.y = u < 1 ? Math.sin(t * 17) * .012 : 0;
+    const u = Math.min(1, t / 4); parkCar(-36 + (PARK.x + 36) * (1 - Math.pow(1 - u, 2))); car.position.y = roadY(car.position.x) + (u < 1 ? Math.sin(t * 17) * .012 : 0);
     if (u < 1 && (honkT -= dt) <= 0) { sound('engine'); honkT = .12; }
     carDoor.rotation.y = (smooth(t, 4.2, 4.7) - smooth(t, 5.9, 6.3)) * 1.15;
     const out = { x: PARK.x - .1, z: -11.7 }, gate = { x: -1, z: -11.1 };
@@ -2821,7 +2892,7 @@ function start(saved) {
   }
   function getUp(hp = 50) { if (!downed) return; downed = null; app.classList.remove('downed'); health = Math.max(hp, health); hurtT = 2.5; shield = true; score(); setWeapon(usable('pistol') ? 'pistol' : hands()); sound('perk'); say('Вы снова на ногах!'); freshField(); }
   function updateDown(dt) {
-    downed.t += dt; const P = player.position; P.y += (standAt(P.x, P.z) + HALF - P.y) * Math.min(1, dt * 6); animate(dt, 0); hurtT = Math.max(hurtT, .5); shield = true;
+    downed.t += dt; const P = player.position; P.y += (standAt(P.x, P.z, P.y - HALF) + HALF - P.y) * Math.min(1, dt * 6); animate(dt, 0); hurtT = Math.max(hurtT, .5); shield = true;
     const friend = [...net.mates.values()].find(m => m.ready && !m.down && !m.reviving && Math.hypot(m.pos.x - P.x, m.pos.z - P.z) < 2.2 && Math.abs(m.pos.y - P.y) < 2); downed.help = friend ? downed.help + dt : Math.max(0, downed.help - dt);
     if (friend) say(`${TEAM[friend.slot][0]} поднимает вас: ${Math.ceil(NET.help - downed.help)}`, 600); if (downed.help >= NET.help) return getUp();
     updateCamera(dt); cam.position.y = Math.max(WATER + .25, cam.position.y - 1.05);
@@ -3072,7 +3143,7 @@ function start(saved) {
   engine.runRenderLoop(loop);
   scene.executeWhenReady(() => $('load').remove());
   // для экспериментов в консоли: demo.scene, demo.doors, demo.player
-  window.demo = { get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
+  window.demo = { get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
 }
 </script>
 </body>
