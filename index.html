@@ -245,6 +245,15 @@ function start(saved) {
     mesh.setVerticesData(B.VertexBuffer.ColorKind, a);
     return mesh;
   }
+  // ───────── Разрушаемые дома ─────────
+  // Дом хранит список клеток (стена, потолок, крыша). Каждая деталь лежит в меше дважды: целиком и по клеткам; рисуются клетки, только если деталь задело.
+  const sites = [], dressed = [], ROWS = [0, .45, .9, 1.5, 2.1, 2.7]; let site = null;
+  const newSite = (cx, cz, hx, hz, siding, plaster) => (sites.push(site = { n: sites.length, cx, cz, hx, hz, siding, plaster, cells: [], walls: [], rects: [], slots: [], ceil: [], frames: [], hang: [], gone: null, lost: 0 }), site);
+  const newCell = (kind, x, y, z, w, h, d, more) => { const c = { id: site.cells.length, kind, x, y, z, w, h, d, ...more }; site.cells.push(c); return c.id; };
+  const lostIn = (t, n = 1) => { const g = t.site.gone; if (!g || !t.site.lost) return false; let k = 0; for (const i of t.ids) if (g[i] && ++k >= n) return true; return false; };
+  // метка детали: whole – целиком, id – одна клетка детали unit, иначе исчезает, когда потеряно need опорных клеток
+  const shown = t => !t || (t.whole ? !lostIn(t) : t.unit ? lostIn(t.unit) && !t.unit.site.gone[t.id] : !lostIn(t, t.need || 1));
+  function dress(m) { const I = []; for (const q of m.bits) if (shown(q.tag)) for (const i of q.I) I.push(i); m.setIndices(I); if (m.doNotSyncBoundingInfo) m.setEnabled(I.length > 0); }
   const strips = { road: [], gravel: [] };                                 // дорога и дорожки: плоские прямоугольники, их рисует buildGround
   function box(group, w, h, d, x, y, z, color) {   // x, z – центр, y – низ
     if (strips[group]) { strips[group].push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]); return null; }
@@ -273,7 +282,9 @@ function start(saved) {
     mesh.setVerticesData('uv', uv);
   }
   function merge(group, mat, { uv, cast = true, receive = true, solid = false, ground = false, blockCam = false, blockShot = false } = {}) {
+    const plan = groups[group].some(q => q.tag) ? groups[group].map(q => [q.tag, q.getTotalIndices()]) : null;
     const m = B.Mesh.MergeMeshes(groups[group], true, true);
+    if (plan) { const I = m.getIndices(); let k = 0; m.bits = plan.map(([tag, n]) => ({ tag, I: I.slice(k, k += n) })); dressed.push(m); dress(m); }
     m.name = group; m.material = mat; m.receiveShadows = receive;
     if (uv) worldUV(m, uv);
     if (cast) shadows.addShadowCaster(m);
@@ -356,12 +367,19 @@ function start(saved) {
 
   // Стена с проёмами: простенки, подоконные части и перемычки
   function wall(group, axis, at, from, to, thick, holes, color) {
+    const ax = axis === 'x', key = axis + Math.round(at * 2), put = (a, b, y0, y1, tag) => { const m = ax ? box(group, b - a, y1 - y0, thick, (a + b) / 2, Y + y0, at, color) : box(group, thick, y1 - y0, b - a, at, Y + y0, (a + b) / 2, color); m.tag = tag; };
+    let W = site.walls.find(q => q.key === key);                             // оба слоя стены, доски и штукатурка, делят одни клетки
+    if (!W) {
+      W = { key, axis, at, outer: group.startsWith('siding'), cols: [] }; site.walls.push(W); const marks = [from, to]; for (const h of holes) marks.push(h.c - h.w / 2, h.c + h.w / 2); marks.sort((a, b) => a - b);
+      for (let i = 1; i < marks.length; i++) { const a = marks[i - 1], l = marks[i] - a, n = Math.max(1, Math.round(l / .5)), h = holes.find(q => Math.abs(q.c - (a + l / 2)) < .01);
+        for (let k = 0; k < n; k++) { const u = a + l * k / n, v = a + l * (k + 1) / n; W.cols.push({ a: u, b: v, hole: h, ids: ROWS.slice(1).map((y1, q) => { const y0 = ROWS[q], mid = (y0 + y1) / 2; return h && mid > h.lo && mid < h.hi ? -1 : newCell('wall', ax ? (u + v) / 2 : at, Y + mid, ax ? at : (u + v) / 2, ax ? v - u : .2, y1 - y0, ax ? .2 : v - u, { outer: W.outer }); }) }); } }
+    }
     const part = (a, b, y0, y1) => {
       if (b - a < .001 || y1 - y0 < .001) return;
-      if (y0 < 1) blockers.push(axis === 'x' ? [(a + b) / 2, at, (b - a) / 2, thick / 2] : [at, (a + b) / 2, thick / 2, (b - a) / 2]);
-      if (y0 < 1) wallRects.push(blockers[blockers.length - 1]);
-      axis === 'x' ? box(group, b - a, y1 - y0, thick, (a + b) / 2, Y + y0, at, color)
-                   : box(group, thick, y1 - y0, b - a, at, Y + y0, (a + b) / 2, color);
+      if (y0 < 1) { const q = ax ? [(a + b) / 2, at, (b - a) / 2, thick / 2] : [at, (a + b) / 2, thick / 2, (b - a) / 2]; blockers.push(q); wallRects.push(q); site.rects.push({ q, W, a, b, at, thick, now: [q] }); }
+      const unit = { site, whole: true, ids: [] }, bits = [];
+      for (const c of W.cols) { const u = Math.max(a, c.a), v = Math.min(b, c.b); if (v - u < .01 || (c.a + c.b) / 2 < a || (c.a + c.b) / 2 > b) continue; c.ids.forEach((id, k) => { if (id < 0 || ROWS[k] < y0 - .01 || ROWS[k + 1] > y1 + .01) return; unit.ids.push(id); bits.push([c === W.cols[0] ? a : u, c === W.cols[W.cols.length - 1] ? b : v, ROWS[k], ROWS[k + 1], id]); }); }
+      put(a, b, y0, y1, unit); for (const [u, v, e, f, id] of bits) put(u, v, e, f, { site, unit, id });
     };
     let pos = from;
     for (const h of [...holes].sort((a, b) => a.c - b.c)) {
@@ -372,6 +390,21 @@ function start(saved) {
     }
     part(pos, to, 0, H);
   }
+  function ceiling(group, color) {                                         // потолок: квадраты около метра
+    const { cx, cz, hx, hz } = site, nx = Math.round(2 * hx), nz = Math.round(hz) * 2, w = 2 * hx / nx, d = 2 * hz / nz, unit = { site, whole: true, ids: [] }; box(group, 2 * hx, .1, 2 * hz, cx, Y + H, cz, color).tag = unit;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = cx - hx + w * (i + .5), z = cz - hz + d * (j + .5), id = newCell('ceil', x, Y + H + .05, z, w, .1, d); site.ceil.push(id); unit.ids.push(id); box(group, w, .1, d, x, Y + H, z, color).tag = { site, unit, id }; }
+  }
+  function roofSide(group, q, w, ev, tilt, y, eaveY) {                     // скат: полосы около метра, каждая из трёх плит; карниз держится за нижнюю
+    const { cx, cz } = site, L = ev / Math.cos(tilt) + .05, n = Math.round(w / 1.05), W = w / n, unit = { site, whole: true, ids: [] }, slab = (bw, bl, x, off, tag) => { const m = box(group, bw, .14, bl, 0, 0, 0); m.position.set(x, y - q * off * Math.sin(tilt) * q, cz + q * ev / 2 + q * off * Math.cos(tilt)); m.rotation.x = q * tilt; m.tag = tag; return m.position; };
+    slab(w, L, cx, 0, unit); const edge = { site, whole: true, ids: [] }, ez = cz + q * (ev + .02); if (eaveY) box('trim', w, .18, .05, cx, eaveY, ez, '#fbf6ea').tag = edge;
+    for (let i = 0; i < n; i++) { const x = cx - w / 2 + W * (i + .5), ids = []; for (let k = 0; k < 3; k++) { const id = site.cells.length, p = slab(W, L / 3, x, (k - 1) * L / 3, { site, unit, id }); newCell('roof', p.x, p.y, p.z, W, .14, L / 3, { tilt: q * tilt }); ids.push(id); unit.ids.push(id); }
+      edge.ids.push(ids[2]); if (eaveY) box('trim', W, .18, .05, x, eaveY, ez, '#fbf6ea').tag = { site, unit: edge, id: ids[2] }; site.slots.push({ x, w: W, q, ids }); }
+  }
+  // что держит раму, дверь, угол, фронтон и трубу
+  const beside = (axis, at, h) => { const W = site.walls.find(q => q.axis === axis && Math.abs(q.at - at) < .2), ids = []; for (const c of W.cols) { if (c.hole === h) ids.push(...c.ids.filter(i => i >= 0)); else if (Math.abs(c.b - (h.c - h.w / 2)) < .02 || Math.abs(c.a - (h.c + h.w / 2)) < .02) ids.push(...c.ids.filter((_, k) => ROWS[k] > h.lo - .01 && ROWS[k + 1] < h.hi + .01)); } return ids; };
+  const nearCells = (kind, x, z, R) => site.cells.filter(c => c.kind === kind && Math.hypot(c.x - x, c.z - z) < R).map(c => c.id);
+  const nearest = (kind, x, z) => [site.cells.filter(c => c.kind === kind).reduce((a, b) => Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b).id];
+  newSite(0, 0, X, Z, '#a9402f', '#f1e6d3');
   const south = [doorAt(-1), winAt(-4, 1.8), winAt(3.5, 1.8)], north = [doorAt(-1), winAt(-3.8, 1.6), winAt(3.6, 1.4)];
   const west = [winAt(0, 1.8)], east = [winAt(2.3, 1.3), winAt(-2, 1.5)], inner = [doorAt(2), doorAt(-2)];
   // наружный слой – доски, внутренний – штукатурка
@@ -380,13 +413,14 @@ function start(saved) {
   wall('plaster', 'x', -Z + .05, -X, X, .1, south, '#f1e6d3'); wall('plaster', 'x', Z - .05, -X, X, .1, north, '#f1e6d3');
   wall('plaster', 'z', -X + .05, -Z, Z, .1, west, '#f1e6d3');  wall('plaster', 'z', X - .05, -Z, Z, .1, east, '#f1e6d3');
   wall('plaster', 'z', 1, -Z, Z, .12, inner, '#e4ddcf');       wall('plaster', 'x', .4, 1, X, .12, [], '#dfe3dc');
-  box('plaster', 2 * X, .1, 2 * Z, 0, Y + H, 0, '#faf5ea');
+  ceiling('plaster', '#faf5ea');
 
   // Наличники и рамы. Каждое окно – отдельный объект: стекло и переплёт исчезают от выстрела, по краям остаются зубцы
   const windows = [];
   M.shard = M.glass.clone('shard'); M.shard.alpha = .6; M.shard.backFaceCulling = false;
   function trim(axis, at, h, isWindow, deep) {
-    const t = .09, c = '#fbf6ea', b = (len, hh, off, y) => axis === 'x' ? box('trim', len, hh, deep, h.c + off, Y + y, at, c) : box('trim', deep, hh, len, at, Y + y, h.c + off, c);
+    const tag = { site, ids: beside(axis, at, h) }, frame = { axis, at, c: h.c, tag, gone: false }; site.frames.push(frame);
+    const t = .09, c = '#fbf6ea', b = (len, hh, off, y) => (axis === 'x' ? box('trim', len, hh, deep, h.c + off, Y + y, at, c) : box('trim', deep, hh, len, at, Y + y, h.c + off, c)).tag = tag;
     const s = h.w / 2 + t / 2 - .01, hh = h.hi - h.lo;
     b(t, hh, -s, h.lo); b(t, hh, s, h.lo); b(h.w + 2 * t, t, 0, h.hi - .005);
     if (!isWindow) return;
@@ -400,30 +434,30 @@ function start(saved) {
     for (let v = 0; v < hh - .05;) { const n = .1 + rnd() * .16, e = Math.min(hh, v + n); for (const q of [-1, 1]) if (rnd() > .25) { put(q * W2, v); put(q * W2, e); put(q * (W2 - .04 - rnd() * .14), (v + e) / 2); } v = e; }
     const teeth = new B.Mesh('teeth', scene), vd = new B.VertexData(); vd.positions = pos; vd.indices = pos.map((_, i) => i).slice(0, pos.length / 3); vd.normals = pos.map((_, i) => i % 3 === (ax ? 2 : 0) ? 1 : 0); vd.applyToMesh(teeth);
     teeth.material = M.shard; teeth.metadata = {}; teeth.setEnabled(false); teeth.freezeWorldMatrix();
-    windows.push({ axis, at, c: h.c, w: h.w, y0, y1: y0 + hh, teeth, broken: false });
+    windows.push({ axis, at, c: h.c, w: h.w, y0, y1: y0 + hh, teeth, broken: false }); frame.window = windows[id]; frame.sill = site.walls.find(q => q.axis === axis && Math.abs(q.at - at) < .2).cols.filter(q => q.hole === h).map(q => q.ids[0]);
   }
   for (const [ax, at, hs] of [['x', -Z, south], ['x', Z, north], ['z', -X, west], ['z', X, east]]) hs.forEach(h => trim(ax, at, h, h.lo > 0, .26));
   inner.forEach(h => trim('z', 1, h, false, .18));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box('trim', .2, H, .2, sx * (X + .06), Y, sz * (Z + .06), '#fbf6ea');
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box('trim', .2, H, .2, sx * (X + .06), Y, sz * (Z + .06), '#fbf6ea').tag = { site, ids: nearCells('wall', sx * X, sz * Z, .55), need: 2 };
 
   // Крыша и фронтоны
+  function gables() { for (const q of Object.values(groups).flat()) if (q.tag && q.tag.side && q.tag.site === site) { const t = q.tag, W = site.walls.find(w => w.axis === 'z' && w.outer && Math.sign(w.at - site.cx) === t.side), end = [...site.slots].filter(k => Math.abs(k.x - site.cx - t.side * site.hx) < 1); t.ids = [...W.cols.map(c => c.ids[4]).filter(i => i >= 0), ...end.flatMap(k => k.ids)]; t.need = Math.ceil(t.ids.length * .4); } }
   const rise = 2, slope = Math.atan(rise / (Z + .1)), eave = Z + .65, top = Y + H + .08;
   for (const s of [-1, 1]) {
-    const m = box('roof', 2 * X + 1.2, .14, eave / Math.cos(slope) + .05, 0, 0, 0);
-    m.position.set(0, top + rise + .08 - eave / 2 * Math.tan(slope), s * eave / 2); m.rotation.x = s * slope;
-    const e = box('trim', 2 * X + 1.2, .18, .05, 0, top + rise - eave * Math.tan(slope) - .06, s * (eave + .02), '#fbf6ea'); e.rotation.x = 0;
+    roofSide('roof', s, 2 * X + 1.2, eave, slope, top + rise + .08 - eave / 2 * Math.tan(slope), top + rise - eave * Math.tan(slope) - .06);
     const g = new B.Mesh('gable', scene), x = s * (X + .1), vd = new B.VertexData();
     vd.positions = [x, top - .1, -Z - .1, x, top - .1, Z + .1, x, top + rise, 0];
     vd.indices = s > 0 ? [0, 1, 2] : [0, 2, 1]; vd.normals = [s, 0, 0, s, 0, 0, s, 0, 0]; vd.uvs = [0, 0, 1, 0, .5, 1];
-    vd.applyToMesh(g); add('gable', g);
+    vd.applyToMesh(g); add('gable', g); g.tag = { side: s, site };
   }
-  box('outdoor', .7, 1.5, .7, 3, top + 1.1, 1, '#8a4a3c'); box('outdoor', .85, .12, .85, 3, top + 2.6, 1, '#4a4348');
+  gables();
+  { const tag = { site, ids: nearest('roof', 3, 1) }; box('outdoor', .7, 1.5, .7, 3, top + 1.1, 1, '#8a4a3c').tag = tag; box('outdoor', .85, .12, .85, 3, top + 2.6, 1, '#4a4348').tag = tag; }
 
   // Полы, крыльцо, терраса, участок
   box('floor', 2 * X, .13, 2 * Z, 0, Y - .13, 0);
   box('deck', 3.4, .14, 1.7, -1, 0, -Z - .95); box('deck', 6, .14, 2.8, -1.5, 0, Z + 1.5);
   for (const x of [-2.5, .5]) { cyl('outdoor', .14, .14, 2.3, x, .14, -5.6, '#fbf6ea'); solid(x, -5.6, .2, .2, 2.4); }
-  const porch = box('roof', 3.8, .1, 2, -1, 0, 0); porch.position.set(-1, 2.62, -5.05); porch.rotation.x = -.16;
+  const porch = box('roof', 3.8, .1, 2, -1, 0, 0); porch.position.set(-1, 2.62, -5.05); porch.rotation.x = -.16; porch.tag = { site, ids: site.walls.find(q => q.axis === 'x' && q.at < 0).cols.filter(c => Math.abs((c.a + c.b) / 2 + 1) < 1.2).map(c => c.ids[4]), need: 2 };
   box('gravel', 1.5, .03, 4.3, -1, 0, -7.9);
   box('gravel', 1.5, .03, 2, -1, 0, -11);
   for (const [a, b] of [[-160, -68 - 9], [-68 + 9, 80 - 9], [80 + 9, 160]]) box('road', b - a, .03, 4, (a + b) / 2, 0, ROAD);
@@ -441,20 +475,21 @@ function start(saved) {
   const extraDoors = [];
   function smallHouse(n, { cx, cz, hx, hz, plaster, gableRise, door, holes, inner = [], lamps }) {
     const at = (list, c) => list.map(h => ({ ...h, c: h.c + c })), S = at(holes.south, cx), N = at(holes.north, cx), W = at(holes.west, cz), E = at(holes.east, cz), I = at(inner, cz);
+    newSite(cx, cz, hx, hz, n === 2 ? '#7a5638' : '#5f8fa6', plaster);
     const ext = 'siding' + n, int = 'plaster' + n, x0 = cx - hx, x1 = cx + hx, z0 = cz - hz, z1 = cz + hz;
     wall(ext, 'x', z0 - .05, x0 - .1, x1 + .1, .1, S); wall(ext, 'x', z1 + .05, x0 - .1, x1 + .1, .1, N); wall(ext, 'z', x0 - .05, z0, z1, .1, W); wall(ext, 'z', x1 + .05, z0, z1, .1, E);
     wall(int, 'x', z0 + .05, x0, x1, .1, S, plaster); wall(int, 'x', z1 - .05, x0, x1, .1, N, plaster); wall(int, 'z', x0 + .05, z0, z1, .1, W, plaster); wall(int, 'z', x1 - .05, z0, z1, .1, E, plaster);
     if (inner.length) { wall(int, 'z', cx + .6, z0, z1, .12, I, plaster); I.forEach(h => { trim('z', cx + .6, h, false, .18); extraDoors.push({ x: cx + .6, z: h.c, axis: 'z', color: '#f4ecdc' }); }); }
-    box(int, 2 * hx, .1, 2 * hz, cx, Y + H, cz, '#faf5ea');
+    ceiling(int, '#faf5ea');
     for (const [ax, p, hs] of [['x', z0, S], ['x', z1, N], ['z', x0, W], ['z', x1, E]]) hs.forEach(h => { trim(ax, p, h, h.lo > 0, .26); if (!h.lo) extraDoors.push(ax === 'x' ? { x: h.c, z: p, axis: 'x', color: door } : { x: p, z: h.c, axis: 'z', color: door }); });
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box('trim', .2, H, .2, cx + sx * (hx + .06), Y, cz + sz * (hz + .06), '#fbf6ea');
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box('trim', .2, H, .2, cx + sx * (hx + .06), Y, cz + sz * (hz + .06), '#fbf6ea').tag = { site, ids: nearCells('wall', cx + sx * hx, cz + sz * hz, .55), need: 2 };
     const tilt = Math.atan(gableRise / (hz + .1)), ev = hz + .6, t = Y + H + .08;
     for (const q of [-1, 1]) {
-      const m = box('roof' + n, 2 * hx + 1, .14, ev / Math.cos(tilt) + .05, 0, 0, 0); m.position.set(cx, t + gableRise + .08 - ev / 2 * Math.tan(tilt), cz + q * ev / 2); m.rotation.x = q * tilt;
+      roofSide('roof' + n, q, 2 * hx + 1, ev, tilt, t + gableRise + .08 - ev / 2 * Math.tan(tilt), 0);
       const g = new B.Mesh('gable', scene), x = cx + q * (hx + .1), vd = new B.VertexData();
-      vd.positions = [x, t - .1, z0 - .1, x, t - .1, z1 + .1, x, t + gableRise, cz]; vd.indices = q > 0 ? [0, 1, 2] : [0, 2, 1]; vd.normals = [q, 0, 0, q, 0, 0, q, 0, 0]; vd.uvs = [0, 0, 1, 0, .5, 1]; vd.applyToMesh(g); add('gable' + n, g);
+      vd.positions = [x, t - .1, z0 - .1, x, t - .1, z1 + .1, x, t + gableRise, cz]; vd.indices = q > 0 ? [0, 1, 2] : [0, 2, 1]; vd.normals = [q, 0, 0, q, 0, 0, q, 0, 0]; vd.uvs = [0, 0, 1, 0, .5, 1]; vd.applyToMesh(g); add('gable' + n, g); g.tag = { side: q, site };
     }
-    box('outdoor', .6, 1.3, .6, cx + hx * .5, t + .9, cz + .6, '#8a7a70');
+    gables(); box('outdoor', .6, 1.3, .6, cx + hx * .5, t + .9, cz + .6, '#8a7a70').tag = { site, ids: nearest('roof', cx + hx * .5, cz + .6) };
     box('floor', 2 * hx, .13, 2 * hz, cx, Y - .13, cz);
     houses.push({ x: cx, z: cz, hx, hz, lamps });
   }
@@ -657,7 +692,7 @@ function start(saved) {
     for (const list of chunks.values()) {
       const m = firModel.clone('forest'), data = new Float32Array(list.length * 16); m.makeGeometryUnique(); m.setEnabled(true); m.position.y = 0;
       list.forEach(([x, y, z, q], i) => B.Matrix.Compose(new V3(q, q, q), B.Quaternion.RotationAxis(V3.Up(), rnd() * 6), new V3(x, y, z)).copyToArray(data, i * 16)); list.forEach((t, i) => { t.m = m; t.i = i; t.mat = B.Matrix.FromArray(data, i * 16); });
-      m.thinInstanceSetBuffer('matrix', data, 16, true); m.thinInstanceRefreshBoundingInfo(); m.metadata = {}; m.freezeWorldMatrix();
+      m.thinInstanceSetBuffer('matrix', data, 16, false); m.thinInstanceRefreshBoundingInfo(); m.metadata = {}; m.freezeWorldMatrix();
       forest.push({ m, x: list.reduce((a, t) => a + t[0], 0) / list.length, z: list.reduce((a, t) => a + t[2], 0) / list.length });
     } }
 
@@ -1005,7 +1040,7 @@ function start(saved) {
   function startField() {
     draft.fill(FAR); for (const b of buckets) b.length = 0;
     leafCost.fill(0);                                                      // распахнутые двери лучше обходить
-    for (const d of doors) if (Math.abs(d.angle) >= 1) { const a = d.base + d.angle; for (let k = .25; k <= d.w; k += .2) eachCell(d.hinge.position.x + Math.cos(a) * k, d.hinge.position.z - Math.sin(a) * k, .3, .3, c => { if (!doorCell[c]) leafCost[c] = 30; }); }
+    for (const d of doors) if (Math.abs(d.angle) >= 1 && !d.gone) { const a = d.base + d.angle; for (let k = .25; k <= d.w; k += .2) eachCell(d.hinge.position.x + Math.cos(a) * k, d.hinge.position.z - Math.sin(a) * k, .3, .3, c => { if (!doorCell[c]) leafCost[c] = 30; }); }
     job.open = 0; job.cost = 0; job.limit = FAR; job.on = true;
     const seed = c => { draft[c] = 0; buckets[0].push(c); job.open++; };
     for (const { x: px, z: pz } of bait.state === 'lying' || hatOff() ? [groundSpot()] : squad().map(groundSpot)) { if (onSpan(px, pz) && bait.state !== 'lying' && !hatOff() && squad().some(q => Math.hypot(q.pos.x - px, q.pos.z - pz) < .1 && q.pos.y - HALF < 1)) { const had = job.open; for (const q of [-1, 1]) eachCell(px, ROAD + q * (BRIDGE.hw + .9), .4, .4, c => { if (!blocked[c]) seed(c); }); if (job.open > had) continue; }
@@ -1507,6 +1542,77 @@ function start(saved) {
   const burnMat = material('burn', null); burnMat.diffuseColor = B.Color3.Black(); burnMat.specularColor = B.Color3.Black(); burnMat.opacityTexture = haloMat.opacityTexture; burnMat.zOffset = -2;
   const burns = Array.from({ length: 10 }, () => { const m = B.MeshBuilder.CreateGround('burn', { width: 3.4, height: 3.4 }, scene); m.material = burnMat; m.metadata = {}; m.setEnabled(false); return m; }); let burnNext = 0;
   const pools = Array.from({ length: 8 }, () => { const m = B.MeshBuilder.CreateDisc('pool', { radius: 1, tessellation: 24 }, scene); m.rotation.x = Math.PI / 2; m.material = M.flow; m.alphaIndex = 2; m.metadata = {}; m.setEnabled(false); return m; });
+  // ───────── Взрыв ломает дом ─────────
+  for (const S of sites) { S.gone = new Uint8Array(S.cells.length); for (const f of S.frames) if (!f.window) f.door = doors.find(d => d.axis === f.axis && Math.hypot(d.x - (f.axis === 'x' ? f.c : f.at), d.z - (f.axis === 'x' ? f.at : f.c)) < .1); }
+  const walk0 = walkable.slice(), block0 = blocked.slice(), hash = i => i * 7919 % 13 / 13;
+  const DEBRIS = 150, debris = [], debrisMesh = B.MeshBuilder.CreateBox('debris', { size: 1 }, scene), rubbleMesh = B.MeshBuilder.CreateBox('rubble', { size: 1 }, scene), debrisM = new Float32Array(DEBRIS * 16), debrisC = new Float32Array(DEBRIS * 4).fill(1), _m = new B.Matrix(), _q = new B.Quaternion(), _s = new V3();
+  for (const m of [debrisMesh, rubbleMesh]) { m.material = M.outdoor; tint(m, '#ffffff'); m.metadata = {}; m.receiveShadows = true; m.alwaysSelectAsActiveMesh = true; m.setEnabled(false); }
+  debrisMesh.thinInstanceSetBuffer('matrix', debrisM, 16, false); debrisMesh.thinInstanceSetBuffer('color', debrisC, 4, false);
+  const cellColor = (S, c) => hex(c.kind === 'roof' ? '#4a4348' : c.kind === 'ceil' ? '#e4ddcf' : c.outer && c.id % 3 ? S.siding : S.plaster);
+  function throwBit(S, c, p, power) {                                      // обломок: от взрыва летит прочь, без опоры просто падает
+    if (debris.length >= DEBRIS) debris.shift(); const x = c.x - p.x, y = c.y - p.y + .8, z = c.z - p.z, l = Math.hypot(x, y, z) || 1, v = power * (.6 + Math.random() * .7), j = () => (Math.random() - .5);
+    debris.push({ x: c.x, y: c.y, z: c.z, vx: x / l * v + j(), vy: y / l * v * .8 + j(), vz: z / l * v + j(), a: new V3(j(), j(), j()).normalize(), r: 0, w: power ? 3 + Math.random() * 7 : .8 + Math.random(), s: [c.w * .9, Math.min(c.h, .5) * .9, c.d * .9], k: cellColor(S, c), t: 0, down: false });
+  }
+  function updateDebris(dt) {
+    if (!debris.length) return;
+    for (let i = debris.length - 1; i >= 0; i--) { const b = debris[i]; b.t += dt; if (b.t > 6) { debris.splice(i, 1); continue; } if (b.down) continue; b.vy -= 12 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.r += b.w * dt; const f = floorAt(b.x, b.z, b.y) + Math.min(...b.s) / 2 + .03; if (b.y < f) { b.y = f; if (b.vy < -2.5) { b.vy *= -.28; b.vx *= .5; b.vz *= .5; b.w *= .5; } else { b.down = true; b.r = 0; const n = b.s.indexOf(Math.min(...b.s)); b.a.set(n === 2 ? 1 : 0, 0, n === 0 ? 1 : 0); if (n !== 1) b.r = Math.PI / 2; } } }
+    debris.forEach((b, i) => { const k = Math.min(1, (6 - b.t) / .8); B.Quaternion.RotationAxisToRef(b.a.lengthSquared() ? b.a : V3.UpReadOnly, b.r, _q); _s.set(b.s[0] * k, b.s[1] * k, b.s[2] * k); B.Matrix.ComposeToRef(_s, _q, _p.set(b.x, b.y, b.z), _m); _m.copyToArray(debrisM, i * 16); debrisC[i * 4] = b.k.r; debrisC[i * 4 + 1] = b.k.g; debrisC[i * 4 + 2] = b.k.b; });
+    debrisMesh.setEnabled(debris.length > 0); debrisMesh.thinInstanceCount = debris.length; debrisMesh.thinInstanceBufferUpdated('matrix'); debrisMesh.thinInstanceBufferUpdated('color');
+  }
+  function loosen(S) {                                                     // что осталось без опоры, тоже падает; одинаково у всех игроков
+    const g = S.gone, drop = i => { if (i >= 0 && !g[i]) { g[i] = 1; return true; } return false; };
+    for (const W of S.walls) for (const c of W.cols) { const low = c.ids.slice(0, 4).filter(i => i >= 0); if (low.filter(i => g[i]).length >= (c.hole ? 1 : 2)) low.forEach(drop); }   // узкие огрызки убираем, чтобы в пролом можно было пройти
+    for (const W of S.walls) {                                             // стена держится на столбах, дошедших до земли; навес – не дальше полутора метров
+      const far = W.cols.map(() => Array(5).fill(9)), ok = (i, k) => W.cols[i]?.ids[k] >= 0 && !g[W.cols[i].ids[k]]; W.cols.forEach((_, i) => { for (let k = 0; k < 5 && ok(i, k); k++) far[i][k] = 0; });
+      for (let n = 0; n < 3; n++) { const was = far.map(q => q.slice()); W.cols.forEach((_, i) => { for (let k = 0; k < 5; k++) if (ok(i, k)) far[i][k] = Math.min(was[i][k], ...[was[i - 1]?.[k], was[i + 1]?.[k], was[i][k - 1], was[i][k + 1]].map(v => (v ?? 9) + 1)); }); }
+      W.cols.forEach((c, i) => { for (let k = 0; k < 5; k++) if (far[i][k] > 3) drop(c.ids[k]); });
+    }
+    const tops = S.walls.filter(W => W.outer).flatMap(W => W.cols.map(c => c.ids[4])).filter(i => i >= 0), left = tops.filter(i => !g[i]).length / tops.length;
+    for (const q of S.slots) { const z = S.cz + q.q * S.hz, hold = left > .4 && S.cells.some(c => c.kind === 'wall' && c.outer && !g[c.id] && c.y > 2.4 && Math.abs(c.z - z) < .3 && Math.abs(c.x - q.x) < 1.5); if (hold) { if (g[q.ids[1]] && g[q.ids[2]]) drop(q.ids[0]); continue; } q.ids.forEach(drop); for (const i of S.ceil) { const c = S.cells[i]; if (Math.abs(c.x - q.x) < .8 && (c.z - S.cz) * q.q > 0) drop(i); } }
+    S.lost = g.reduce((a, b) => a + b, 0);
+  }
+  function rebuild(S) {                                                    // меши, столкновения, путь гусей, рамы, двери, лампы и кучи обломков
+    const g = S.gone; for (const m of dressed) if (m.bits.some(q => q.tag?.site === S)) dress(m);
+    for (const q of S.rects) { const drop = new Set(q.now); for (const list of [blockers, wallRects]) { let k = 0; for (const e of list) if (!drop.has(e)) list[k++] = e; list.length = k; }
+      const runs = []; let from = null; for (const c of [...q.W.cols.filter(c => { const m = (c.a + c.b) / 2; return m > q.a && m < q.b; }), null]) { const solid = c && c.ids.slice(0, 4).some(i => i >= 0 && !g[i]); if (solid && from === null) from = c; if (!solid && from) { runs.push([from, last]); from = null; } var last = c; }
+      const whole = runs.length === 1 && !q.W.cols.some(c => c.a >= q.a - .11 && c.b <= q.b + .11 && !c.ids.slice(0, 4).some(i => i >= 0 && !g[i])); q.now = whole ? [q.q] : runs.map(([u, v]) => { const a = Math.max(q.a, u.a), b = Math.min(q.b, v.b), e = (a + b) / 2, l = (b - a) / 2; return q.W.axis === 'x' ? [e, q.at, l, q.thick / 2] : [q.at, e, q.thick / 2, l]; });
+      blockers.push(...q.now); wallRects.push(...q.now); }
+    const ex = S.hx + 1, ez = S.hz + 1; eachCell(S.cx, S.cz, ex, ez, c => blocked[c] = 0); const inside = c => Math.abs(GX + (c % GW + .5) * CELL - S.cx) <= ex && Math.abs(GZ + ((c / GW | 0) + .5) * CELL - S.cz) <= ez;
+    for (const q of blockers) if (q.panel === undefined && Math.abs(q[0] - S.cx) < ex + q[2] + 1 && Math.abs(q[1] - S.cz) < ez + q[3] + 1) eachCell(q[0], q[1], q[2] + .32, q[3] + .32, c => { if (inside(c)) blocked[c] = 1; });
+    for (const [x, z, q] of trunks) if (Math.abs(x - S.cx) < ex + 2 && Math.abs(z - S.cz) < ez + 2) eachCell(x, z, q + .3, q + .3, c => { if (inside(c)) blocked[c] = 1; });
+    eachCell(S.cx, S.cz, ex, ez, c => walkable[c] = walk0[c] || (block0[c] && !blocked[c]) ? 1 : 0);
+    for (const f of S.frames) {
+      const gone = lostIn(f.tag), w = f.window, d = f.door; if (w) w.open = f.sill.some(i => g[i]); if (gone === f.gone) continue; f.gone = gone;
+      if (w) { w.broken = gone; w.pane.setEnabled(!gone); w.bars.setEnabled(!gone); w.teeth.setEnabled(false); }
+      if (d) { d.gone = gone; d.open = gone; d.angle = d.target = gone ? 1.65 : 0; d.peck = 0; d.hinge.setEnabled(!gone); d.leaf.checkCollisions = !gone; }
+    }
+    for (const h of S.hang) for (const m of h.meshes) m.setEnabled(!g[h.id]);
+    S.rubble = []; const chunk = (x, z, w, h, d, c, i) => S.rubble.push([x, floorAt(x, z) + h * .42, z, w, h, d, hash(i + 3) * 6.3, (hash(i + 5) - .5) * .5, c]);
+    for (const c of S.cells) if (g[c.id]) { const a = hash(c.id + 1) - .5, b = hash(c.id + 7) - .5, k = cellColor(S, c); if (c.kind === 'wall' ? c.id % 2 === 0 : c.id % 5 < 2) c.kind === 'wall' ? chunk(c.x + a * 1.7, c.z + b * 1.7, .2 + Math.abs(a) * .5, .1 + Math.abs(b) * .22, .18 + Math.abs(b) * .4, k, c.id) : chunk(c.x + a * .8, c.z + b * .8, .55 + a * .5, .06, .4 + b * .4, k, c.id); }
+    const all = sites.flatMap(q => q.rubble || []), Mx = new Float32Array(Math.max(1, all.length) * 16), K = new Float32Array(Math.max(1, all.length) * 4); all.forEach(([x, y, z, w, h, d, yw, lean, c], i) => { B.Quaternion.RotationYawPitchRollToRef(yw, lean, lean * .7, _q); B.Matrix.ComposeToRef(_s.set(w, h, d), _q, _p.set(x, y, z), _m); _m.copyToArray(Mx, i * 16); K.set([c.r, c.g, c.b, 1], i * 4); });
+    rubbleMesh.thinInstanceSetBuffer('matrix', Mx, 16, true); rubbleMesh.thinInstanceSetBuffer('color', K, 4, true); rubbleMesh.setEnabled(all.length > 0);
+    freshField();
+  }
+  function hitHouses(p, R) {
+    for (const S of sites) {
+      if (Math.abs(p.x - S.cx) > S.hx + R || Math.abs(p.z - S.cz) > S.hz + R) continue; const was = S.gone.slice(), n0 = S.lost; let hit = 0;
+      for (const c of S.cells) { if (S.gone[c.id]) continue; const dx = c.x - p.x, dz = c.z - p.z, l = c.kind === 'wall' ? Math.hypot(dx, (c.y - p.y - .6) * .7, dz) / (R * .42) : Math.hypot(dx, (c.y - p.y - .6) * .75, dz) / (R * .55); if (l < .88 + hash(c.id) * .24) { S.gone[c.id] = 1; hit++; } }
+      if (!hit) continue; const direct = S.gone.slice(); loosen(S); rebuild(S); let fell = 0, head = false;
+      for (const c of S.cells) if (S.gone[c.id] && !was[c.id]) {
+        if (!direct[c.id]) fell++; if (c.kind === 'roof' || c.id % 2 || S.lost - n0 < 50) throwBit(S, c, p, direct[c.id] ? 7 : 0); if (c.kind !== 'ceil') continue;
+        if (Math.abs(c.x - player.position.x) < .8 && Math.abs(c.z - player.position.z) < .8) head = true;
+        if (!isClient()) for (const d of geese) if (d.state === 'run' && !d.bomber && Math.abs(c.x - d.node.position.x) < .7 && Math.abs(c.z - d.node.position.z) < .7) { for (const [flag, gear] of [['hasHelmet', 'helmet'], ['hasVest', 'vest']]) if (d[flag]) { d[flag] = false; dropGear(d, gear); } hitGoose(d, 'head', aimPoint(d, 'body')); }   // потолок падает и на гусей
+      }
+      sound('crack'); if (fell > 12) { setTimeout(() => sound('crack'), 260); shake = 1.4; } dirt.emitter = new V3(p.x, p.y + .6, p.z); dirt.manualEmitCount = 70;
+      if (head && !downed && !revive && hurtT <= 0) { hurtPlayer(15); score(); if (!health) gameOver('Завалило обломками', 'Под крышей взрывать опасно'); }
+    }
+  }
+  // клетки всех домов одной строкой для сети: по пять бит на знак; целые дома – пустая строка
+  const houseCode = () => sites.some(S => S.lost) ? sites.map(S => { if (!S.lost) return ''; let t = ''; for (let i = 0; i < S.gone.length; i += 5) { let v = 0; for (let k = 0; k < 5; k++) v |= (S.gone[i + k] || 0) << k; t += v.toString(32); } return t; }).join('.') : '';
+  function setHouses(code) {
+    const list = String(code).split('.'); sites.forEach((S, n) => { const t = list[n] || '', next = S.gone.map((_, i) => (parseInt(t[i / 5 | 0] || '0', 32) >> i % 5) & 1); if (next.every((v, i) => v === S.gone[i])) return; S.gone.set(next); S.lost = next.reduce((a, b) => a + b, 0); rebuild(S); });
+  }
+  function mendHouses() { debris.length = 0; debrisMesh.setEnabled(false); setHouses(''); }
   let lastBlow = { x: 0, z: 0 };
   function regrade(list) {                                                 // пересчитать сетку пути и дно вокруг воронок
     for (const c of list) eachCell(c.x, c.z, c.r + .5, c.r + .5, n => { const x = GX + (n % GW + .5) * CELL, z = GZ + ((n / GW | 0) + .5) * CELL; if (onSpan(x, z) || x > PIER.x0 && x < PIER.x1 && Math.abs(z - PIER.z) < PIER.hw) return; const h = groundAt(x, z); cellY[n] = seaAt(x, z) ? Math.max(h, WATER - FLOAT) : h; });
@@ -1523,9 +1629,9 @@ function start(saved) {
     const y = groundAt(p.x, p.z); lastBlow = { x: p.x, z: p.z };
     if (houseAt(p.x, p.z) || p.y > y + 1.2 || soft(p.x, p.z) < .35) { scorch(p.x, floorAt(p.x, p.z, p.y + .3), p.z); return; }   // на камне, полу и мосту – только след
     if (seaAt(p.x, p.z) && y < WATER - .3) { splash(p.x, p.z, 90); sound('splash'); return; }
-    let c = craters.find(q => Math.hypot(q.x - p.x, q.z - p.z) < 1.7); const r0 = R * .68;
-    if (c) { c.r = Math.min(6, Math.max(c.r, r0) + .9); c.d = Math.min(c.r * .28, c.d + .45); } else { if (craters.length >= MAX_CRATERS) { scorch(p.x, y, p.z); return; } c = { x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, r: Math.round(r0 * 10) / 10, d: r0 * .28, wet: false }; craters.push(c); }
-    c.d = Math.round(c.d * 100) / 100; c.r = Math.round(c.r * 10) / 10; soak(c); regrade([c]); dirt.emitter = new V3(p.x, y + .1, p.z); dirt.manualEmitCount = 110;
+    let c = craters.find(q => Math.hypot(q.x - p.x, q.z - p.z) < 1.7); const r0 = R * .68; let old = null;   // old – самая старая воронка, зарастает, когда их слишком много
+    if (c) { c.r = Math.min(6, Math.max(c.r, r0) + .9); c.d = Math.min(c.r * .28, c.d + .45); } else { if (craters.length >= MAX_CRATERS) old = craters.shift(); c = { x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, r: Math.round(r0 * 10) / 10, d: r0 * .28, wet: false }; craters.push(c); }
+    c.d = Math.round(c.d * 100) / 100; c.r = Math.round(c.r * 10) / 10; soak(c); regrade(old ? [c, old] : [c]); dirt.emitter = new V3(p.x, y + .1, p.z); dirt.manualEmitCount = 110;
   }
   function soak(c) { c.wet = false; for (let a = 0; a < 6.2 && !c.wet; a += .3) for (let q = .2; q < .86; q += .13) { const x = c.x + Math.cos(a) * c.r * q, z = c.z + Math.sin(a) * c.r * q; if (natural(x, z) < WATER) { c.wet = true; break; } } }   // край ямы дошёл до воды
   const craterList = () => craters.flatMap(c => [Math.round(c.x * 10), Math.round(c.z * 10), Math.round(c.r * 10), Math.round(c.d * 100)]);
@@ -1534,7 +1640,7 @@ function start(saved) {
   }
   function mendGround() { setCraters([]); for (const m of burns) m.setEnabled(false); }
   function blast(p, R, title, text) {
-    ev('bm', p.x, p.y, p.z, R); makeCrater(p, R); trample(p.x, p.z, R * .72, p.x, p.z);
+    ev('bm', p.x, p.y, p.z, R); makeCrater(p, R); hitHouses(p, R); trample(p.x, p.z, R * .72, p.x, p.z);
     sound('boom'); blastT = .45; blastR = R; shake = 1; fireball.position.set(p.x, p.y + .5, p.z); fireball.setEnabled(true); smoke.emitter = new V3(p.x, p.y + .5, p.z); smoke.manualEmitCount = 110;
     if (!isClient()) {
     for (const d of geese) if (d.state === 'run' && V3.Distance(d.node.position, p) < R) {
@@ -1893,7 +1999,7 @@ function start(saved) {
   }
   function findWindow() {
     for (const w of windows) {
-      if (!w.broken) continue;
+      if (!w.broken || w.open) continue;
       const side = sideOf(w), n = Math.abs((w.axis === 'x' ? player.position.z : player.position.x) - w.at), l = Math.abs((w.axis === 'x' ? player.position.x : player.position.z) - w.c);
       if (!(Math.hypot(n, l) < 1.75 || (l < .8 && n < 2.7))) continue;     // через кровать, стол и диван тоже дотянемся
       const [ix, iz] = spot(w, side * .3, 0); if (clearLine(player.position.x, player.position.z, ix, iz)) return w;
@@ -2129,13 +2235,13 @@ function start(saved) {
   // ───────── Лампы: светят только на предметы внутри ─────────
   const lampSpots = [[-3, -.3], [3.5, 2.2], [3.5, -1.8]];
   const bulbMat = material('bulb', null); bulbMat.disableLighting = true; bulbMat.emissiveColor = hex('#ffe9b8');
-  for (const h of houses.slice(1)) for (const [x, z] of h.lamps.slice(0, 2)) { const b = B.MeshBuilder.CreateSphere('bulb', { diameter: .3, segments: 10 }, scene); b.position.set(x, Y + 2.35, z); b.material = bulbMat; b.metadata = {}; b.freezeWorldMatrix(); }
+  for (const h of houses.slice(1)) for (const [x, z] of h.lamps.slice(0, 2)) { const b = B.MeshBuilder.CreateSphere('bulb', { diameter: .3, segments: 10 }, scene); b.position.set(x, Y + 2.35, z); b.material = bulbMat; b.metadata = {}; b.freezeWorldMatrix(); site = sites[houses.indexOf(h)]; site.hang.push({ meshes: [b], id: nearest('ceil', x, z)[0] }); }
   const lamps = lampSpots.map(([x, z]) => {
     const l = new B.PointLight('lamp', new V3(x, Y + 2.2, z), scene);
     l.diffuse = hex('#ffcf8a'); l.specular = B.Color3.Black(); l.range = 8;
     l.includedOnlyMeshes = [plaster, ...otherHouses, trimMesh, ...windows.map(w => w.bars), floor, props, gooseBody, gooseLeg, gooseWing, gooseHelm, gooseKnife, gooseVest, gooseBomb, ...skinned, ...doors.filter((_, i) => i !== 4).map(d => d.leaf)];
     const b = B.MeshBuilder.CreateSphere('bulb', { diameter: .32, segments: 12 }, scene); b.position.set(x, Y + 2.3, z); b.material = bulbMat; b.metadata = {};
-    const c = B.MeshBuilder.CreateCylinder('cord', { diameter: .02, height: .4 }, scene); c.position.set(x, Y + 2.55, z); c.material = M.roof; c.metadata = {};
+    const c = B.MeshBuilder.CreateCylinder('cord', { diameter: .02, height: .4 }, scene); c.position.set(x, Y + 2.55, z); c.material = M.roof; c.metadata = {}; site = sites[0]; site.hang.push({ meshes: [b, c], id: nearest('ceil', x, z)[0] });
     return l;
   });
 
@@ -2199,7 +2305,7 @@ function start(saved) {
     scene.fogColor = mix('fog'); scene.clearColor = scene.fogColor.toColor4(1);
     sun.diffuse = mix('sun'); sun.specular = sun.diffuse; sun.intensity = num('sunI');
     hemi.diffuse = mix('up'); hemi.groundColor = mix('down'); hemi.intensity = num('amb');
-    const lamp = num('lamp'); lamps.forEach(l => l.intensity = lamp);
+    const lamp = num('lamp'); { const S = sites[houses.indexOf(home)]; lamps.forEach((l, i) => { const q = S.hang[i] || S.hang[0]; l.intensity = S.lost && S.gone[q.id] ? 0 : lamp; }); }
     eyeGlow = num('eye'); eyeMat.emissiveColor = B.Color3.Lerp(hex('#14100e'), hex('#ffb070'), eyeGlow); eyeHalo.emissiveColor = hex('#ff2a12'); eyeHalo.alpha = eyeGlow * .85;
     cloudMat.emissiveColor = mix('cloud'); M.glass.emissiveColor = M.shard.emissiveColor = mix('glass'); M.water.emissiveColor = mix('fog').scale(.09); columnMat.alpha = .16 + .2 * num('star');
     stars.visibility = num('star'); stars.setEnabled(stars.visibility > .02);
@@ -2489,6 +2595,7 @@ function start(saved) {
   function updateTarget() {
     let best = null, bd = 1.75;
     for (const d of doors) {
+      if (d.gone) continue;
       // до проёма или до самого полотна, смотря что ближе
       const q = Math.min(Math.hypot(player.position.x - d.x, player.position.z - d.z), leafDist(d, d.angle) + .5);
       if (q < bd) { bd = q; best = d; }
@@ -2662,12 +2769,12 @@ function start(saved) {
   }
 
   // ───────── Деревья, которые ломает король ─────────
-  const felled = [], logs = Array.from({ length: 10 }, () => { const m = firModel.clone('log'); m.setEnabled(false); m.metadata = {}; m.rotationQuaternion = new B.Quaternion(); return { m, t: 9, axis: new V3(1, 0, 0), y: 0 }; }), GONE = B.Matrix.Translation(0, -90, 0);
+  const felled = [], logs = Array.from({ length: 14 }, () => { const m = firModel.clone('log'); m.setEnabled(false); m.metadata = {}; m.rotationQuaternion = new B.Quaternion(); return { m, t: 9, axis: new V3(1, 0, 0), y: 0 }; }), GONE = B.Matrix.Translation(0, -90, 0);
   function fellTree(t, fromX, fromZ) {
     t.down = true; felled.push(t); t.m.thinInstanceSetMatrixAt(t.i, GONE, true); const k = trunks.indexOf(t.trunk); if (k >= 0) trunks.splice(k, 1); eachCell(t[0], t[2], t.trunk[2] + .3, t.trunk[2] + .3, c => blocked[c] = 0);
     const l = logs.reduce((a, b) => a.t > b.t ? a : b), dx = t[0] - fromX, dz = t[2] - fromZ, n = Math.hypot(dx, dz) || 1; l.t = 0; l.y = t[1]; l.axis.set(dz / n, 0, -dx / n); l.m.position.set(t[0], t[1], t[2]); l.m.scaling.setAll(t[3]); l.m.setEnabled(true); sound('crack');
   }
-  function updateTrees(dt) { for (const l of logs) { if (l.t > 4) continue; l.t += dt; if (l.t > 4) { l.m.setEnabled(false); continue; } const k = Math.min(1, l.t / .95); B.Quaternion.RotationAxisToRef(l.axis, k * k * 1.5, l.m.rotationQuaternion); l.m.position.y = l.y - Math.max(0, l.t - 2.6) * 1.2; } }
+  function updateTrees(dt) { updateDebris(dt); for (const l of logs) { if (l.t > 4) continue; l.t += dt; if (l.t > 4) { l.m.setEnabled(false); continue; } const k = Math.min(1, l.t / .95); B.Quaternion.RotationAxisToRef(l.axis, k * k * 1.5, l.m.rotationQuaternion); l.m.position.y = l.y - Math.max(0, l.t - 2.6) * 1.2; } }
   function mendTrees() {
     mendGround();
     for (const t of felled) { t.down = false; t.m.thinInstanceSetMatrixAt(t.i, t.mat, true); trunks.push(t.trunk); eachCell(t[0], t[2], t.trunk[2] + .3, t.trunk[2] + .3, c => blocked[c] = 1); } felled.length = 0; for (const l of logs) { l.t = 9; l.m.setEnabled(false); }
@@ -2791,7 +2898,7 @@ function start(saved) {
     flash.isVisible = tracer.isVisible = false; hint.style.opacity = 0;
     health = 100; hitT = 0; closed = hurtT = tapShot = 0; warned = 1; $('hurt').style.opacity = 0;
     revive = null; endRevive(); revives = 1; bomberTip = false; showLives(); hat.hp = 100; wearHat(); for (const d of geese) d.peckIn = d.lunge = 0;
-    owned.clear(); owned.add('fists'); ammo = ducks = dry = shells = buck = sticks = lures = 0; for (const o of [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } blastT = shake = 0; fireball.setEnabled(false); for (const f of flying) { f.on = false; f.node.setEnabled(false); } punchT = 0; for (const q of items) { q.on = false; q.node.setEnabled(false);  }
+    owned.clear(); owned.add('fists'); ammo = ducks = dry = shells = buck = sticks = lures = 0; for (const o of [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } blastT = shake = 0; fireball.setEnabled(false); mendHouses(); for (const f of flying) { f.on = false; f.node.setEnabled(false); } punchT = 0; for (const q of items) { q.on = false; q.node.setEnabled(false);  }
     mendWindows(); mendFence(); vault = null; windowTip = false; body.position.y = -HALF; paused = false; app.classList.remove('paused'); $('pausebox').hidden = true;
     for (const h of lostHelmets) { h.t = 9; h.n.setEnabled(false); }
     for (const d of geese) { d.state = 'off'; d.node.setEnabled(false); }
@@ -3031,7 +3138,7 @@ function start(saved) {
       case 'bite': if (a[0] === net.me && !downed && !revive && hurtT <= 0) { hurtPlayer(num(a[1], 0, 100)); hurtT = 2; shield = perkOn('god'); score(); sound(shield ? 'clang' : 'bite'); if (!health) gameOver(); } return;
       case 'bm': quiet(() => blast(V(0), num(a[3], 0, 8), 'Вас задело взрывом', 'Держитесь дальше от динамита')); return;
       case 'bh': bossSlam(num(a[0]), num(a[1]), num(a[2], 0, 15), num(a[3], 0, 100)); return;
-      case 'door': { const d = doors[a[0]]; if (d) { d.open = !!a[1]; d.target = num(a[2], -1.7, 1.7); d.hold = nowMs() + 900; } return; }
+      case 'door': { const d = doors[a[0]]; if (d && !d.gone) { d.open = !!a[1]; d.target = num(a[2], -1.7, 1.7); d.hold = nowMs() + 900; } return; }
       case 'win': { const w = windows[a[0]]; if (w && !w.broken) quiet(() => breakWindow(w, new V3(0, 0, 1))); return; }
       case 'cl': { const q = rifts[a[0]]; if (q?.state === 'open') quiet(() => closeRift(q)); return; }
       case 'duck': { const f = flying.find(o => !o.on); if (f) { f.on = f.ghost = true; f.node.setEnabled(true); f.node.position.copyFrom(V(0)); f.v.copyFrom(V(3)); } return; }
@@ -3062,7 +3169,7 @@ function start(saved) {
     const g = d => { const p = d.node.position, f = (d.hasHelmet ? 1 : 0) | (d.hasVest ? 2 : 0) | (d.knife.isEnabled(false) ? 4 : 0) | (d.bomber ? 8 : 0) | (d.frozen > 0 ? 16 : 0) | (d.lunge > 0 ? 32 : 0); return d.state === 'off' ? 0 : [ST.indexOf(d.state), d.gen || 0, i2(p.x), i2(p.y), i2(p.z), i2(d.yaw), f]; };
     return { r: net.run, pl: 1, sl: net.slots, df: difficulty === 'hard' ? 1 : 0, d: i2(dayT) / 100, c: closed, k: kills, pt: Math.round(playTime), g: geese.map(g), q: rifts.map(q => [q.state === 'off' && q.reopen > 0 ? 9 : RS.indexOf(q.state), i2(q.node.position.x), i2(q.node.position.y), i2(q.node.position.z), q.level]),
       i: SHARED().filter(([q]) => q.on).map(([q, i]) => [i, i2(q.node.position.x), i2(q.node.position.y), i2(q.node.position.z)]), h: homes.map?.(([q, s]) => [items.indexOf(q), ...s.map(v => i2(v))]) || [],
-      dr: doors.map(d => d.open ? d.target > 0 ? 1 : 2 : 0).join(''), wn: windows.map(w => w.broken ? 1 : 0).join(''), pn: panels.map(q => q.broken ? 1 : 0).join(''), ap: apples.map(q => q.down ? 1 : 0).join(''), fl: felled.map(t => t.id), cr: craterList(), s: stones.placed,
+      dr: doors.map(d => d.open ? d.target > 0 ? 1 : 2 : 0).join(''), wn: windows.map(w => w.broken ? 1 : 0).join(''), pn: panels.map(q => q.broken ? 1 : 0).join(''), ap: apples.map(q => q.down ? 1 : 0).join(''), fl: felled.map(t => t.id), cr: craterList(), ...(houseCode() ? { hs: houseCode() } : {}), s: stones.placed,
       b: [i2(boat.x), i2(boat.z), i2(boat.yaw), i2(boat.v), Math.ceil(boat.hp), boat.belts, boat.alive ? 1 : 0], ht: hat.state === 'head' ? 0 : [HS.indexOf(hat.state), i2(hat.node.position.x), i2(hat.node.position.y), i2(hat.node.position.z), geese.indexOf(hat.goose), hat.hp, hat.owner || net.me],
       B: boss.state === 'off' ? 0 : [BS.indexOf(boss.state), i2(boss.x), i2(boss.y), i2(boss.z), i2(boss.yaw), i2(boss.lean), i2(boss.jump), i2(boss.shift || 0), i2(boss.clock), Math.ceil(boss.hp), boss.max, mark.isEnabled() ? [i2(mark.position.x), i2(mark.position.y), i2(mark.position.z), i2(mark.scaling.x)] : 0, boss.act === 'stomp' ? 1 : 0] };
   }
@@ -3083,9 +3190,11 @@ function start(saved) {
     });
     const on = new Map((Array.isArray(w.i) ? w.i : []).map(a => [a[0], a])); for (const [q, i] of SHARED()) { const a = on.get(i); if (a && free(q)) { if (!q.on) { q.on = true; q.t = 0; q.node.setEnabled(true); } q.node.position.set(num(a[1]) / 100, num(a[2]) / 100, num(a[3]) / 100); } else if (!a && q.on) { q.on = false; q.node.setEnabled(false); } }
     const bit = (s, i) => typeof s === 'string' && s[i] === '1'; net.quiet = true;
-    doors.forEach((d, i) => { const s = w.dr?.[i]; if (!free(d) || s === undefined) return; d.open = s !== '0'; d.target = s === '1' ? 1.65 : s === '2' ? -1.65 : 0; }); windows.forEach((q, i) => { if (bit(w.wn, i) && !q.broken) breakWindow(q, new V3(0, 0, 1)); }); panels.forEach((q, i) => { if (bit(w.pn, i) && !q.broken) breakPanel(q); });
+    doors.forEach((d, i) => { const s = w.dr?.[i]; if (d.gone || !free(d) || s === undefined) return; d.open = s !== '0'; d.target = s === '1' ? 1.65 : s === '2' ? -1.65 : 0; }); windows.forEach((q, i) => { if (bit(w.wn, i) && !q.broken) breakWindow(q, new V3(0, 0, 1)); }); panels.forEach((q, i) => { if (bit(w.pn, i) && !q.broken) breakPanel(q); });
     apples.forEach((q, i) => { if (bit(w.ap, i) && !q.down) fellApple(q); }); if (Array.isArray(w.fl)) for (const id of w.fl.slice(felled.length)) { const t1 = firs[id]; if (t1 && !t1.down) { const q = Math.hypot(t1[0] - lastBlow.x, t1[2] - lastBlow.z) < 7 ? lastBlow : boss; fellTree(t1, q.x, q.z); } }
-    { const cr = Array.isArray(w.cr) ? w.cr.slice(0, MAX_CRATERS * 4).map(v => num(v, -1200, 1200)) : [], same = cr.join() === craterList().join(); if (same) net.craterAt = 0; else if (!net.craterAt) net.craterAt = nowMs(); else if (nowMs() - net.craterAt > 900) { net.craterAt = 0; setCraters(cr); } }   /* взрыв уже вырыл яму у нас; расходимся дольше секунды – верим ведущему */ net.quiet = false;
+    { const cr = Array.isArray(w.cr) ? w.cr.slice(0, MAX_CRATERS * 4).map(v => num(v, -1200, 1200)) : [], same = cr.join() === craterList().join(); if (same) net.craterAt = 0; else if (!net.craterAt) net.craterAt = nowMs(); else if (nowMs() - net.craterAt > 900) { net.craterAt = 0; setCraters(cr); } }
+    { const hs = typeof w.hs === 'string' ? w.hs.slice(0, 900) : ''; if (hs === houseCode()) net.houseAt = 0; else if (!net.houseAt) net.houseAt = nowMs(); else if (nowMs() - net.houseAt > 900) { net.houseAt = 0; setHouses(hs); } }
+      /* взрыв уже вырыл яму у нас; расходимся дольше секунды – верим ведущему */ net.quiet = false;
     const s = num(w.s, 0, STONES) | 0; while (stones.placed < s) { placeStone(); changed = true; }
     const b = w.b || []; net.boat = [num(b[0]) / 100, num(b[1]) / 100, num(b[2]) / 100, num(b[3]) / 100]; const hp = num(b[4], 0, 100); if (hp !== boat.hp) { if (hp < boat.hp && boat.seat >= 0) { sound('knock'); chips.emitter = new V3(boat.x, WATER + .5, boat.z); chips.manualEmitCount = 10; } boat.hp = hp; changed = true; } if (boat.seat !== 1) boat.belts = num(b[5], 0, 999) | 0;
     if (boat.alive && !b[6]) sinkBoat(); else if (!boat.alive && b[6]) { boat.alive = true; boat.node.setEnabled(true); [boat.x, boat.z, boat.yaw] = net.boat; placeBoat(); }
@@ -3215,7 +3324,7 @@ function start(saved) {
   engine.runRenderLoop(loop);
   scene.executeWhenReady(() => $('load').remove());
   // для экспериментов в консоли: demo.scene, demo.doors, demo.player
-  window.demo = { get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
+  window.demo = { get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
 }
 </script>
 </body>
