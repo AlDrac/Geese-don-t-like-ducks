@@ -14,7 +14,7 @@
 <style>
 :root{--ink:#2b1712;--paper:#fffaf2;--accent:#f2b233;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{position:fixed;inset:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#8fc3e6;color:var(--ink);font:500 15px/1.35 "Golos Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{position:fixed;inset:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#120a08;color:var(--ink);font:500 15px/1.35 "Golos Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app{position:fixed;inset:0;overflow:hidden}
 /* Горизонтальный режим, когда система сама не повернула экран: поворачиваем всю игру */
 #app.turn{inset:auto;top:0;transform-origin:0 0;transform:rotate(90deg);
@@ -1593,19 +1593,23 @@ function start(saved) {
     rubbleMesh.thinInstanceSetBuffer('matrix', Mx, 16, true); rubbleMesh.thinInstanceSetBuffer('color', K, 4, true); rubbleMesh.setEnabled(all.length > 0);
     freshField();
   }
-  function hitHouses(p, R) {
+  // tall – удар сверху: король сносит всё от крыши до земли в радиусе R
+  const roofOver = (x, z) => { const S = sites.find(q => Math.abs(x - q.cx) < q.hx && Math.abs(z - q.cz) < q.hz); return !!S && S.ceil.some(i => !S.gone[i] && Math.abs(S.cells[i].x - x) <= S.cells[i].w / 2 && Math.abs(S.cells[i].z - z) <= S.cells[i].d / 2); };
+  const crush = (x, z, R, safe) => hitHouses(new V3(x, floorAt(x, z), z), R, true, safe);
+  function hitHouses(p, R, tall, safe) { let total = 0;
     for (const S of sites) {
       if (Math.abs(p.x - S.cx) > S.hx + R || Math.abs(p.z - S.cz) > S.hz + R) continue; const was = S.gone.slice(), n0 = S.lost; let hit = 0;
-      for (const c of S.cells) { if (S.gone[c.id]) continue; const dx = c.x - p.x, dz = c.z - p.z, l = c.kind === 'wall' ? Math.hypot(dx, (c.y - p.y - .6) * .7, dz) / (R * .42) : Math.hypot(dx, (c.y - p.y - .6) * .75, dz) / (R * .55); if (l < .88 + hash(c.id) * .24) { S.gone[c.id] = 1; hit++; } }
-      if (!hit) continue; const direct = S.gone.slice(); loosen(S); rebuild(S); let fell = 0, head = false;
+      for (const c of S.cells) { if (S.gone[c.id]) continue; const dx = c.x - p.x, dz = c.z - p.z, l = tall ? Math.hypot(dx, dz) / R : c.kind === 'wall' ? Math.hypot(dx, (c.y - p.y - .6) * .7, dz) / (R * .42) : Math.hypot(dx, (c.y - p.y - .6) * .75, dz) / (R * .55); if (l < .88 + hash(c.id) * .24) { S.gone[c.id] = 1; hit++; } }
+      if (!hit) continue; total += hit; const direct = S.gone.slice(); loosen(S); rebuild(S); let fell = 0, head = false;
       for (const c of S.cells) if (S.gone[c.id] && !was[c.id]) {
-        if (!direct[c.id]) fell++; if (c.kind === 'roof' || c.id % 2 || S.lost - n0 < 50) throwBit(S, c, p, direct[c.id] ? 7 : 0); if (c.kind !== 'ceil') continue;
+        if (!direct[c.id]) fell++; if (c.kind === 'roof' || c.id % 2 || S.lost - n0 < 50) throwBit(S, c, tall ? p.add(new V3(0, 4, 0)) : p, direct[c.id] ? tall ? 4.5 : 7 : 0); if (c.kind !== 'ceil') continue;
         if (Math.abs(c.x - player.position.x) < .8 && Math.abs(c.z - player.position.z) < .8) head = true;
         if (!isClient()) for (const d of geese) if (d.state === 'run' && !d.bomber && Math.abs(c.x - d.node.position.x) < .7 && Math.abs(c.z - d.node.position.z) < .7) { for (const [flag, gear] of [['hasHelmet', 'helmet'], ['hasVest', 'vest']]) if (d[flag]) { d[flag] = false; dropGear(d, gear); } hitGoose(d, 'head', aimPoint(d, 'body')); }   // потолок падает и на гусей
       }
       sound('crack'); if (fell > 12) { setTimeout(() => sound('crack'), 260); shake = 1.4; } dirt.emitter = new V3(p.x, p.y + .6, p.z); dirt.manualEmitCount = 70;
-      if (head && !downed && !revive && hurtT <= 0) { hurtPlayer(15); score(); if (!health) gameOver('Завалило обломками', 'Под крышей взрывать опасно'); }
+      if (head && !safe && !downed && !revive && hurtT <= 0) { hurtPlayer(15); score(); if (!health) gameOver('Завалило обломками', tall ? 'Король снёс крышу прямо над вами' : 'Под крышей взрывать опасно'); }
     }
+    return total;
   }
   // клетки всех домов одной строкой для сети: по пять бит на знак; целые дома – пустая строка
   const houseCode = () => sites.some(S => S.lost) ? sites.map(S => { if (!S.lost) return ''; let t = ''; for (let i = 0; i < S.gone.length; i += 5) { let v = 0; for (let k = 0; k < 5; k++) v |= (S.gone[i + k] || 0) << k; t += v.toString(32); } return t; }).join('.') : '';
@@ -2350,18 +2354,23 @@ function start(saved) {
   // ───────── Полный экран и горизонтальный режим ─────────
   const app = $('app'), root = document.documentElement;
   let baseFov = .9, wide = false, turned = false, turnedAt = -9999;                      // wide – режим включён, turned – повёрнут через CSS
+  let viewW = innerWidth, viewH = innerHeight;
+  function measure() {
+    viewW = innerWidth; viewH = innerHeight; if (navigator.standalone !== true) return false; const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), tallPhone = viewW < viewH, W = tallPhone ? a : b, H = tallPhone ? b : a, dx = W - viewW, dy = H - viewH;
+    if (dx < 0 || dy < 0 || dx > 130 || dy > 130 || !(dx || dy)) return false; viewW = W; viewH = H; return true;   // большая разница – это половина экрана на iPad, её не трогаем
+  }
   function resize() {
-    const w = innerWidth, h = innerHeight;
+    const short = measure(), w = viewW, h = viewH; for (const el of [root, document.body]) { el.style.width = short ? w + 'px' : ''; el.style.height = short ? h + 'px' : ''; }
     turned = wide && touchDevice && w < h;
     app.classList.toggle('turn', turned); app.classList.toggle('wide', wide);
-    app.style.cssText = turned ? `left:${w}px;width:${h}px;height:${w}px` : '';
+    app.style.cssText = turned ? `left:${w}px;width:${h}px;height:${w}px` : short ? `inset:0 auto auto 0;width:${w}px;height:${h}px` : '';
     if (scrollX || scrollY) scrollTo(0, 0);                                // после поворота браузер иногда оставляет страницу сдвинутой
     engine.resize(); cam.fov = baseFov = app.clientWidth < app.clientHeight ? 1.2 : .9;
   }
   // При повороте телефон сообщает новые размеры с опозданием, поэтому пересчитываем несколько раз
   function settle() { turnedAt = performance.now(); resetStick(); look.id = null; for (const ms of [0, 120, 350, 700, 1200]) setTimeout(resize, ms); }
   // координаты касания в системе игры (с учётом поворота)
-  const point = e => turned ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
+  const point = e => turned ? { x: e.clientY, y: viewW - e.clientX } : { x: e.clientX, y: e.clientY };
   const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
   async function enterFullscreen() {
     if (fsElement()) return;
@@ -2841,15 +2850,15 @@ function start(saved) {
     if (boat.alive && Math.hypot(boat.x - x, boat.z - z) < R + 1) hurtBoat(34); bossSlam(x, z, R, dmg, title);
   }
   function bossSlam(x, z, R, dmg, title = 'Король вас достал') {
-    const P = player.position, near = Math.hypot(P.x - x, P.z - z); sound('step'); sound('thud'); shake = Math.max(shake, Math.max(0, 1.1 - near / 22)); smoke.emitter = new V3(x, floorAt(x, z) + .2, z); smoke.manualEmitCount = 24; if (wet(x, z, .2)) { splash(x, z, 60); sound('splash'); }
-    if (near > R || hurtT > 0 || over || downed || revive || vault && !vault.fence) return; hurtPlayer(Math.round(houseAt(P.x, P.z) ? dmg / 2 : dmg)); hurtT = 1.6; shield = perkOn('god'); score(); if (!health) gameOver(title, 'Его величество недовольно');   // крыша гасит половину удара
+    const P = player.position, near = Math.hypot(P.x - x, P.z - z), under = roofOver(P.x, P.z); crush(x, z, R > 5 ? R * .5 : 2.3, true); sound('step'); sound('thud'); shake = Math.max(shake, Math.max(0, 1.1 - near / 22)); smoke.emitter = new V3(x, floorAt(x, z) + .2, z); smoke.manualEmitCount = 24; if (wet(x, z, .2)) { splash(x, z, 60); sound('splash'); }
+    if (near > R || hurtT > 0 || over || downed || revive || vault && !vault.fence) return; hurtPlayer(Math.round(under ? dmg / 2 : dmg)); hurtT = 1.6; shield = perkOn('god'); score(); if (!health) gameOver(title, 'Его величество недовольно');   // целая крыша гасит половину удара
   }
   function callGeese(n, level) { for (let i = 0; i < n; i++) { const a = boss.yaw + (i - 1) * 1.2, x = boss.x + Math.sin(a) * 4.5, z = boss.z + Math.cos(a) * 4.5; if (geese.filter(d => d.state === 'run').length < maxGeese()) spawnGoose({ node: { position: new V3(x, floorAt(x, z), z) }, level, wait: 0 }); } }
   function updateBoss(dt) {
     updateTrees(dt); if (boss.state === 'off' || boss.state === 'show') return; boss.t += dt; const P = preyOf(boss).pl.pos;
     if (boss.state === 'dying') {
       const k = Math.min(1, boss.t / 1.7); hurtT = Math.max(hurtT, 1); shield = true; boss.shift = 0; boss.lean = 0; boss.jump = 0; boss.clock += dt * .15; poseBoss(k < 1 ? 1 : 0); boss.node.rotation.z = k * k * 1.45; boss.node.position.y = boss.y + 2.2 * k * k;
-      if (k >= 1 && !boss.calls9) { boss.calls9 = true; shake = 1.1; sound('boom'); trample(boss.x, boss.z, 9, boss.x, boss.z); } if (boss.t > 4) { boss.calls9 = false; victory(true); } return;
+      if (k >= 1 && !boss.calls9) { boss.calls9 = true; shake = 1.1; sound('boom'); trample(boss.x, boss.z, 9, boss.x, boss.z); crush(boss.x, boss.z, 4.5); ev('bw', boss.x, boss.z, 4.5); } if (boss.t > 4) { boss.calls9 = false; victory(true); } return;
     }
     if (over) { boss.clock += dt * .3; poseBoss(1); return; }
     const dx = P.x - boss.x, dz = P.z - boss.z, dist = Math.hypot(dx, dz), rage = boss.hp < boss.max * .4; boss.shift ||= 0;
@@ -2866,8 +2875,8 @@ function start(saved) {
       if (t > 1.8 && !boss.done) { boss.done = true; mark.setEnabled(false); bossHits(boss.x, boss.z, BOSS.stomp.R, BOSS.stomp[difficulty], 'Король вас затоптал'); } if (t > 2.3) { boss.act = null; boss.jump = 0; boss.wait = rage ? .8 : 1.6; }
     } else {
       boss.yaw += angleDiff(Math.atan2(dx, dz), boss.yaw) * Math.min(1, dt * 2.2); boss.wait -= dt;
-      const go = dist > 12 ? BOSS.speed * (rage ? 1.25 : 1) * (dist > 28 ? 1.9 : 1) : 0; boss.x += dx / (dist || 1) * go * dt; boss.z += dz / (dist || 1) * go * dt; boss.clock += dt * (go ? .2 + go * .06 : .05);
-      for (const h of houses) { const ex = h.hx + 3.2, ez = h.hz + 3.2, ox = boss.x - h.x, oz = boss.z - h.z; if (Math.abs(ox) < ex && Math.abs(oz) < ez) { if (ex - Math.abs(ox) < ez - Math.abs(oz)) { boss.x = h.x + (Math.sign(ox) || 1) * ex; boss.z += (Math.sign(dz) || 1) * go * dt; } else { boss.z = h.z + (Math.sign(oz) || 1) * ez; boss.x += (Math.sign(dx) || 1) * go * dt; } } }   // дома обходит
+      const go = dist > 12 ? BOSS.speed * (rage ? 1.25 : 1) * (dist > 28 ? 1.9 : 1) * (boss.wade > 0 ? .4 : 1) : 0; boss.x += dx / (dist || 1) * go * dt; boss.z += dz / (dist || 1) * go * dt; boss.clock += dt * (go ? .2 + go * .06 : .05);
+      if ((boss.wade = (boss.wade || 0) - dt) < -.25 && go) { boss.wade = 0; if (crush(boss.x + dx / dist * 1.2, boss.z + dz / dist * 1.2, 2.6)) { boss.wade = .7; ev('bw', boss.x + dx / dist * 1.2, boss.z + dz / dist * 1.2, 2.6); sound('thud'); shake = Math.max(shake, Math.max(0, .9 - dist / 40)); } }   // дома сносит на ходу и вязнет в обломках
       boss.x = Math.max(WORLD.x0, Math.min(WORLD.x1, boss.x)); boss.z = Math.max(WORLD.z0, Math.min(WORLD.z1, boss.z)); trample(boss.x, boss.z, 3.4, boss.x - dx, boss.z - dz);
       const foot = Math.floor(boss.clock * 11 / Math.PI); if (go && foot !== boss.foot) { boss.foot = foot; sound('step'); shake = Math.max(shake, Math.max(0, .5 - dist / 70)); }
       if (boss.wait <= 0 && boss.t > 2 && dist < 17) { boss.act = dist < 8.5 ? 'stomp' : 'strike'; boss.actT = 0; boss.done = false; const x = boss.act === 'stomp' ? boss.x : P.x, z = boss.act === 'stomp' ? boss.z : P.z; mark.position.set(x, floorAt(x, z) + .12, z); mark.scaling.setAll(.1); mark.setEnabled(true); }
@@ -3137,6 +3146,7 @@ function start(saved) {
       case 'p': m.kick = 1; return;
       case 'bite': if (a[0] === net.me && !downed && !revive && hurtT <= 0) { hurtPlayer(num(a[1], 0, 100)); hurtT = 2; shield = perkOn('god'); score(); sound(shield ? 'clang' : 'bite'); if (!health) gameOver(); } return;
       case 'bm': quiet(() => blast(V(0), num(a[3], 0, 8), 'Вас задело взрывом', 'Держитесь дальше от динамита')); return;
+      case 'bw': crush(num(a[0]), num(a[1]), num(a[2], 0, 6)); return;
       case 'bh': bossSlam(num(a[0]), num(a[1]), num(a[2], 0, 15), num(a[3], 0, 100)); return;
       case 'door': { const d = doors[a[0]]; if (d && !d.gone) { d.open = !!a[1]; d.target = num(a[2], -1.7, 1.7); d.hold = nowMs() + 900; } return; }
       case 'win': { const w = windows[a[0]]; if (w && !w.broken) quiet(() => breakWindow(w, new V3(0, 0, 1))); return; }
@@ -3324,7 +3334,7 @@ function start(saved) {
   engine.runRenderLoop(loop);
   scene.executeWhenReady(() => $('load').remove());
   // для экспериментов в консоли: demo.scene, demo.doors, demo.player
-  window.demo = { get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
+  window.demo = { get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
 }
 </script>
 </body>
