@@ -15,7 +15,7 @@
 :root{--ink:#2b1712;--paper:#fffaf2;--accent:#f2b233;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{position:fixed;inset:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#120a08;color:var(--ink);font:500 15px/1.35 "Golos Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#app{position:fixed;inset:0;overflow:hidden}
+#app{position:fixed;inset:0;overflow:hidden}html.tall,html.tall body{position:static;overflow:visible}html.tall #app{position:absolute}
 /* Горизонтальный режим, когда система сама не повернула экран: поворачиваем всю игру */
 #app.turn{inset:auto;top:0;transform-origin:0 0;transform:rotate(90deg);
   --l:env(safe-area-inset-top,0px);--t:env(safe-area-inset-right,0px);--r:env(safe-area-inset-bottom,0px);--b:env(safe-area-inset-left,0px)}
@@ -64,7 +64,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #bossbar i{position:absolute;inset:0;background:#8f1230;transform-origin:0 0}#bossbar b{position:relative}#bossbar[hidden],#app:not(.play) :is(#run,#perk,#seat,#bossbar),#app:is(.cut,.paused) :is(#run,#perk,#seat,#bossbar){display:none!important}
 #app.boss:not(.cut) #hint{top:calc(176px + var(--t))!important}
 #mates{position:absolute;inset:0;overflow:hidden;pointer-events:none}#mates span{position:absolute;left:0;top:0;padding:3px 9px;border-radius:8px;color:#fff;font-size:13px;font-weight:700;white-space:nowrap}#mates [hidden],#app:not(.play) #mates,#app.cut #mates{display:none}
-#menu .row{display:flex;gap:10px}#menu #together{background:var(--paper);box-shadow:0 5px 0 #b8ab95;padding:0 22px;font-size:17px}#menu #begin{padding:0 24px}
+#menu .row{display:flex;gap:10px}#app #menu #tune{width:60px;padding:0;display:grid;place-items:center;background:var(--paper)}#tune svg{width:30px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+#app #gfx{position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:72%;display:flex;flex-direction:column;gap:6px;padding:16px calc(20px + var(--r)) calc(14px + var(--b)) calc(20px + var(--l));background:#2b1712eb;color:#fff;overflow:auto}#app #gfx[hidden]{display:none}
+#app.tuning :is(#menu,#pausebox,#coop,#top,#info){display:none!important}
+#gfx>b{font-size:24px;line-height:1.1;margin-bottom:2px}.knob{display:grid;grid-template-columns:104px 1fr 48px;gap:10px;align-items:center;min-height:42px;font-size:16px;font-weight:600}.knob span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.bar{position:relative;height:42px;touch-action:none;cursor:pointer;border-radius:8px}.bar::before{content:"";position:absolute;left:0;right:0;top:17px;height:8px;border-radius:4px;background:#ffffff3d}.bar i{position:absolute;left:0;top:17px;height:8px;width:calc(var(--v)*1%);border-radius:4px;background:var(--accent)}.bar u{position:absolute;top:8px;left:calc(var(--v)*1% - var(--v)*.26px);width:26px;height:26px;border-radius:50%;background:var(--paper)}
+#gfx .go2{display:flex;gap:10px;margin-top:6px}#app #gfx button{height:46px;padding:0 20px;border-radius:23px;background:var(--accent);color:var(--ink);font-weight:700;font-size:16px}#app #gfx button.alt{background:transparent;color:#fff;border:2px solid #ffffff80}
+@media(min-aspect-ratio:1/1){#app:not(.turn) #gfx{right:auto;top:0;max-height:none;width:calc(430px + var(--l));padding-right:20px;justify-content:safe center}}#app.turn #gfx{right:auto;top:0;max-height:none;width:calc(430px + var(--l));padding-right:20px;justify-content:safe center}#menu #together{background:var(--paper);box-shadow:0 5px 0 #b8ab95;padding:0 22px;font-size:17px}#menu #begin{padding:0 24px}
 #app:not(.menu) #install,#app #howto[hidden]{display:none}
 #app #howto{position:absolute;inset:0;z-index:4;display:grid;align-content:safe center;justify-items:center;gap:12px;padding:calc(16px + var(--t)) calc(20px + var(--r)) calc(16px + var(--b)) calc(20px + var(--l));background:#1d4a5cf2;color:#fff;text-align:center;overflow:auto;touch-action:pan-y}
 #howto b{font-size:28px;line-height:1.05}#howto p{margin:0;max-width:420px}#howto ol{margin:0;padding-left:24px;max-width:420px;text-align:left;font-size:17px;display:grid;gap:6px}#hownote:empty,#howcopy[hidden]{display:none}#app #howcopy{background:var(--paper)}#howto button{height:48px;margin:2px;padding:0 22px;border-radius:26px;background:var(--accent);color:var(--ink);font-weight:700;font-size:18px}
@@ -100,8 +106,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #menu #diff [aria-checked=true]{background:#2b1712;color:#fff}
 #menu .go{display:flex;flex-direction:column;align-items:inherit}
 #menu small{display:block;margin-top:10px;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
-@media(min-aspect-ratio:1/1){#app:not(.turn) #menu{width:54%;align-items:flex-start;text-align:left;padding-bottom:calc(18px + var(--b))}#app:not(.turn) #menu h1{font-size:34px}}
-#app.turn #menu{width:54%;align-items:flex-start;text-align:left;padding-bottom:calc(18px + var(--b))}#app.turn #menu h1{font-size:34px}
+@media(min-aspect-ratio:1/1){#app:not(.turn) #menu{width:calc(50% + var(--l));align-items:flex-start;text-align:left;padding-bottom:calc(18px + var(--b))}#app:not(.turn) #menu h1{font-size:31px}#app:not(.turn) #menu #begin{padding:0 20px;font-size:18px;white-space:nowrap}#app:not(.turn) #menu :is(#begin,#together,#tune){height:54px}}
+#app.turn #menu{width:calc(50% + var(--l));align-items:flex-start;text-align:left;padding-bottom:calc(18px + var(--b))}#app.turn #menu h1{font-size:31px}#app.turn #menu #begin{padding:0 20px;font-size:18px;white-space:nowrap}#app.turn #menu :is(#begin,#together,#tune){height:54px}
 #skip{position:absolute;right:calc(20px + var(--r));bottom:calc(9% + 16px + var(--b));height:44px;padding:0 18px;border-radius:22px;background:var(--paper)}
 #sub{position:absolute;left:50%;bottom:calc(9% + 76px + var(--b));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:8px 14px;border-radius:10px;background:#120a08b3;color:#fff;font-size:17px;text-align:center}
 #sub:empty,#app.fin #skip{display:none!important}
@@ -139,9 +145,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <button id="perk" class="ring" hidden></button><button id="seat" class="ring" hidden></button>
 <div id="bossbar" role="img" aria-label="Король гусей" hidden><i></i><b>Король гусей</b></div>
 <div id="hint"></div>
-<div id="menu"><div><h1>Гуси не любят уток</h1><p>Гуси уверены, что вы утка. Закрывайте разломы уточками из гусей, а на гору отнесите семь каменных гусей: придёт их король.</p></div><div class="go"><div id="diff" role="radiogroup" aria-label="Сложность"><button role="radio" data-d="easy">Лёгкий</button><button role="radio" data-d="hard">Сложный</button></div><div class="row"><button id="begin">Начать игру</button><button id="together">Вместе</button></div><small id="record"></small></div></div>
+<div id="menu"><div><h1>Гуси не любят уток</h1><p>Гуси уверены, что вы утка. Закрывайте разломы уточками из гусей, а на гору отнесите семь каменных гусей: придёт их король.</p></div><div class="go"><div id="diff" role="radiogroup" aria-label="Сложность"><button role="radio" data-d="easy">Лёгкий</button><button role="radio" data-d="hard">Сложный</button></div><div class="row"><button id="begin">Начать игру</button><button id="together">Вместе</button><button id="tune" aria-label="Настройки графики"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div><small id="record"></small></div></div>
 <div id="sub"></div><button id="skip">Пропустить</button>
-<div id="pausebox" hidden><b>Пауза</b><p>Гуси терпеливо ждут</p><button id="resume">Продолжить</button><button id="quit" class="alt">В главное меню</button></div>
+<div id="pausebox" hidden><b>Пауза</b><p>Гуси терпеливо ждут</p><button id="resume">Продолжить</button><button id="tune2" class="alt">Настройки графики</button><button id="quit" class="alt">В главное меню</button></div>
+<div id="gfx" role="dialog" aria-label="Настройки графики" hidden><b>Графика</b><div id="knobs"></div><div class="go2"><button id="gfxok">Готово</button><button id="gfxoff" class="alt">Выключить всё</button></div></div>
 <div id="howto" hidden><b>Игра на весь экран</b><p>Добавьте игру на главный экран и запускайте её с него: панелей браузера не будет.</p><ol id="howsteps"></ol><p id="hownote"></p><div><button id="howcopy">Скопировать ссылку</button> <button id="howclose">Понятно</button></div></div>
 <div id="coop" hidden><b id="cooptitle">Играть вместе</b><p id="coopinfo"></p><div id="games"></div><button id="share" hidden>Отправить ссылку</button><button id="create" hidden>Создать игру</button><div id="join" hidden><input id="code" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="Код друга" aria-label="Код игры"><button id="enter">Войти</button></div><button id="go" hidden>Начать</button><button id="coopback" class="alt">Назад</button></div>
 <div id="over" hidden><b id="verdict"></b><p id="result"></p><button id="again"></button><button id="other" class="alt"></button></div>
@@ -210,6 +217,47 @@ function start(saved) {
     m.maxSimultaneousLights = lights;
     return m;
   }
+  // ───────── Шейдеры: сила каждого эффекта 0…100, ноль полностью убирает его из расчёта ─────────
+  const GFX = { wind: 60, water: 80, color: 60, glow: 60, line: 45 }, GFX_NAMES = { wind: 'Ветер', water: 'Вода', color: 'Цвет', glow: 'Свечение', line: 'Контур' }, fxTime = () => performance.now() / 1000 % 3600; let gfxChosen = false;
+  try { const q = JSON.parse(localStorage.getItem('goose-gfx-1')); if (q) { gfxChosen = !!q.chosen; for (const k in GFX) if (q[k] >= 0 && q[k] <= 100) GFX[k] = Math.round(q[k]); } } catch {}
+  const depthMap = { tex: null }, plugins = [];
+  class Breeze extends B.MaterialPluginBase {                              // качает всё зелёное: чем выше точка, тем сильнее
+    constructor(m) { super(m, 'Breeze', 200, { BREEZE: false }); this._enable(true); plugins.push(this); }
+    getClassName() { return 'Breeze'; }
+    prepareDefines(d) { d.BREEZE = GFX.wind > 0; }
+    getUniforms() { return { ubo: [{ name: 'breeze', size: 4, type: 'vec4' }], vertex: '#ifdef BREEZE\nuniform vec4 breeze;\n#endif' }; }
+    bindForSubMesh(u) { if (GFX.wind) u.updateFloat4('breeze', fxTime(), GFX.wind / 100, 0, 0); }
+    getCustomCode(type) { return type !== 'vertex' ? null : { CUSTOM_VERTEX_UPDATE_WORLDPOS: `
+      #if defined(BREEZE) && defined(VERTEXCOLOR)
+      { float leaf = step(color.r * 1.08, color.g) * step(color.b * 1.05, color.g), high = max(position.y, 0.), a = breeze.x * 1.5 + worldPos.x * .33 + worldPos.z * .26;
+        float power = leaf * breeze.y * (high * .05 + .015) * (.65 + .35 * sin(breeze.x * .4 + worldPos.x * .06));
+        worldPos.x += (sin(a) + .4 * sin(a * 2.3 + 1.)) * power; worldPos.z += cos(a * .8) * .6 * power; worldPos.y += sin(breeze.x * 5. + position.x * 7. + position.z * 9.) * .018 * leaf * breeze.y * step(.4, high); }
+      #endif` }; }
+  }
+  class LiveWater extends B.MaterialPluginBase {                           // глубина берётся из карты дна: у берега пена и прозрачность, дальше темнее
+    constructor(m) { super(m, 'LiveWater', 201, { LIVEWATER: false }); this._enable(true); plugins.push(this); }
+    getClassName() { return 'LiveWater'; }
+    prepareDefines(d) { d.LIVEWATER = GFX.water > 0 && !!depthMap.tex; }
+    getSamplers(list) { list.push('seabed'); }
+    getUniforms() { return { ubo: [{ name: 'tide', size: 4, type: 'vec4' }, { name: 'horizon', size: 4, type: 'vec4' }], fragment: '#ifdef LIVEWATER\nuniform vec4 tide;\nuniform vec4 horizon;\n#endif' }; }
+    bindForSubMesh(u) { if (!GFX.water || !depthMap.tex) return; const f = scene.fogColor; u.updateFloat4('tide', fxTime(), GFX.water / 100, Math.max(f.r, f.g, f.b), 0); u.updateFloat4('horizon', f.r, f.g, f.b, 1); u.setTexture('seabed', depthMap.tex); }
+    getCustomCode(type) { return type !== 'fragment' ? null : { CUSTOM_FRAGMENT_DEFINITIONS: `
+      #ifdef LIVEWATER
+      uniform sampler2D seabed;
+      float wHash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+      float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(wHash(i), wHash(i + vec2(1., 0.)), f.x), mix(wHash(i + vec2(0., 1.)), wHash(i + vec2(1., 1.)), f.x), f.y); }
+      #endif`, CUSTOM_FRAGMENT_BEFORE_FOG: `
+      #ifdef LIVEWATER
+      { vec2 p = vPositionW.xz; float t = tide.x, k = tide.y, deep = texture2D(seabed, (p + vec2(90., 66.)) / vec2(208., 156.)).r * 2.5, n = wNoise(p * 2.3 + vec2(t * .35, -t * .25)), n2 = wNoise(p * 6.1 - vec2(t * .5, t * .3));
+        float swell = sin(p.x * .9 + t * 1.1 + 1.3 * sin(p.y * .7 + t * .6)) + sin(p.y * 1.2 - t * .9 + 1.5 * sin(p.x * .6 - t * .5)), slope = 1. - max(dot(viewDirectionW, vec3(0., 1., 0.)), 0.), mirror = slope * slope * slope;
+        color.rgb = mix(color.rgb, vec3(.16, .55, .56) * tide.z, (1. - smoothstep(.1, 1.2, deep)) * .5 * k);
+        color.rgb *= 1. + swell * .07 * k;
+        color.rgb = mix(color.rgb, horizon.rgb, mirror * .5 * k);
+        color.rgb += horizon.rgb * smoothstep(.74, .95, n * .6 + n2 * .5) * (.25 + mirror) * .55 * k;
+        float wash = deep + .07 * sin(t * .9 + (p.x - p.y) * .3) + (n - .5) * .16, rim = 1. - smoothstep(.05, .2, wash), line = smoothstep(.13, .0, abs(wash - .42 - .1 * sin(t * .55))) * smoothstep(.35, .6, n2) * .8, foam = clamp(max(rim, line), 0., 1.) * k;
+        color.rgb = mix(color.rgb, vec3(.95, .98, 1.) * mix(.35, 1., tide.z), foam * .85); color.a = mix(color.a, max(foam * .9, color.a * smoothstep(-.1, .8, deep)), k); }
+      #endif` }; }
+  }
   const speckle = (base, n, size, a) => (g, s) => { g.fillStyle = base; g.fillRect(0, 0, s, s); for (let i = 0; i < n; i++) { shade(g, a); g.fillRect(rnd() * s, rnd() * s, size, size * 2); } };
   const boards = (base, n, gap, a) => (g, s) => {
     g.fillStyle = base; g.fillRect(0, 0, s, s); const w = s / n;
@@ -234,6 +282,7 @@ function start(saved) {
     outdoor: material('outdoor', null),
     glass: material('glass', null, 2)
   };
+  new Breeze(M.outdoor);
   M.glass.diffuseColor = hex('#a8d0e0'); M.glass.alpha = .28; M.glass.specularColor = new B.Color3(.6, .6, .6);
 
   // ───────── Пакетный сборщик: части одного материала сливаются в один меш ─────────
@@ -522,9 +571,9 @@ function start(saved) {
     // рябь: карта нормалей из нескольких волн, бесшовная
     const WAVES = [[2, 1, .5], [-1, 3, .42], [4, -2, .24], [3, 5, .2], [-6, 2, .15], [7, 6, .1]];
     const drawWaves = (g, n) => { const img = g.createImageData(n, n), d = img.data, w = Math.PI * 2 / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let u = 0, v = 0; for (const [a, b, k] of WAVES) { const c = Math.cos((a * x + b * y) * w + a) * k * .45; u += c * Math.sign(a); v += c * Math.sign(b) * .8; } const l = Math.hypot(u, v, 1), i = (y * n + x) * 4; d[i] = 127 + 127 * u / l; d[i + 1] = 127 + 127 * v / l; d[i + 2] = 127 + 127 / l; d[i + 3] = 255; } g.putImageData(img, 0, 0); }; waterTex = texture('waves', drawWaves);
-    waterTex.uScale = waterTex.vScale = 9; M.water = material('water', null); M.water.diffuseColor = hex('#1d6585'); M.water.alpha = .84; M.water.specularColor = new B.Color3(.75, .75, .7); M.water.specularPower = 70; M.water.bumpTexture = waterTex;
+    waterTex.uScale = waterTex.vScale = 9; M.water = material('water', null); new LiveWater(M.water); M.water.diffuseColor = hex('#1d6585'); M.water.alpha = .84; M.water.specularColor = new B.Color3(.75, .75, .7); M.water.specularPower = 70; M.water.bumpTexture = waterTex;
     const water = B.MeshBuilder.CreateGround('water', { width: 56, height: 62 }, scene); water.position.set(80, WATER, 20); water.material = M.water; water.alphaIndex = 2; water.receiveShadows = false; water.metadata = { ground: true }; water.freezeWorldMatrix();
-    { flowTex = texture('flow', drawWaves); M.flow = material('flow', null); M.flow.diffuseColor = hex('#1d6585'); M.flow.alpha = .84; M.flow.specularColor = new B.Color3(.75, .75, .7); M.flow.specularPower = 70; M.flow.bumpTexture = flowTex; M.flow.backFaceCulling = false;   // вода в реке: лента вдоль русла, рябь бежит по течению
+    { flowTex = texture('flow', drawWaves); M.flow = material('flow', null); new LiveWater(M.flow); M.flow.diffuseColor = hex('#1d6585'); M.flow.alpha = .84; M.flow.specularColor = new B.Color3(.75, .75, .7); M.flow.specularPower = 70; M.flow.bumpTexture = flowTex; M.flow.backFaceCulling = false;   // вода в реке: лента вдоль русла, рябь бежит по течению
       const L = RIVER.line.filter(([, z], i, a) => i > 0).filter(([x, z]) => !(x > 52 && x < 108 && z > -11 && z < 51)); L.unshift([80, -11]); L.push([80, 51]); const P = [], U = [], I = [], N = []; let run = 0;
       L.forEach(([x, z], i) => { const a = L[Math.max(0, i - 3)], b = L[Math.min(L.length - 1, i + 3)], end = i === 0 || i === L.length - 1, tx = end ? 0 : b[0] - a[0], tz = end ? -1 : b[1] - a[1], l = Math.hypot(tx, tz) || 1; if (i) run += Math.hypot(x - L[i - 1][0], z - L[i - 1][1]);
         for (let k = 0; k <= 10; k++) { const w = (k / 5 - 1) * 7.2; P.push(x - tz / l * w, WATER, z + tx / l * w); U.push(k / 5, run / 7); N.push(0, 1, 0); if (i && k) { const c = i * 11 + k, e = c - 11; I.push(e - 1, e, c - 1, e, c, c - 1); } } });
@@ -1537,6 +1586,9 @@ function start(saved) {
     if (d.state !== 'run') return; const p = d.node.position.clone(); d.state = 'off'; d.node.setEnabled(false); kills++; if (hat.goose === d) dropHat(p);
     blast(p, BOMBER.blast, 'Гусь с динамитом вас достал', 'Стреляйте в динамит, пока он далеко'); score();
   }
+  const SEA = { w: 416, h: 312, data: new Uint8Array(416 * 312) };
+  function sound3(x0, x1, z0, z1) { for (let j = Math.max(0, Math.floor((z0 + 66) * 2)); j < Math.min(SEA.h, (z1 + 66) * 2); j++) for (let i = Math.max(0, Math.floor((x0 + 90) * 2)); i < Math.min(SEA.w, (x1 + 90) * 2); i++) SEA.data[j * SEA.w + i] = Math.max(0, Math.min(255, (WATER - groundAt(i / 2 - 89.75, j / 2 - 65.75)) / 2.5 * 255)); }
+  sound3(-90, 118, -66, 90); depthMap.tex = B.RawTexture.CreateRTexture(SEA.data, SEA.w, SEA.h, scene, false, false, B.Texture.BILINEAR_SAMPLINGMODE, B.Engine.TEXTURETYPE_UNSIGNED_BYTE); depthMap.tex.wrapU = depthMap.tex.wrapV = B.Texture.CLAMP_ADDRESSMODE;
   // ───────── Взрыв роет землю ─────────
   const dirt = new B.ParticleSystem('dirt', 160, scene); dirt.particleTexture = puff.particleTexture; dirt.blendMode = B.ParticleSystem.BLENDMODE_STANDARD; dirt.emitter = new V3(0, -50, 0); dirt.emitRate = 0; dirt.minEmitBox = new V3(-1.2, 0, -1.2); dirt.maxEmitBox = new V3(1.2, .3, 1.2); dirt.color1 = new B.Color4(.36, .25, .16, 1); dirt.color2 = new B.Color4(.5, .37, .24, 1); dirt.colorDead = new B.Color4(.3, .2, .12, 0); dirt.minSize = .1; dirt.maxSize = .42; dirt.minLifeTime = .7; dirt.maxLifeTime = 1.7; dirt.direction1 = new V3(-.7, 1, -.7); dirt.direction2 = new V3(.7, 2, .7); dirt.minEmitPower = 3; dirt.maxEmitPower = 8; dirt.gravity = new V3(0, -10, 0); dirt.start();
   const burnMat = material('burn', null); burnMat.diffuseColor = B.Color3.Black(); burnMat.specularColor = B.Color3.Black(); burnMat.opacityTexture = haloMat.opacityTexture; burnMat.zOffset = -2;
@@ -1623,6 +1675,7 @@ function start(saved) {
     const sand = TURF[3], mud = hex('#5f6f55');
     for (const b of beds) { let hit = false; for (let i = 0; i < b.P.length; i += 3) { const x = b.P[i], z = b.P[i + 2]; if (!list.some(c => Math.abs(x - c.x) < c.r * 1.3 && Math.abs(z - c.z) < c.r * 1.3)) continue; hit = true; const k = i / 3 * 4, h = groundAt(x, z), n = natural(x, z); b.K0 ||= b.K.slice(); b.P[i + 1] = h; const base = new B.Color3(b.K0[k], b.K0[k + 1], b.K0[k + 2]), q = soil(x, z, base); b.K[k] = q.r; b.K[k + 1] = q.g; b.K[k + 2] = q.b; }
       if (hit) { const N = []; B.VertexData.ComputeNormals(b.P, b.I, N); if (N[1] < 0) for (let i = 0; i < N.length; i++) N[i] = -N[i]; b.mesh.updateVerticesData('position', b.P); b.mesh.updateVerticesData('color', b.K); b.mesh.updateVerticesData('normal', N); } }
+    for (const c of list) sound3(c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r); depthMap.tex.update(SEA.data);
     buildGround(); let k = 0; for (const p of pools) p.setEnabled(false); for (const c of craters) if (c.wet && pools[k]) { const p = pools[k++]; p.position.set(c.x, WATER - .012, c.z); p.scaling.setAll(c.r * .97); p.setEnabled(true); }
     const near = p => list.some(c => Math.hypot(p.x - c.x, p.z - c.z) < c.r + .2); for (const q of items) if (q.on && near(q.node.position)) q.node.position.y = floorAt(q.node.position.x, q.node.position.z) + .05;   // вещи сползают в яму
     for (const q of rifts) if (q.state !== 'off' && near(q.node.position)) { q.node.position.y = floorAt(q.node.position.x, q.node.position.z); q.sparks.emitter.copyFrom(q.node.position); } if (hat.state === 'ground' && near(hat.node.position)) hat.node.position.y = floorAt(hat.node.position.x, hat.node.position.z) + .02;
@@ -2360,7 +2413,7 @@ function start(saved) {
     if (dx < 0 || dy < 0 || dx > 130 || dy > 130 || !(dx || dy)) return false; viewW = W; viewH = H; return true;   // большая разница – это половина экрана на iPad, её не трогаем
   }
   function resize() {
-    const short = measure(), w = viewW, h = viewH; for (const el of [root, document.body]) { el.style.width = short ? w + 'px' : ''; el.style.height = short ? h + 'px' : ''; }
+    const short = measure(), w = viewW, h = viewH; root.classList.toggle('tall', short); for (const el of [root, document.body]) { el.style.width = short ? w + 'px' : ''; el.style.height = short ? h + 'px' : ''; }
     turned = wide && touchDevice && w < h;
     app.classList.toggle('turn', turned); app.classList.toggle('wide', wide);
     app.style.cssText = turned ? `left:${w}px;width:${h}px;height:${w}px` : short ? `inset:0 auto auto 0;width:${w}px;height:${h}px` : '';
@@ -3319,6 +3372,71 @@ function start(saved) {
   showMenu();
 
 
+  // ───────── Обработка кадра: контур, свечение, цвет и виньетка. Если всё выключено, кадр рисуется сразу на экран ─────────
+  const stage = { frame: null, half: [], key: '', draw: null, bright: null, blur: null, mix: new Map() };
+  const pass = (name, fragment, uniforms, samplers, defines = '') => new B.EffectWrapper({ engine, name, fragmentShader: 'precision highp float;varying vec2 vUV;' + fragment, uniforms, samplers, defines, useShaderStore: false });
+  const MIX = `uniform sampler2D frame;uniform sampler2D soft;uniform sampler2D wideSoft;uniform highp sampler2D depths;uniform vec4 px;uniform vec4 power;uniform vec4 lens;
+    float near1(vec2 uv) { float z = texture2D(depths, uv).r * 2. - 1.; return (lens.x - z) * lens.y; }
+    void main(void) { vec3 c = texture2D(frame, vUV).rgb;
+    #ifdef LINE
+      vec2 d = px.xy * px.z; float m = near1(vUV), a = near1(vUV + vec2(d.x, 0.)), b = near1(vUV - vec2(d.x, 0.)), e = near1(vUV + vec2(0., d.y)), f = near1(vUV - vec2(0., d.y)), bend = max(abs(a + b - 2. * m), abs(e + f - 2. * m)) / m, far = 1. / m;
+      float ink = smoothstep(.018, .07, bend) * (1. - smoothstep(22., 60., far)); vec3 s = (texture2D(frame, vUV + px.xy).rgb + texture2D(frame, vUV - px.xy).rgb + texture2D(frame, vUV + vec2(px.x, -px.y)).rgb + texture2D(frame, vUV + vec2(-px.x, px.y)).rgb) * .25;
+      c = mix(mix(c, s, clamp(bend * 4., 0., .6)), vec3(.07, .04, .06), ink * power.z);
+    #endif
+    #ifdef GLOW
+      vec3 g = (texture2D(soft, vUV).rgb * .75 + texture2D(wideSoft, vUV).rgb * 1.1) * power.y; c = 1. - (1. - clamp(c, 0., 1.)) * (1. - clamp(g, 0., 1.));
+    #endif
+    #ifdef GRADE
+      float l = dot(c, vec3(.3, .59, .11)), night = power.w; vec3 q = mix(vec3(l), c, 1.2); q = clamp(q, 0., 1.); q = mix(q, q * q * (3. - 2. * q), .4); q *= mix(vec3(.88, .97, 1.14), vec3(1.03, 1., .97), smoothstep(.12, .75, l)); q = mix(q, l * vec3(.7, .92, 1.2), night * .3);
+      vec2 u = vUV - .5; q *= 1. - smoothstep(.32, .86, length(u * vec2(1.05, .95))) * (.6 + .3 * night); c = mix(c, q, power.x);
+    #endif
+      c += (fract(sin(dot(vUV, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.; gl_FragColor = vec4(c, 1.); }`;
+  function stageFor() {                                                    // готовит буферы; пока шейдеры компилируются, рисуем как обычно
+    M.water.forceDepthWrite = M.flow.forceDepthWrite = GFX.line > 0;        // иначе контур рисует сваи и дно поверх воды
+    const on = { LINE: GFX.line > 0, GLOW: GFX.glow > 0, GRADE: GFX.color > 0 }, names = Object.keys(on).filter(k => on[k]); if (!names.length) return drop();
+    const w = engine.getRenderWidth(true), h = engine.getRenderHeight(true), key = [w, h, on.LINE, on.GLOW].join(); if (w < 2 || h < 2) return false;
+    stage.draw ||= new B.EffectRenderer(engine);
+    stage.bright ||= pass('bright', 'uniform sampler2D src;uniform vec4 px;void main(void){vec3 a=texture2D(src,vUV+px.xy).rgb,b=texture2D(src,vUV-px.xy).rgb,c=texture2D(src,vUV+vec2(px.x,-px.y)).rgb,d=texture2D(src,vUV+vec2(-px.x,px.y)).rgb,q=max(max(a,b),max(c,d))*.5+(a+b+c+d)*.125;float hi=max(q.r,max(q.g,q.b)),lo=min(q.r,min(q.g,q.b)),l=max(dot(q,vec3(.3,.59,.11))*1.05,(hi-lo)*px.w);gl_FragColor=vec4(q*smoothstep(px.z,px.z+.16,l),1.);}', ['px'], ['src']);
+    stage.blur ||= pass('blur', 'uniform sampler2D src;uniform vec4 px;void main(void){vec2 d=px.xy;gl_FragColor=vec4(texture2D(src,vUV).rgb*.227+(texture2D(src,vUV+d*1.385).rgb+texture2D(src,vUV-d*1.385).rgb)*.316+(texture2D(src,vUV+d*3.231).rgb+texture2D(src,vUV-d*3.231).rgb)*.0703,1.);}', ['px'], ['src']);
+    const id = names.join(); if (!stage.mix.has(id)) stage.mix.set(id, pass('mix' + id, MIX, ['px', 'power', 'lens'], ['frame', ...(on.GLOW ? ['soft', 'wideSoft'] : []), ...(on.LINE ? ['depths'] : [])], names.map(n => '#define ' + n).join('\n')));
+    stage.out = stage.mix.get(id); if (!stage.out.effect.isReady() || on.GLOW && !(stage.bright.effect.isReady() && stage.blur.effect.isReady())) return false;
+    if (stage.key !== key) {
+      drop(); stage.key = key; const rt = (n, a, b, depth) => { const t = new B.RenderTargetTexture(n, { width: Math.max(1, a | 0), height: Math.max(1, b | 0) }, scene, { generateMipMaps: false, generateDepthBuffer: depth, type: B.Engine.TEXTURETYPE_UNSIGNED_BYTE, samplingMode: B.Texture.BILINEAR_SAMPLINGMODE }); t.wrapU = t.wrapV = B.Texture.CLAMP_ADDRESSMODE; return t; };
+      stage.frame = rt('frame', w, h, true); if (on.LINE) stage.frame.createDepthStencilTexture(0, false, false, 1); else stage.frame.samples = 4;   // контуру нужна глубина кадра, с ней сглаживание делает сам шейдер
+      if (on.GLOW) stage.half = [4, 4, 10, 10].map((q, i) => rt('soft' + i, w / q, h / q, false));
+    }
+    return true;
+  }
+  function drop() { if (stage.frame) { cam.outputRenderTarget = null; stage.frame.dispose(); for (const t of stage.half) t.dispose(); stage.frame = null; stage.half = []; } stage.key = ''; return false; }
+  scene.onBeforeRenderObservable.add(() => { cam.outputRenderTarget = stageFor() ? stage.frame : null; });
+  scene.onAfterRenderObservable.add(() => {
+    if (!cam.outputRenderTarget || !stage.frame) return; const E = stage.draw, F = stage.frame, w = engine.getRenderWidth(true), h = engine.getRenderHeight(true), run = (p, to, set) => { const o = p.onApplyObservable.add(() => set(p.effect)); E.render(p, to); p.onApplyObservable.remove(o); };
+    if (engine._currentRenderTarget) engine.unBindFramebuffer(engine._currentRenderTarget);   // кадр закончен: дальше рисуем уже с него, а не в него
+    engine.setAlphaMode(0); const night = Math.min(1, eyeGlow);
+    if (GFX.glow) { const [a, b, c, d] = stage.half, sx = 1 / a.getRenderWidth(), sy = 1 / a.getRenderHeight(), tx = 1 / c.getRenderWidth(), ty = 1 / c.getRenderHeight();
+      run(stage.bright, a, e => { e.setTexture('src', F); e.setFloat4('px', 1 / w, 1 / h, .97 - .13 * night, .9 + .4 * night); }); run(stage.blur, b, e => { e.setTexture('src', a); e.setFloat4('px', sx, 0, 0, 0); }); run(stage.blur, a, e => { e.setTexture('src', b); e.setFloat4('px', 0, sy, 0, 0); });
+      run(stage.blur, c, e => { e.setTexture('src', a); e.setFloat4('px', tx, 0, 0, 0); }); run(stage.blur, d, e => { e.setTexture('src', c); e.setFloat4('px', 0, ty, 0, 0); }); run(stage.blur, c, e => { e.setTexture('src', d); e.setFloat4('px', tx * 1.7, 0, 0, 0); }); }
+    run(stage.out, null, e => { e.setTexture('frame', F); if (GFX.glow) { e.setTexture('soft', stage.half[0]); e.setTexture('wideSoft', stage.half[2]); } if (GFX.line) e._bindTexture('depths', F.depthStencilTexture);
+      const n = cam.minZ, f = cam.maxZ; e.setFloat4('px', 1 / w, 1 / h, Math.max(1, pixelRatio * .75), 0); e.setFloat4('power', GFX.color / 100, GFX.glow / 100 * (.6 + 1.1 * night), GFX.line / 100, night); e.setFloat4('lens', (f + n) / (f - n), (f - n) / (2 * f * n), 0, 0); }); engine.unbindAllTextures();   // иначе буфер кадра остаётся подключён как текстура, пока в него же рисуют
+  });
+  // ── ползунки
+  function saveGfx() { try { localStorage.setItem('goose-gfx-1', JSON.stringify({ ...GFX, chosen: gfxChosen })); } catch {} }
+  function setGfx(k, v, byHand = true) {
+    v = Math.round(Math.max(0, Math.min(100, v)) / 5) * 5; const flip = !GFX[k] !== !v; GFX[k] = v; if (byHand) gfxChosen = true; if (flip && (k === 'wind' || k === 'water')) for (const p of plugins) p.markAllDefinesAsDirty(); const q = $('knob-' + k); if (!q) return;
+    q.style.setProperty('--v', v); q.setAttribute('aria-valuenow', v); q.setAttribute('aria-valuetext', v ? v + '%' : 'Выключено'); q.nextSibling.textContent = v ? v + '%' : 'Выкл';
+  }
+  for (const k in GFX) {
+    const row = document.createElement('div'); row.className = 'knob'; row.innerHTML = `<span>${GFX_NAMES[k]}</span><div class="bar" id="knob-${k}" role="slider" tabindex="0" aria-label="${GFX_NAMES[k]}" aria-valuemin="0" aria-valuemax="100"><i></i><u></u></div><span></span>`; $('knobs').append(row); const bar = row.children[1]; let held = null;
+    const at = e => { const b = bar.getBoundingClientRect(), pad = 13; setGfx(k, (turned ? (e.clientY - b.top - pad) / (b.height - pad * 2) : (e.clientX - b.left - pad) / (b.width - pad * 2)) * 100); };   // при повороте экрана ползунок идёт вдоль другой оси
+    bar.addEventListener('pointerdown', e => { e.preventDefault(); held = e.pointerId; try { bar.setPointerCapture(held); } catch {} at(e); }); bar.addEventListener('pointermove', e => { if (e.pointerId === held) at(e); }); for (const t of ['pointerup', 'pointercancel']) bar.addEventListener(t, e => { if (e.pointerId === held) { held = null; saveGfx(); } });
+    bar.addEventListener('keydown', e => { const d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); setGfx(k, GFX[k] + d); saveGfx(); } }); setGfx(k, GFX[k], false);
+  }
+  const openGfx = on => { $('gfx').hidden = !on; app.classList.toggle('tuning', on); if (!on) saveGfx(); showOff(); };
+  let before = null; const showOff = () => { $('gfxoff').textContent = Object.values(GFX).some(v => v) ? 'Выключить всё' : 'Включить всё'; };
+  $('tune').addEventListener('click', () => openGfx(true)); $('tune2').addEventListener('click', () => openGfx(true)); $('gfxok').addEventListener('click', () => openGfx(false));
+  $('gfxoff').addEventListener('click', () => { const on = Object.values(GFX).some(v => v); if (on) before = { ...GFX }; for (const k in GFX) setGfx(k, on ? 0 : before?.[k] || 60); saveGfx(); showOff(); }); $('knobs').addEventListener('pointerup', () => setTimeout(showOff));
+  function relief() { if (gfxChosen) return false; const k = ['line', 'glow', 'color'].find(q => GFX[q] > 0); if (!k) return false; setGfx(k, 0, false); saveGfx(); return true; }   // телефон не тянет: по одному снимаем тяжёлые эффекты, если игрок сам ничего не настраивал
+
   // ───────── Цикл отрисовки, FPS и подстройка чёткости ─────────
   let clock = 0, frames = 0, slow = 0;
   const loop = () => {
@@ -3328,13 +3446,13 @@ function start(saved) {
     if (clock > 500) {
       const fps = frames * 1000 / clock; $('fps').textContent = Math.round(fps) + ' FPS'; clock = frames = 0;
       slow = fps < 40 ? slow + 1 : 0;
-      if (slow >= 5 && pixelRatio > .9) { pixelRatio *= .8; engine.setHardwareScalingLevel(1 / pixelRatio); slow = 0; }
+      if (slow >= 5 && relief()) slow = 0; else if (slow >= 5 && pixelRatio > .9) { pixelRatio *= .8; engine.setHardwareScalingLevel(1 / pixelRatio); slow = 0; }
     }
   };
   engine.runRenderLoop(loop);
   scene.executeWhenReady(() => $('load').remove());
   // для экспериментов в консоли: demo.scene, demo.doors, demo.player
-  window.demo = { get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
+  window.demo = { get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
 }
 </script>
 </body>
