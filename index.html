@@ -2410,13 +2410,13 @@ function start(saved) {
   let viewW = innerWidth, viewH = innerHeight;
   function measure() {
     viewW = innerWidth; viewH = innerHeight; if (navigator.standalone !== true) return false; const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), tallPhone = viewW < viewH, W = tallPhone ? a : b, H = tallPhone ? b : a, dx = W - viewW, dy = H - viewH;
-    if (dx < 0 || dy < 0 || dx > 130 || dy > 130 || !(dx || dy)) return false; viewW = W; viewH = H; return true;   // большая разница – это половина экрана на iPad, её не трогаем
+    if (dx < 0 || dy < 0 || dx > 130 || dy > 130) return false; viewW = W; viewH = H; return true;   // и когда высота уже верная, поправку не снимаем: иначе iPhone снова её занизит, и край экрана замигает. Большая разница – это половина экрана на iPad, её не трогаем
   }
   function resize() {
-    const short = measure(), w = viewW, h = viewH; root.classList.toggle('tall', short); for (const el of [root, document.body]) { el.style.width = short ? w + 'px' : ''; el.style.height = short ? h + 'px' : ''; }
+    const short = measure(), w = viewW, h = viewH; root.classList.toggle('tall', short); for (const el of [root, document.body]) for (const [k, v] of [['width', w], ['height', h]]) { const t = short ? v + 'px' : ''; if (el.style[k] !== t) el.style[k] = t; }
     turned = wide && touchDevice && w < h;
     app.classList.toggle('turn', turned); app.classList.toggle('wide', wide);
-    app.style.cssText = turned ? `left:${w}px;width:${h}px;height:${w}px` : short ? `inset:0 auto auto 0;width:${w}px;height:${h}px` : '';
+    const css = turned ? `left:${w}px;width:${h}px;height:${w}px` : short ? `inset:0 auto auto 0;width:${w}px;height:${h}px` : ''; if (app.dataset.css !== css) app.style.cssText = app.dataset.css = css;
     if (scrollX || scrollY) scrollTo(0, 0);                                // после поворота браузер иногда оставляет страницу сдвинутой
     engine.resize(); cam.fov = baseFov = app.clientWidth < app.clientHeight ? 1.2 : .9;
   }
