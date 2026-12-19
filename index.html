@@ -2157,11 +2157,12 @@ function start(saved) {
   layer.addEventListener('pointerdown', e => {
     e.preventDefault(); hideHint();
     const p = point(e), onBase = Math.hypot(p.x - stickEl.offsetLeft - 62, p.y - stickEl.offsetTop - 62) < 80;
-    if (stick.id === null && (onBase || (e.pointerType !== 'mouse' && p.x < app.clientWidth * .45))) {
+    // новый палец слева всегда забирает джойстик: прежний мог остаться от касания, которое перехватил браузер
+    if ((stick.id === null || e.pointerType === 'touch') && (onBase || (e.pointerType !== 'mouse' && p.x < app.clientWidth * .45))) {
       // плавающий джойстик: центр там, где коснулся палец
-      stick.id = e.pointerId; stick.t = e.timeStamp; stick.far = 0; stick.px = p.x; stick.py = p.y; stick.cx = Math.max(70, p.x); stick.cy = Math.min(app.clientHeight - 70, p.y);
+      resetStick(); stick.id = e.pointerId; stick.t = e.timeStamp; stick.far = 0; stick.px = p.x; stick.py = p.y; stick.cx = Math.max(70, p.x); stick.cy = Math.min(app.clientHeight - 70, p.y);
       stickEl.style.cssText = `left:${stick.cx - 62}px;top:${stick.cy - 62}px;bottom:auto`; Object.assign($('run').style, { left: stick.cx - 32 + 'px', top: stick.cy - 138 + 'px', bottom: 'auto' }); moveStick(e);   // кнопка бега всегда над джойстиком
-    } else if (look.id === null) { look.id = e.pointerId; look.x = p.x; look.y = p.y; }
+    } else if (look.id === null || e.pointerType === 'touch') { look.id = e.pointerId; look.x = p.x; look.y = p.y; }
     else return;
     try { layer.setPointerCapture(e.pointerId); } catch {}
   });
@@ -2187,6 +2188,17 @@ function start(saved) {
     if (e.type === 'pointerup' && e.pointerId === stick.id && mode === 'play' && stick.far < 14 && e.timeStamp - stick.t < 280) tapShot = .35;
     if (e.pointerId === stick.id) resetStick(); if (e.pointerId === look.id) look.id = null; };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) layer.addEventListener(t, release);
+  // Если палец задел панель браузера, сигнал «отпущен» может не прийти. Поэтому ещё три проверки:
+  const letGo = id => { if (id === fireId) { firing = false; fireId = null; } if (id === stick.id) resetStick(); if (id === look.id) look.id = null; };
+  const letAllGo = () => { firing = false; fireId = look.id = null; resetStick(); };
+  const fingers = new Map(), fresh = [];                                   // номер касания → номер указателя: в браузере это разные числа
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; if (e.isPrimary) { letAllGo(); fresh.length = 0; } fresh.push(e.pointerId); }, true);   // 1) первый палец на экране – значит, старых уже нет
+  document.addEventListener('touchstart', e => { for (const t of e.changedTouches) if (fresh.length) fingers.set(t.identifier, fresh.shift()); }, { capture: true, passive: true });
+  for (const n of ['touchend', 'touchcancel']) document.addEventListener(n, e => {   // 2) касание закончилось, а указатель об этом не узнал
+    const ended = [...e.changedTouches].map(t => t.identifier); setTimeout(() => { for (const i of ended) { if (fingers.has(i)) letGo(fingers.get(i)); fingers.delete(i); } if (!fingers.size && !fresh.length) letAllGo(); });
+  }, { capture: true, passive: true });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => letGo(e.pointerId));   // 3) палец отпустили не над игрой
+  for (const n of ['fullscreenchange', 'webkitfullscreenchange', 'visibilitychange']) document.addEventListener(n, letAllGo); addEventListener('pagehide', letAllGo);
   for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
   document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   addEventListener('keydown', e => { keys[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); if (e.code === 'KeyE' && !e.repeat && !paused) action(); if (e.code === 'KeyQ' && !e.repeat && !paused) swapWeapon(); if (e.code === 'KeyF' && !e.repeat && !paused) usePerk(); if (e.code === 'KeyC' && !e.repeat && !paused) changeSeat(); if (e.code === 'KeyZ' && !e.repeat && !paused && mode === 'play') setZoom(!zoomed); if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) setPause(!paused); hideHint(); });
