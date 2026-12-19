@@ -43,7 +43,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #zoom{position:absolute;right:calc(140px + var(--r));bottom:calc(108px + var(--b));width:60px;height:60px;padding:0;border-radius:50%;background:var(--paper);display:grid;place-items:center;box-shadow:0 4px 0 #b8ab95}
 #zoom svg{width:30px;fill:none;stroke:currentColor;stroke-width:2}#zoom[hidden],#scope[hidden]{display:none}
 #scope{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#111,#111) center/1.5px min(84vw,84vh) no-repeat,linear-gradient(#111,#111) center/min(84vw,84vh) 1.5px no-repeat,radial-gradient(circle at center,#0000 min(41vw,41vh),#080808 min(42vw,42vh))}
-#swap svg{width:32px;fill:currentColor}#swap[hidden]{display:none}
+#swap svg{width:32px;fill:currentColor}#swap[hidden],#reload[hidden]{display:none}
+#reload{position:absolute;right:calc(42px + var(--r));bottom:calc(256px + var(--b));width:52px;height:52px;padding:0;border-radius:50%;background:var(--paper);display:grid;place-items:center;box-shadow:0 4px 0 #b8ab95}#reload svg{width:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#fire.load{background:linear-gradient(to top,#2f7f8c calc(var(--h)*100%),#4a4340 0);box-shadow:0 5px 0 #2a2422}
 #fire:active{transform:translateY(4px);box-shadow:0 1px 0 #7d1d10}
 #aim{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px;border:2px solid #fff;border-radius:50%;pointer-events:none;filter:drop-shadow(0 0 1px #000)}
 #aim::after{content:"";position:absolute;inset:13px;border-radius:50%;background:currentColor;color:#fff}
@@ -60,7 +61,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #perk{right:calc(128px + var(--r));bottom:calc(180px + var(--b));--c:#f2b233}#perk.on{background:radial-gradient(circle,#ffe08a 23px,#0000 24px),conic-gradient(var(--c) calc(var(--k)*360deg),#2b171280 0)}
 #seat{right:calc(136px + var(--r));bottom:calc(104px + var(--b));width:68px;height:68px;background:var(--paper);border:4px solid #3f8fb5}
 #fire.warm{background:linear-gradient(to top,#6d0f06 calc(var(--h)*100%),#d8402b 0)}#fire.hot{background:linear-gradient(to top,#a8480c calc(var(--h)*100%),#4a4340 0);box-shadow:0 5px 0 #2a2422}
-#app.driver #fire,#app:is(.driver,.gunner) #swap,#app.boating #zoom{display:none}
+#app.driver #fire,#app:is(.driver,.gunner) :is(#swap,#reload),#app.boating #zoom{display:none}
 #bossbar{position:absolute;left:50%;top:calc(194px + var(--t));transform:translateX(-50%);width:min(340px,70%);height:26px;border-radius:8px;overflow:hidden;background:#2b1712b3;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;pointer-events:none}
 #bossbar i{position:absolute;inset:0;background:#8f1230;transform-origin:0 0}#bossbar b{position:relative}#bossbar[hidden],#app:not(.play) :is(#run,#perk,#seat,#bossbar),#app:is(.cut,.paused) :is(#run,#perk,#seat,#bossbar){display:none!important}
 #app.boss:not(.cut) #hint{top:calc(228px + var(--t))}
@@ -83,19 +84,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #join{display:flex;gap:10px;justify-content:center}#code{width:140px;height:52px;padding:0 8px;border:2px solid #b9a98e;border-radius:14px;background:#fff;color:var(--ink);font:700 20px/1 "Golos Text",system-ui,sans-serif;text-align:center;touch-action:manipulation;-webkit-user-select:text;user-select:text}
 #games{display:grid;grid-template-columns:auto auto;gap:6px 18px;margin:0;padding:0;list-style:none;text-align:left}#games li{display:flex;gap:8px;align-items:center}#games i{flex:none;width:16px;height:16px;border-radius:50%;border:2px dashed #b9a98e}#games .off{opacity:.55}#coopinfo:empty{display:none}
 @media(min-aspect-ratio:1/1){#app:not(.turn) #coop .card{max-width:640px}#app:not(.turn) #room{flex-direction:row;gap:36px}}#app.turn #coop .card{max-width:640px}#app.turn #room{flex-direction:row;gap:36px}
-#app.downed :is(#fire,#swap,#zoom,#act,#stick,#run,#perk,#aim){display:none}
+#app.downed :is(#fire,#reload,#swap,#zoom,#act,#stick,#run,#perk,#aim){display:none}
 #hurt{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#d8202000 35%,#d82020c0)}
 #lives{display:flex;gap:5px;align-items:center;font-weight:700}#lives svg{width:17px;fill:#ffd21f}
 #app:not(.paused) #fps{display:none}
 #info span{padding:6px 10px;border-radius:8px;background:#2b1712b3;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
-#app:not(.play) :is(#stick,#fire,#swap,#zoom,#scope,#act,#info,#aim,#hint),#app:not(.menu) #menu,#app:not(.scene) :is(#skip,#sub){display:none!important}
-#app.cut :is(#stick,#fire,#swap,#zoom,#scope,#act,#aim,#info,#clock,#pause,#hatbar,#hurt){display:none!important}
+#app:not(.play) :is(#stick,#fire,#reload,#swap,#zoom,#scope,#act,#info,#aim,#hint),#app:not(.menu) #menu,#app:not(.scene) :is(#skip,#sub){display:none!important}
+#app.cut :is(#stick,#fire,#reload,#swap,#zoom,#scope,#act,#aim,#info,#clock,#pause,#hatbar,#hurt){display:none!important}
 #app.cut.cut #hint{top:auto!important;bottom:calc(11% + 8px)!important}
 #aim.bomb{border-color:#ff9a1f;border-style:dashed}
 #app:is(.scene,.cut)::before,#app:is(.scene,.cut)::after{content:"";position:absolute;left:0;right:0;height:9%;background:#120a08;pointer-events:none}
 #app:is(.scene,.cut)::before,#app:is(.scene,.cut)::after{z-index:1}#top,#skip,#sub,#over,#pausebox,#trip{z-index:3}
 /* в игре на экране только нужное: звук – в паузе */
-#app.play:not(.paused) #snd,#app:not(.play) :is(#pause,#clock),#app.paused :is(#pause,#hint,#act,#fire,#swap,#zoom,#scope,#stick,#aim){display:none!important}
+#app.play:not(.paused) #snd,#app:not(.play) :is(#pause,#clock),#app.paused :is(#pause,#hint,#act,#fire,#reload,#swap,#zoom,#scope,#stick,#aim){display:none!important}
 #app.paused #top{z-index:3}
 @media(min-aspect-ratio:1/1){#app:not(.turn) #info{left:calc(190px + var(--l));top:calc(19px + var(--t))}}
 #app.turn #bossbar{top:calc(120px + var(--t))}@media(min-aspect-ratio:1/1){#app:not(.turn) #bossbar{top:calc(120px + var(--t))}#app:not(.turn) #info{right:calc(70px + var(--r))}}
@@ -146,6 +147,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="aim"></div>
 <button id="act" disabled>Действие</button>
 <button id="zoom" hidden aria-label="Оптический прицел"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
+<button id="reload" hidden aria-label="Перезарядить"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg></button>
 <button id="swap" hidden aria-label="Следующее оружие"></button>
 <button id="fire"><span></span><small></small></button>
 <button id="run" class="ring" aria-label="Бег"><svg viewBox="0 0 24 24"><circle cx="15.5" cy="4" r="2.3"/><path d="M6 9l4-3 4 1 2 3 3 1-.6 2-4-1-1-1.500-1.600 3.500 3.200 2.500V22h-2v-4.500L10 15.500 8.500 18 3 19l-.4-2 4.400-1 2.600-6-1.600 1L7 14l-2-.6z"/></svg></button>
@@ -1283,6 +1285,10 @@ function start(saved) {
   piece(gun, GUN_PARTS);
   const muzzle = new B.TransformNode('muzzle', scene); muzzle.parent = gun; muzzle.position.set(0, -.25, .068);
   armL.up.rotation.z = -.1; armR.up.rotation.z = .1;
+  // Нога для удара от первого лица: живёт в системе камеры
+  const boot = new B.TransformNode('boot', scene); { const shin = new B.TransformNode('shin', scene); shin.parent = boot; shin.position.set(0, -.1, -.03); shin.rotation.x = .62; piece(shin, [['cap', [.07, .62], [0, -.36, 0], C.jeans], ['cyl', [.17, .07], [0, -.06, 0], '#2a3850']]); piece(boot, [['ball', [.16, .17, .2], [0, -.1, 0], C.shoe], ['ball', [.18, .34, .16], [0, .04, .03], C.shoe], ['ball', [.175, .2, .15], [0, .17, .05], C.shoe], ['box', [.185, .42, .04], [0, .05, .12], '#b98a5a'], ...[0, .05, .1].map(y => ['box', [.11, .016, .016], [0, y, -.055], '#c8402c'])]); boot.setEnabled(false); }
+  const arcMat = material('arc', null); arcMat.disableLighting = true; arcMat.emissiveColor = hex('#e8f6ff'); arcMat.backFaceCulling = false; arcMat.disableDepthWrite = true; arcMat.alphaMode = B.Engine.ALPHA_ADD; arcMat.alpha = .99;
+  const arcMesh = (() => { const P = [], K = [], I = [], n = 22; for (let i = 0; i <= n; i++) { const k = i / n, a = -1.15 + 2.3 * k, w = Math.sin(k * Math.PI) ** .7; for (const [R, al] of [[1.02 - .34 * w, 0], [1.02 - .05 * w, .75 * k], [1.05, k], [1.07, 0]]) { P.push(Math.sin(a) * R, 0, Math.cos(a) * R); K.push(.8 + .2 * k, .93, 1, al * w); } if (i) for (let j = 0; j < 3; j++) { const a = (i - 1) * 4 + j, b = a + 4; I.push(a, a + 1, b, b, a + 1, b + 1); } } const m = new B.Mesh('arc', scene), v = new B.VertexData(); v.positions = P; v.colors = K; v.indices = I; v.normals = P.map((_, i) => i % 3 === 1 ? 1 : 0); v.applyToMesh(m); m.hasVertexAlpha = true; m.material = arcMat; m.metadata = {}; m.applyFog = false; m.alphaIndex = 9; m.setEnabled(false); return m; })();
 
   // ───────── Гусь: тело, лапа и крыло – по одной модели, все гуси собраны из экземпляров (instances) ─────────
   const gooseMat = material('goose', null, 5);
@@ -1561,6 +1567,8 @@ function start(saved) {
   }
   let rustleVol = 1;
   const SOUNDS = {
+    thump() { tone('sine', 150, 46, .2, .55); burst(700, 240, .12, .9, 0, .7); burst(2200, 900, .05, .35); }, slash() { burst(1500, 5200, .13, .5, 0, 1.6); burst(4200, 1800, .12, .22, .07, 2); }, cut() { burst(5200, 1600, .09, .7, 0, 1.4); tone('triangle', 900, 300, .07, .2); burst(600, 260, .1, .5, .02); },
+    magout() { burst(2400, 1300, .05, .4, 0, 2.5); tone('square', 320, 210, .04, .1, .02); burst(900, 500, .08, .25, .16, 1.5); }, magin() { burst(1500, 800, .06, .55, 0, 2); tone('square', 180, 120, .05, .16, .01); }, cock() { burst(3000, 1500, .04, .45, 0, 3); burst(2000, 1000, .05, .5, .09, 2.5); }, dry() { burst(3400, 2400, .03, .35, 0, 4); },
     rattle() { burst(2200, 900, .07, .5 * rattleVol, 0, 2); burst(500, 260, .12, .6 * rattleVol, .02, 1.4); tone('square', 190, 120, .05, .1 * rattleVol, .07); }, drip() { const f = 900 + Math.random() * 700; for (const [d, v] of [[0, .1], [.19, .045], [.37, .02]]) tone('sine', f, f * 1.6, .07, v, d); },
     crunch() { burst(2600 + Math.random() * 600, 1300, .09, .16, 0, 1.4); burst(900, 500, .07, .12, .03, 1.2); }, gust() { const v = SNOW.s * .42, f = 320 + Math.random() * 260; burst(f, f * 1.8, 1.5, v, 0, 1.6); burst(f * 2.4, f * 1.3, 1.9, v * .5, .4, 2.5); },
     wade() { burst(900, 380, .2, .3, 0, 1.1); burst(1500, 700, .1, .12, .12, 1.5); }, frog() { const f = 120 + Math.random() * 70, v = .05 + Math.random() * .07, n = 2 + Math.random() * 3 | 0; for (let i = 0; i < n; i++) { tone('sawtooth', f * 1.5, f, .1, v, i * .17); tone('square', f * 3.1, f * 2.6, .07, v * .4, i * .17); } },
@@ -1743,14 +1751,16 @@ function start(saved) {
     return { kind, node, spin, on: false, t: 0 };
   }
   const ICON = { pistol: '<svg viewBox="0 0 24 24"><path d="M2 6h19v5h-8l-1 3H9l-2 6H3l2-9H2z"/></svg>', fists: '<svg viewBox="0 0 24 24"><path d="M5 9a2 2 0 0 1 4-.5V7a2 2 0 0 1 4 0v.5a2 2 0 0 1 4 .5v1a2 2 0 0 1 3 1.5V15c0 3-2 4-3 5v1H8v-2c-2-1.5-3-3-3-5z"/></svg>', ammo: '<svg viewBox="0 0 24 24"><path d="M5 20V9q0-4 2-6q2 2 2 6v11zM10 20V9q0-4 2-6q2 2 2 6v11zM15 20V9q0-4 2-6q2 2 2 6v11z"/></svg>' };
-  ICON.rifle = '<svg viewBox="0 0 24 24"><path d="M1 13l7-2V9h7v1h8v2h-9l-2 2H9l-2 4H4l1-3-4 2z"/></svg>'; ICON.knife = '<svg viewBox="0 0 24 24"><path d="M21 2C13 4 8 9 6 14l4 4C15 15 20 10 21 2zM5 15l4 4-3.5 3.5-4-4z"/></svg>';
+  ICON.rifle = '<svg viewBox="0 0 24 24"><path d="M1 13l7-2V9h7v1h8v2h-9l-2 2H9l-2 4H4l1-3-4 2z"/></svg>'; ICON.knife = '<svg viewBox="0 0 24 24"><path d="M22 1C17 8 13 12 8.500 15.500L7 14C12 10 17 6 22 1zM5.500 13l5.500 5.500-1.200 1.200L4.300 14.200zM5 16.500L7.500 19l-4 4L1 20.500z"/></svg>';
+  ICON.fists = '<svg viewBox="0 0 24 24"><path d="M3 3h6l1.500 8 7 4.500 4-1.500 1.500 5.500-5 2.500H15l-9-6z"/></svg>';
   ICON.dynamite = '<svg viewBox="0 0 24 24"><path d="M4 9h4v13H4zM10 9h4v13h-4zM16 9h4v13h-4zM12 8c0-4 3-5 6-4l1-3 1 3 3 0-3 2 0 2-2-2c-2-1-4 0-4 2z"/></svg>'; ICON.remote = '<svg viewBox="0 0 24 24"><path d="M7 8h10v14H7zM15 2h2v5h-2z"/><circle cx="12" cy="13" r="3" fill="#ff4a3a"/></svg>';
   ICON.shotgun = '<svg viewBox="0 0 24 24"><path d="M1 12l8-3h14v2H12v1h11v2H11l-2 1-6 4-2-3z"/></svg>';
   // Модели смотрят вдоль руки (-Y), как и пистолет
   const SHOTGUN_PARTS = [['box', [.05, .26, .09], [0, .2, .0], '#8a4a24'], ['box', [.052, .02, .12], [0, .33, -.01], '#2a2422'], ['box', [.055, .2, .08], [0, -.01, .045], '#8c949c'], ...[-.021, .021].flatMap(x => [['cap', [.021, .68], [x, -.42, .07], '#33383d'], ['ball', [.03, .012, .03], [x, -.76, .07], '#0c0d0f']]), ['box', [.07, .24, .05], [0, -.28, .035], '#8a4a24'], ['box', [.01, .015, .02], [0, -.73, .1], '#f2b233'], ['box', [.012, .06, .03], [0, .02, -.02], '#23262a']];
   const RIFLE_PARTS = [['box', [.045, .3, .08], [0, .2, .015], '#7a4a2a'], ['box', [.05, .02, .12], [0, .35, .0], '#2a2422'], ['box', [.045, .32, .07], [0, -.08, .05], '#3c443c'], ['box', [.042, .34, .05], [0, -.38, .04], '#7a4a2a'], ['cap', [.013, .72], [0, -.72, .066], '#23262a'], ['cap', [.02, .08], [0, -1.06, .066], '#16181b'],
     ['cap', [.026, .28], [0, -.06, .135], '#16181b'], ['cap', [.034, .06], [0, -.19, .135], '#16181b'], ['box', [.015, .03, .05], [0, -.12, .1], '#16181b'], ['box', [.015, .03, .05], [0, .02, .1], '#16181b'], ['box', [.032, .05, .12], [0, .03, -.03], '#5f3a20'], ['ball', [.03, .03, .03], [.05, -.02, .07], '#c9d0d4']];
-  const KNIFE_PARTS = [['box', [.032, .14, .04], [0, .0, .0], '#4a2c1d'], ['box', [.05, .02, .07], [0, -.075, 0], '#8c949c'], ['box', [.01, .22, .045], [0, -.19, .003], '#dfe6ea'], ['ball', [.01, .12, .043], [0, -.3, .003], '#dfe6ea']];
+  const KNIFE_PARTS = [['box', [.034, .3, .03], [0, .09, 0], '#2b2430'], ...[-.02, .04, .1, .16, .22].map(y => ['box', [.038, .022, .034], [0, y, 0], '#c8402c']), ['box', [.04, .03, .036], [0, .25, 0], '#d6a23a'], ['box', [.1, .016, .1], [0, -.07, 0], '#d6a23a'],
+    ...Array.from({ length: 15 }, (_, i) => { const y = -.105 - i * .05, z = .00036 * i * i; return [['box', [.013, .056, .036], [0, y, z], '#c3ced6'], ['box', [.006, .056, .016], [0, y, z - .021], '#ffffff']]; }).flat(), ['box', [.01, .04, .024], [0, -.845, .078], '#eef4f7']];   // рукоять, гарда и изогнутый клинок
   const STICK_PARTS = [...[[-.034, 0], [.034, 0], [0, .055]].flatMap(([x, z]) => [['cap', [.033, .27], [x, 0, z], '#c8321f'], ['cap', [.012, .07], [x, .15, z], '#e8dcc0']]), ['box', [.15, .035, .14], [0, .05, .018], '#2a2422'], ['box', [.15, .035, .14], [0, -.05, .018], '#2a2422'], ['box', [.06, .08, .03], [0, 0, .1], '#39452a'], ['ball', [.02, .02, .02], [0, .02, .118], '#ff4a3a']];
   const REMOTE_PARTS = [['box', [.1, .05, .17], [0, 0, .03], '#33373d'], ['ball', [.055, .04, .055], [0, .03, .05], '#ff3b2e'], ['cap', [.006, .16], [.035, 0, .19], '#c9d0d4'], ['box', [.06, .012, .02], [0, .027, -.02], '#f2b233']].map(q => q[0] === 'cap' && q[1][0] === .006 ? ['box', [.01, .01, .16], q[2], q[3]] : q);
   const pistolItem = makeItem('pistol', GUN_PARTS, 1.7);
@@ -1791,7 +1801,7 @@ function start(saved) {
   const columnMat = material('column', null); columnMat.disableLighting = true; columnMat.emissiveColor = hex('#ffe6a0'); columnMat.alpha = .3; columnMat.backFaceCulling = false;
   const stoneItems = Array.from({ length: STONES }, () => { const q = makeItem('stone', STONE_PARTS, 1.3); q.column = B.MeshBuilder.CreateCylinder('column', { diameterBottom: .5, diameterTop: .05, height: 7, tessellation: 10, cap: B.Mesh.NO_CAP }, scene); q.column.parent = q.node; q.column.position.y = 3.5; q.column.material = columnMat; q.column.metadata = {}; q.column.applyFog = false; return q; });
   const stones = { held: 0, placed: 0, statues: ALTAR.spots.map(([x, z]) => { const n = new B.TransformNode('statue', scene); n.position.set(x, ALTAR.y + .72, z); n.rotation.y = Math.atan2(ALTAR.x - x, ALTAR.z - z); n.scaling.setAll(1.25); piece(n, STONE_PARTS); n.setEnabled(false); return n; }) };
-  const rifleItem = makeItem('rifle', RIFLE_PARTS, 1.1), knifeItem = makeItem('knife', KNIFE_PARTS, 1.8), stickItem = makeItem('dynamite', STICK_PARTS, 1.2);
+  const rifleItem = makeItem('rifle', RIFLE_PARTS, 1.1), knifeItem = makeItem('knife', KNIFE_PARTS, 1.15), stickItem = makeItem('dynamite', STICK_PARTS, 1.2);
   const PEAK_SPOTS = [[-3, 41, .05], [1, 37.5, .05], [-8, 42, .05]];       // вершина горы
   const HOUSE_SPOTS = [[[-30.1, 5.1, .8], [-35.4, 7.9, .68], [-32.2, 4, .06], [-36.3, 3.6, .6]], [[30.1, 2.3, .48], [32.2, 4.05, .95], [36.2, 2.8, .66], [36.4, -1.9, .79]]];   // хижина и дача
   const SHOTGUN_SPOTS = [[62.6, 20.5, .05], [57, 19.5, .05], [51.4, 23, .05]];   // дробовик – у причала
@@ -1837,21 +1847,30 @@ function start(saved) {
   }
 
   // ───────── Оружие: новое добавляется строкой в этот список ─────────
-  const WEAPONS = [{ id: 'fists', label: 'Удар' }, { id: 'knife', label: 'Нож' }, { id: 'pistol', label: 'Огонь' }, { id: 'shotgun', label: 'Дробь' }, { id: 'rifle', label: 'Огонь' }, { id: 'dynamite', label: 'Бросить' }, { id: 'lure', label: 'Приманка' }, { id: 'hat', label: 'Шапка' }, { id: 'minigun', label: 'Миниган' }, { id: 'wheel', label: 'Руль' }];   // последние два – только в лодке
+  const WEAPONS = [{ id: 'fists', label: 'Удар' }, { id: 'knife', label: 'Катана' }, { id: 'pistol', label: 'Огонь' }, { id: 'shotgun', label: 'Дробь' }, { id: 'rifle', label: 'Огонь' }, { id: 'dynamite', label: 'Бросить' }, { id: 'lure', label: 'Приманка' }, { id: 'hat', label: 'Шапка' }, { id: 'minigun', label: 'Миниган' }, { id: 'wheel', label: 'Руль' }];   // последние два – только в лодке
   // Баланс стрельбы: range – дальность пули в метрах, aim – до скольких метров работает автонаводка, dmg – урон в тело, head – в голову, pause – секунд между выстрелами
   const GUNS = {
-    pistol: { range: 38, aim: 20, dmg: 34, head: 100, pause: .3, kick: 1, sound: 'shot' },
-    shotgun: { range: 16, aim: 11, dmg: 130, head: 130, pause: .95, kick: 2, sound: 'shotgun', cone: .2 },   // cone – половина угла разлёта дроби, в радианах
-    rifle: { range: 110, aim: 75, dmg: 100, head: 100, pause: 1, kick: 1.8, sound: 'sniper' },
-    minigun: { range: 50, aim: 32, dmg: 17, head: 34, king: 4, pause: .075, kick: .25, sound: 'mini' } };
+    pistol: { range: 38, aim: 20, dmg: 34, head: 100, pause: .24, kick: 1, sound: 'shot', mag: 8, load: 1.15, rise: .5, push: 2.5 },
+    shotgun: { range: 16, aim: 11, dmg: 130, head: 130, pause: .42, kick: 2.4, sound: 'shotgun', cone: .2, mag: 2, load: 1.5, rise: 1.5, push: 15 },   // cone – половина угла разлёта дроби, в радианах
+    rifle: { range: 110, aim: 75, dmg: 100, head: 100, pause: .95, kick: 2.2, sound: 'sniper', mag: 4, load: 2.1, rise: 1.7, push: 9 },
+    minigun: { range: 50, aim: 32, dmg: 17, head: 34, king: 4, pause: .075, kick: .25, sound: 'mini', rise: .09, push: 1.5 } };   // mag – патронов в магазине, load – секунд на перезарядку, rise – подброс прицела, push – сила отбрасывания
   const owned = new Set(['fists']);
   let weapon = 'fists', ammo = 0, punchT = 0, punchSide = 0, shells = 0, buck = 0, sticks = 0, lures = 0, zoomed = false;   // shells – патроны винтовки, sticks – динамит, lures – приманки
   const hold = (parts, pos, size = 1, turn = 0) => { const n = new B.TransformNode('held', scene); n.parent = armR.low; n.position.set(...pos); n.scaling.setAll(size); n.rotation.x = turn; piece(n, parts); n.setEnabled(false); return n; };
-  const HELD = { pistol: gun, shotgun: hold(SHOTGUN_PARTS, [0, -.36, -.02], .8), rifle: hold(RIFLE_PARTS, [0, -.36, -.02], .72), knife: hold(KNIFE_PARTS, [0, -.36, .0], .85), dynamite: hold(STICK_PARTS, [0, -.4, .04], .55), remote: hold(REMOTE_PARTS, [0, -.4, .04], .68), lure: hold(LURE_PARTS, [0, -.4, .05], .28, Math.PI / 2), hat: hold(LOOSE_HAT, [0, -.4, .04], .27, Math.PI / 2) };
+  const HELD = { pistol: gun, shotgun: hold(SHOTGUN_PARTS, [0, -.36, -.02], .8), rifle: hold(RIFLE_PARTS, [0, -.36, -.02], .72), knife: hold(KNIFE_PARTS, [0, -.36, .0], 1), dynamite: hold(STICK_PARTS, [0, -.4, .04], .55), remote: hold(REMOTE_PARTS, [0, -.4, .04], .68), lure: hold(LURE_PARTS, [0, -.4, .05], .28, Math.PI / 2), hat: hold(LOOSE_HAT, [0, -.4, .04], .27, Math.PI / 2) };
+  // ───────── Магазин: запас (ammo, shells, buck) считается вместе с ним, перезарядка только переставляет патроны ─────────
+  const mags = { pistol: 0, rifle: 0, shotgun: 0 }; let loadT = 0, loadRang = 0, emptyT = 0; const stock = id => ({ pistol: ammo, rifle: shells, shotgun: buck })[id] || 0, isGun = id => id in mags;
+  const fillMag = id => mags[id] = Math.min(GUNS[id].mag, stock(id)), canLoad = () => isGun(weapon) && mags[weapon] < GUNS[weapon].mag && stock(weapon) > mags[weapon];
+  function reload() { if (loadT > 0 || !canLoad() || over || revive || downed || intro || paused || cool > .3 || boat.seat === 0 || boat.seat === 1) return; loadT = GUNS[weapon].load; loadRang = 0; setZoom(false); sound('magout'); showWeapon(); }
+  function updateLoad(dt) {
+    if (loadT > 0) { const G = GUNS[weapon], u = 1 - loadT / G.load; if (loadRang < 1 && u > .55) { loadRang = 1; sound('magin'); } if (loadRang < 2 && u > .84) { loadRang = 2; sound('cock'); } $('fire').style.setProperty('--h', u.toFixed(2)); if ((loadT -= dt) <= 0) { loadT = 0; fillMag(weapon); showWeapon(); } return; }
+    if (isGun(weapon) && mags[weapon] <= 0 && stock(weapon) > 0) { if ((emptyT += dt) > .22) reload(); } else emptyT = 0;
+  }
   const hands = () => owned.has('knife') ? 'knife' : 'fists';             // чем драться, когда всё остальное кончилось
   const usable = id => ({ fists: !owned.has('knife'), knife: owned.has('knife'), pistol: owned.has('pistol') && ammo > 0, rifle: owned.has('rifle') && shells > 0, shotgun: owned.has('shotgun') && buck > 0, dynamite: sticks > 0 || charge.state !== 'off', lure: lures > 0, hat: hat.state === 'head' })[id];
   const nextWeapon = () => { const n = WEAPONS.length, i = WEAPONS.findIndex(w => w.id === weapon); for (let k = 1; k < n; k++) { const w = WEAPONS[(i + k) % n]; if (usable(w.id)) return w.id; } return null; };
   function setWeapon(id) {
+    if (id !== weapon) loadT = 0; if (isGun(id) && mags[id] > stock(id)) fillMag(id); pend = null;
     weapon = id; const play = mode === 'play', fists = id === 'fists' && play, shown = id === 'dynamite' && charge.state !== 'off' ? 'remote' : id;
     for (const k in HELD) HELD[k].setEnabled(play && k === shown);
     hatOnHead.setEnabled(!hatMine() && !(play && id === 'hat')); if (play && id === 'hat' && !hatTip) { hatTip = true; say('Киньте шапку на гуся без каски, и остальные набросятся на него', 4500); }
@@ -1861,7 +1880,7 @@ function start(saved) {
   }
   function showWeapon() {
     const next = nextWeapon(), b = $('fire'), planted = weapon === 'dynamite' && charge.state !== 'off'; b.firstChild.textContent = planted ? 'Взорвать' : weapon === 'minigun' && boat.hot ? 'Перегрев' : WEAPONS.find(w => w.id === weapon).label;
-    b.lastChild.textContent = { pistol: ammo, rifle: shells, shotgun: buck, minigun: boat.belts, dynamite: planted ? '' : sticks, lure: lures }[weapon] ?? ''; $('zoom').hidden = weapon !== 'rifle';
+    b.lastChild.textContent = isGun(weapon) ? loadT > 0 ? '…' : `${mags[weapon]}/${Math.max(0, stock(weapon) - mags[weapon])}` : { minigun: boat.belts, dynamite: planted ? '' : sticks, lure: lures }[weapon] ?? ''; b.classList.toggle('load', loadT > 0); $('reload').hidden = loadT > 0 || !canLoad() || boat.seat === 0 || boat.seat === 1; $('zoom').hidden = weapon !== 'rifle';
     $('swap').hidden = !next; if (next) $('swap').innerHTML = ICON[next === 'dynamite' && charge.state !== 'off' ? 'remote' : next];
   }
   function setZoom(on) { zoomed = on && weapon === 'rifle'; $('scope').hidden = !zoomed; $('zoom').style.background = zoomed ? 'var(--accent)' : ''; HELD.rifle.setEnabled(mode === 'play' && weapon === 'rifle' && !zoomed); }
@@ -1880,16 +1899,16 @@ function start(saved) {
       if (q.kind === 'armor') { armor = Math.min(100, armor + 50); score(); say(`Бронежилет! Броня: ${armor}%. Она первой принимает урон`); continue; }
       if (q.kind === 'perk') { const was = perk.held || perk.active; perk.held = q.perk; perk.active = null; showPerk(); sound('perk'); say(`${was ? 'Перк заменён' : 'Перк'}: ${PERKS[q.perk].name.toLowerCase()} – ${PERKS[q.perk].text}. Нажмите его кнопку${touchDevice ? '' : ' или F'}`, 5000); continue; }
       if (q.kind === 'stone') { stones.held++; score(); sound('stone'); say(stones.held + stones.placed === STONES ? 'Все семь каменных гусей найдены! Отнесите их в тронный зал замка' : `Каменный гусь! Найдено: ${stones.held + stones.placed} из ${STONES}. Отнесите в тронный зал замка`, 5000); continue; }
-      if (q.kind === 'shotgun') { owned.add('shotgun'); buck += BUCK; setGun('shotgun'); say(`Дробовик! Патронов: ${buck}. Бьёт сразу всех перед вами, но только вблизи`, 4500); continue; }
+      if (q.kind === 'shotgun') { owned.add('shotgun'); buck += BUCK; fillMag('shotgun'); setGun('shotgun'); say(`Дробовик! Патронов: ${buck}. Бьёт сразу всех перед вами, но только вблизи`, 4500); continue; }
       if (q.kind === 'duck') { ducks++; score(); showWeapon(); say(closed || ducks > 1 ? 'Ещё уточка!' : 'Уточка! Когда портал выдохнется, подойдите и киньте её внутрь', 4500); continue; }
       if (q.kind === 'lure') { lures++; showWeapon(); say('Радужная приманка! Киньте её, и все гуси побегут к ней', 4500); continue; }
-      if (q.kind === 'knife') { owned.add('knife'); if (weapon === 'fists') setGun('knife'); else showWeapon(); say('Нож! Без бронежилета гусь падает с одного удара', 4500); continue; }
-      if (q.kind === 'rifle') { owned.add('rifle'); shells += SHELLS; setGun('rifle'); say(`Снайперская винтовка! Патронов: ${shells}. Пробивает каски и бронежилеты`, 4500); continue; }
+      if (q.kind === 'knife') { owned.add('knife'); if (weapon === 'fists') setGun('knife'); else showWeapon(); say('Катана! Рубит сразу всех перед вами', 4500); continue; }
+      if (q.kind === 'rifle') { owned.add('rifle'); shells += SHELLS; fillMag('rifle'); setGun('rifle'); say(`Снайперская винтовка! Патронов: ${shells}. Пробивает каски и бронежилеты`, 4500); continue; }
       if (q.kind === 'bomb') { owned.add('dynamite'); sticks++; showWeapon(); say(`Отобрали динамит! Связок: ${sticks}`); continue; }
       if (q.kind === 'dynamite') { owned.add('dynamite'); sticks += STICKS; showWeapon(); say(`Динамит, ${STICKS} связок! Бросьте, отбегите и жмите «Взорвать»`, 5000); continue; }
       const extra = q.kind === 'ammo' ? (owned.has('rifle') ? (shells += 2, ', +2 к винтовке') : '') + (owned.has('dynamite') ? (sticks++, ', +1 динамит') : '') + (owned.has('shotgun') ? (buck += 4, ', +4 к дробовику') : '') + (boat.seat >= 0 ? (addBelts(60), ', +60 к минигану') : '') : owned.has('shotgun') ? (buck += 2, ', +2 к дробовику') : '';
       const empty = !ammo, plus = q.kind === 'clip' ? LOOT.rounds : AMMO, rounds = plus < 5 ? 'патрона' : 'патронов'; ammo += plus;
-      if (q.kind === 'pistol') { owned.add('pistol'); setGun('pistol'); say(`Пистолет! Зарядов: ${ammo}. Круглая кнопка рядом с огнём меняет оружие`, 4500); }
+      if (q.kind === 'pistol') { owned.add('pistol'); fillMag('pistol'); setGun('pistol'); say(`Пистолет! Зарядов: ${ammo}. Круглая кнопка рядом с огнём меняет оружие`, 4500); }
       else { if (owned.has('pistol') && empty && ['fists', 'knife'].includes(weapon)) setGun('pistol'); else showWeapon(); say(owned.has('pistol') ? `+${plus} ${rounds}${extra}` : `+${plus} ${rounds}${extra}. К ним нужен пистолет`); }
     }
   }
@@ -2187,16 +2206,30 @@ function start(saved) {
       f.node.rotation.x += dt * 9;
     }
   }
-  const FISTS = { damage: 50, reach: 1.6, pause: .36, stun: .8, max: 3 };   // урон в процентах, дальность, пауза, отбрасывание, сколько гусей задевает
-  const KNIFE = { damage: 100, reach: 1.8, pause: .42, stun: .9, max: 2 };
+  // damage – урон в процентах, reach – дальность, arc – половина угла в радианах, max – скольких задевает, push – сила отбрасывания, hit – через сколько секунд удар доходит, time – длина движения
+  const KICK = { damage: 25, reach: 2.1, pause: .62, stun: 1.1, max: 4, arc: .75, push: 17, hit: .13, time: .42 };
+  const KATANA = { damage: 50, reach: 2.7, pause: .5, stun: .7, max: 8, arc: 1.3, push: 6, hit: .09, time: .34 };
+  let pend = null, hitStop = 0;                                              // pend – удар в пути; hitStop – мгновение, когда всё замирает от попадания
   function punch() {
-    const M1 = weapon === 'knife' ? KNIFE : FISTS; cool = M1.pause; punchT = .24; meP.noise = 1; ev('p'); punchSide = weapon === 'knife' ? 1 : punchSide ^ 1; sound('swing'); const P = player.position, arc = difficulty === 'hard' ? .6 : .9;
-    const near = geese.filter(d => d.state === 'run' && d.t > .4).map(d => ({ d, x: d.node.position.x - P.x, z: d.node.position.z - P.z })).map(o => ({ ...o, l: Math.hypot(o.x, o.z) }))
-      .filter(o => o.l < M1.reach && Math.abs(o.d.node.position.y - P.y + HALF) < 1.2 && (o.l < .5 || Math.abs(angleDiff(Math.atan2(o.x, o.z), yaw)) < arc) && clearLine(P.x, P.z, o.d.node.position.x, o.d.node.position.z)).sort((a, b) => a.l - b.l).slice(0, M1.max);
-    for (const { d } of near) { hitGoose(d, 'body', aimPoint(d, 'body'), M1.damage); d.stun = Math.max(d.stun, M1.stun); }
-    if (bossUp() && Math.hypot(boss.node.position.x - P.x, boss.node.position.z - P.z) < 4) strike(boss, 'body', P.add(new V3(Math.sin(yaw), .6, Math.cos(yaw))), M1.damage * .6);   // по лапам короля
-    const dir = new V3(Math.sin(yaw), 0, Math.cos(yaw)); glassOnPath(shotRay.origin.copyFromFloats(P.x, Math.max(1.3, Math.min(1.9, 1.63 - Math.tan(pitch))), P.z), dir, 0, 1.2);   // стекло можно выбить и кулаком
+    const blade = weapon === 'knife', M1 = blade ? KATANA : KICK; cool = M1.pause; punchT = M1.time; meP.noise = 1; ev('p'); punchSide ^= 1; sound(blade ? 'slash' : 'swing'); pend = { t: M1.hit, M: M1, blade }; blade ? nudge(0, punchSide ? -.5 : .5, punchSide ? .7 : -.7) : nudge(-.35, 0, .5);
   }
+  function land({ M: M1, blade }) {                                        // удар дошёл: всех, кто в дуге, ранит и отбрасывает
+    const P = player.position, fx = Math.sin(yaw), fz = Math.cos(yaw), arc = M1.arc * (difficulty === 'hard' ? .8 : 1);
+    const near = geese.filter(d => d.state === 'run' && d.t > .4).map(d => ({ d, x: d.node.position.x - P.x, z: d.node.position.z - P.z })).map(o => ({ ...o, l: Math.hypot(o.x, o.z) }))
+      .filter(o => o.l < M1.reach && Math.abs(o.d.node.position.y - P.y + HALF) < 1.3 && (o.l < .6 || Math.abs(angleDiff(Math.atan2(o.x, o.z), yaw)) < arc) && clearLine(P.x, P.z, o.d.node.position.x, o.d.node.position.z)).sort((a, b) => a.l - b.l).slice(0, M1.max);
+    for (const { d, x, z, l } of near) { const u = blade ? [x / (l || 1), z / (l || 1)] : [fx * .8 + x / (l || 1) * .2, fz * .8 + z / (l || 1) * .2]; strike(d, 'body', aimPoint(d, 'body'), M1.damage); shove(d, u[0], u[1], M1.push, M1.stun); }
+    const king = bossUp() && Math.hypot(boss.node.position.x - P.x, boss.node.position.z - P.z) < 4.4; if (king) strike(boss, 'body', P.add(new V3(fx, .6, fz)), M1.damage * .8);   // по лапам короля
+    if (near.length || king) { hitStop = blade ? .05 : .07; shake = Math.max(shake, blade ? .25 : .45); sound(blade ? 'cut' : 'thump'); nudge(blade ? .3 : .55, 0, 0); }
+    const dir = new V3(fx, 0, fz); glassOnPath(shotRay.origin.copyFromFloats(P.x, Math.max(1.3, Math.min(1.9, 1.63 - Math.tan(pitch))), P.z), dir, 0, 1.4);   // стекло можно выбить и ногой
+  }
+  // Отбрасывание: гусь летит, пока не погаснет скорость; врезался в стену или дерево – получает ещё, врезался в другого гуся – сбивает и его
+  function shove(d, x, z, push, stun = 0) {
+    if (d === boss) return; d.sq = 1; if (isClient()) { ev('kb', geese.indexOf(d), d.gen || 0, x, z, push, stun); return; }
+    const l = Math.hypot(x, z) || 1; if (d.state === 'dead') { d.v.set(x / l * push * .55, 3.4 + push * .12, z / l * push * .55); return; } if (d.state !== 'run' || d.crew) return; if (push > (d.kv || 0)) { d.kv = push; d.kx = x / l; d.kz = z / l; } d.stun = Math.max(d.stun, stun); d.jump = null; if (push > 4) d.frozen = 0;
+  }
+  const slammed = [];
+  function slam(d) { const v = d.kv; d.kv = 0; if (v < 5) return; d.stun = Math.max(d.stun, 1.3); d.sq = 1.4; slammed.push(d); }
+  function settleSlams() { while (slammed.length) { const d = slammed.pop(); if (d.state !== 'run') continue; const t = hitT; hitGoose(d, 'body', aimPoint(d, 'body'), 25); hitT = t; puff.manualEmitCount = 20; const far = Math.hypot(d.node.position.x - player.position.x, d.node.position.z - player.position.z); if (far < 20) sound('thump'); } }
 
   // ───────── Правила игры ─────────
   let difficulty = 'easy', armor = 0, health = 100, hitT = 0, hitHead = false, hurtT = 0, shield = false, tapShot = 0;                                            // hurtT – неуязвимость после укуса
@@ -2239,7 +2272,7 @@ function start(saved) {
   let bomberTip = false;
   function spawnGoose(q) {                                                 // гусь выходит из своего разлома
     const d = geese.find(g => g.state === 'off' && !g.crew), p = q.node.position; if (!d) return false;
-    q.wait = (SPAWN_EVERY - Math.min(1.6, cleared() * .27)) / (1 + .4 * (teamSize() - 1)); d.rift = q; const last = q.left === 1; if (q.left > 0) q.left--; let tier = q.biome ? tierOf(q) : q.level; if (q.biome && tier > 1 && Math.random() < .3) tier--; d.state = 'run'; d.gen = (d.gen || 0) + 1; equip(d, tier, !last && kills > 2 && Math.random() < BOMBER.chance && !geese.some(g => g.state === 'run' && g.bomber));
+    q.wait = (SPAWN_EVERY - Math.min(1.6, cleared() * .27)) / (1 + .4 * (teamSize() - 1)); d.rift = q; const last = q.left === 1; if (q.left > 0) q.left--; let tier = q.biome ? tierOf(q) : q.level; if (q.biome && tier > 1 && Math.random() < .3) tier--; d.state = 'run'; d.gen = (d.gen || 0) + 1; d.kv = d.sq = 0; equip(d, tier, !last && kills > 2 && Math.random() < BOMBER.chance && !geese.some(g => g.state === 'run' && g.bomber));
     if (d.bomber && !bomberTip) { bomberTip = true; say('Гусь с динамитом! Выстрелите в динамит издалека – взорвутся все вокруг', 5500); }
     placeGoose(d, p.x, p.z, Math.atan2(preyOf(p).pl.pos.x - p.x, prey.pl.pos.z - p.z), .01);
     sound('honk'); return true;
@@ -2325,7 +2358,7 @@ function start(saved) {
       }
       if (d.crew) { crewGoose(d, dt); continue; }
       const { pl, far } = preyOf(p); if (d.state === 'run' && mode === 'play' && far > 80 && hat.goose !== d) { if (d.rift?.on) d.rift.left++; d.state = 'off'; n.setEnabled(false); continue; }   // отстал
-      n.scaling.setAll(Math.min(1, d.t * 2.5 + .01));
+      n.scaling.setAll(Math.min(1, d.t * 2.5 + .01)); if (d.sq > 0) { d.sq = Math.max(0, d.sq - dt * 6); const k = Math.sin(Math.min(1, d.sq) * Math.PI) * .3; n.scaling.x *= 1 + k * .7; n.scaling.z *= 1 + k * .7; n.scaling.y *= 1 - k; }
       if (d.fuse > 0 && mode === 'play' && (d.fuse -= dt) <= 0) { detonate(d); continue; }
       if (d.bomber) { if (Math.floor(d.t * 2.2) !== Math.floor((d.t - dt) * 2.2) && Math.hypot(p.x - player.position.x, p.z - player.position.z) < 16) sound('fuse'); d.bomb.rotation.z = Math.sin(d.t * 18) * .06; }
       if (d.jump) { updateJump(d, dt); continue; }
@@ -2359,10 +2392,10 @@ function start(saved) {
         p.x = nx; p.z = nz; return true;
       };
       if (!stunned) for (const k of [.3, .55, .8]) { const c = cellZ(p.z + vz / m * k) * GW + cellX(p.x + vx / m * k); if (shut(c)) { (panelAt(c) || doors[doorCell[c] - 1]).pecked = true; if (d.bomber && (d.held += dt) > 1) d.fuse = .01; break; } }   // клюв упёрся в дверь или забор
-      const icy = !stunned && onIce(p.x, p.z), hole = icy && inHole(p.x, p.z); let mx = vx * step, mz = vz * step;
+      const icy = !stunned && onIce(p.x, p.z), hole = icy && inHole(p.x, p.z); let mx = vx * step, mz = vz * step; const fly = d.kv > .6; if (fly) { d.kv *= Math.exp(-dt * (onIce(p.x, p.z) ? 1.3 : 4.8)); mx = d.kx * d.kv * dt; mz = d.kz * d.kv * dt; if (d.kv > 5) for (const o of geese) if (o !== d && o.state === 'run' && !o.crew && !(o.kv > 2) && Math.hypot(o.node.position.x - p.x, o.node.position.z - p.z) < .75) { shove(o, d.kx + (o.node.position.x - p.x) * .6, d.kz + (o.node.position.z - p.z) * .6, d.kv * .75, .8); d.kv *= .7; } } else d.kv = 0;   // сбитый гусь сшибает других, а на льду уезжает далеко
       if (hole && !d.dunk) { d.dunk = true; d.frozen = 2.4; splash(p.x, p.z, 40); sound('splash'); } else if (!icy) d.dunk = false;   // провалился в полынью
       if (icy && !hole && dt > 0) { d.sx = d.sx === undefined ? mx / dt : d.sx + (mx / dt * 1.15 - d.sx) * Math.min(1, dt * 1.6); d.sz = d.sz === undefined ? mz / dt : d.sz + (mz / dt * 1.15 - d.sz) * Math.min(1, dt * 1.6); mx = d.sx * dt; mz = d.sz * dt; } else d.sx = d.sz = undefined;   // на льду гуся заносит
-      if (!go(p.x + mx, p.z + mz)) { d.sx = d.sz = undefined;
+      if (!go(p.x + mx, p.z + mz)) { d.sx = d.sz = undefined; if (fly) slam(d);
         if (stunned) go(p.x + vx * step, p.z) || go(p.x, p.z + vz * step);
         else {                                                             // угол или край пандуса: идём строго через соседнюю клетку, а если мешает угол – сначала в центр своей
           const toward = (x, z) => { const ex = x - p.x, ez = z - p.z, q = Math.hypot(ex, ez), t = Math.min(1, step / (q || 1)); return q > .01 && go(p.x + ex * t, p.z + ez * t); };
@@ -2529,13 +2562,13 @@ function start(saved) {
     if (weapon === 'dynamite') return useDynamite();
     if (weapon === 'lure') return useLure();
     if (weapon === 'hat') return throwHat();
-    const G = GUNS[weapon], sniper = weapon === 'rifle'; if (weapon === 'minigun' && boat.hot) return; if (!G || ({ pistol: ammo, rifle: shells, shotgun: buck, minigun: boat.belts })[weapon] <= 0) return;
+    const G = GUNS[weapon], sniper = weapon === 'rifle'; if (weapon === 'minigun' && boat.hot) return; if (!G || ({ pistol: ammo, rifle: shells, shotgun: buck, minigun: boat.belts })[weapon] <= 0 || loadT > 0) return; if (isGun(weapon)) { if (mags[weapon] <= 0) { cool = .25; sound('dry'); reload(); return; } mags[weapon]--; }
     meP.noise = COVER.loud; if (sniper) shells--; else if (weapon === 'shotgun') buck--; else if (weapon === 'minigun') { boat.belts--; heatUp(); } else ammo--; showWeapon();
-    cool = G.pause; aimT = 1.1; kick = G.kick; flashT = .06; sound(G.sound); findTarget();
+    cool = G.pause; aimT = 1.1; kick = G.kick; flashT = .06; sound(G.sound); findTarget(); recoil(G); if (weapon !== 'shotgun') { brass.emitter = HELD[isGun(weapon) ? weapon : 'pistol'].getAbsolutePosition().clone(); if (weapon === 'minigun') brass.emitter = muzzle.getAbsolutePosition().clone(); brass.direction1 = cam.getDirection(new V3(1, .7, -.2)); brass.direction2 = cam.getDirection(new V3(1.5, 1.3, .3)); brass.manualEmitCount = 1; }
     const from = muzzle.getAbsolutePosition().clone(); if (G.cone) return scatter(G, from);
     const hitGoose = (d, part, at) => {                                    // винтовка пробивает броню насквозь
       if (sniper && d !== boss) { const gear = part === 'head' ? ['hasHelmet', 'helmet'] : ['hasVest', 'vest']; if (d[gear[0]]) { d[gear[0]] = false; dropGear(d, gear[1]); } }
-      strike(d, part, at, d === boss ? G.king || G.dmg : G.dmg, G.head);
+      strike(d, part, at, d === boss ? G.king || G.dmg : G.dmg, G.head); if (d !== boss) { const x = d.node.position.x - player.position.x, z = d.node.position.z - player.position.z; shove(d, x, z, G.push * (part === 'head' ? 1.3 : 1)); if (sniper) hitStop = .04; }
     };
     let to;
     if (target) { to = aimPoint(target, targetPart); const way = to.subtract(shotRay.origin.copyFromFloats(player.position.x, player.position.y + .5, player.position.z)), L = way.length(); glassOnPath(shotRay.origin, way.scale(1 / L), 0, L); hitGoose(target, targetPart, to); }
@@ -2550,7 +2583,12 @@ function start(saved) {
     }
     trace(tracer, from, to); shotEv(from, to); flash.scaling.setAll(.8 + Math.random() * .7);
   }
-  const viewDir = () => new V3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  // Камера на пружине: выстрел подбрасывает прицел, удар качает, потом всё возвращается. Пули летят туда, куда камера смотрит на самом деле
+  const view = { p: 0, y: 0, r: 0, vp: 0, vy: 0, vr: 0 }; function nudge(p, y, r) { view.vp += p; view.vy += y; view.vr += r; }
+  function recoil(G) { const k = zoomed ? .45 : 1; nudge(-G.rise * 2.5 * k, (Math.random() - .5) * G.rise * 1.1 * k, (Math.random() - .5) * G.rise * 1.2); if (G.rise > 1) shake = Math.max(shake, .22); }
+  function settleView(dt) { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) for (const [x, v, k, c] of [['p', 'vp', 130, 15], ['y', 'vy', 130, 15], ['r', 'vr', 150, 14]]) { view[v] += (-view[x] * k - view[v] * c) * h; view[x] += view[v] * h; } }
+  const brass = new B.ParticleSystem('brass', 24, scene); brass.particleTexture = puff.particleTexture; brass.blendMode = B.ParticleSystem.BLENDMODE_STANDARD; brass.emitter = new V3(0, -50, 0); brass.manualEmitCount = 0; brass.minEmitBox = brass.maxEmitBox = V3.Zero(); brass.color1 = new B.Color4(1, .8, .3, 1); brass.color2 = new B.Color4(.85, .6, .2, 1); brass.colorDead = new B.Color4(.8, .6, .2, 1); brass.minSize = .018; brass.maxSize = .026; brass.minLifeTime = .5; brass.maxLifeTime = .8; brass.minEmitPower = 1.2; brass.maxEmitPower = 2; brass.gravity = new V3(0, -9, 0); brass.start();
+  const viewDir = () => { const a = yaw + view.y, b = pitch + view.p; return new V3(Math.sin(a) * Math.cos(b), -Math.sin(b), Math.cos(a) * Math.cos(b)); };
   const trace = (m, from, to) => { m.position = V3.Center(from, to); m.scaling.z = V3.Distance(from, to); m.lookAt(to); };
   const pellets = Array.from({ length: 8 }, () => { const m = tracer.clone('pellet'); m.metadata = {}; m.isVisible = false; return m; }); let pelletT = 0;
   function splinter(at) { puff.emitter = at.clone(); puff.manualEmitCount = 5; }   // пуля попала в дерево
@@ -2560,7 +2598,7 @@ function start(saved) {
       if (d.state !== 'run' || d.t < .25) continue; const big = d === boss, at = aimPoint(d, big ? targetPart === 'head' && target === boss ? 'head' : 'body' : 'body'), w = at.subtract(o), L = w.length(), u = w.scale(1 / L), reach = L - (big ? 4 : 0); if (reach > G.range) continue;
       if (Math.acos(Math.min(1, V3.Dot(u, dir))) > G.cone + Math.atan((big ? 4 : .35) / L)) continue;
       shotRay.origin.copyFrom(o); shotRay.direction = u; shotRay.length = L; if (treeHit(o, u, L) < L || scene.pickWithRay(shotRay, stopsShot, true)?.hit) continue;
-      const power = G.dmg * (1 - .7 * Math.max(0, reach - 3) / G.range); strike(d, 'body', at, power); if (!big && d.state === 'run') d.stun = Math.max(d.stun, .9 * (1 - reach / G.range) + .2);
+      const power = G.dmg * (1 - .7 * Math.max(0, reach - 3) / G.range); strike(d, 'body', at, power); if (!big) { const k = 1 - reach / G.range; shove(d, u.x, u.z, G.push * k + 2, .9 * k + .2); if (k > .6) hitStop = .05; }
     }
     for (const m of pellets) {
       const u = dir.add(new V3((Math.random() - .5) * G.cone * 1.7, (Math.random() - .5) * G.cone * 1.1, (Math.random() - .5) * G.cone * 1.7)).normalize(); shotRay.origin.copyFrom(o); shotRay.direction = u; shotRay.length = G.range;
@@ -2568,14 +2606,14 @@ function start(saved) {
     }
     shotEv(from, o.add(dir.scale(G.range * .7))); pelletT = .07; flash.scaling.setAll(1.6);
   }
-  function updateProps(dt) { updateItems(dt); updateFlying(dt); updateThrown(dt); updateHat(dt); }
+  function updateProps(dt) { settleSlams(); updateItems(dt); updateFlying(dt); updateThrown(dt); updateHat(dt); }
   function updateGun(dt) {
     hitT -= dt; hurtT = Math.max(0, hurtT - dt); if (!hurtT) shield = false; $('hurt').style.opacity = over || shield ? 0 : Math.max(0, hurtT - 1.2);
     cool -= dt; aimT = Math.max(0, aimT - dt); kick = Math.max(0, kick - dt * 6); flashT -= dt;
     if (!firing && !keys.Space) spent = false;
     if (firing || keys.Space || (tapShot > 0 && cool <= 0)) { shoot(); tapShot = 0; }
     if (mode === 'play' && !over && cool <= 0 && ((weapon === 'pistol' && ammo <= 0) || (weapon === 'rifle' && shells <= 0) || (weapon === 'shotgun' && buck <= 0))) { setWeapon(weapon !== 'pistol' && usable('pistol') ? 'pistol' : hands()); say('Патроны кончились'); }
-    punchT -= dt; updateProps(dt);
+    punchT -= dt; if (pend && (pend.t -= dt) <= 0) { const q = pend; pend = null; land(q); } updateLoad(dt); updateProps(dt);
     tapShot -= dt;                                                         // частые тапы не теряются: ждут конца отдачи
     flash.isVisible = flashT > 0; pelletT -= dt; tracer.isVisible = flash.isVisible && weapon !== 'shotgun'; for (const m of pellets) m.isVisible = pelletT > 0;
   }
@@ -2605,7 +2643,7 @@ function start(saved) {
   function showLives() { const b = $('lives'); b.innerHTML = ICON.duck + '<b></b>'; b.lastChild.textContent = revives; b.setAttribute('aria-label', `Возрождений: ${revives}`); }
   function startRevive() {
     const P = player.position, y = floorAt(P.x, P.z, P.y - HALF); vault = null; if (boat.seat >= 0) leaveBoat(); armor = 0; perk.held = perk.active = null; showPerk(); running = false; firing = false; tapShot = 0; resetStick(); look.id = null; setZoom(false); hatLost = hat.hp <= 0; if (!net.on || hatMine()) { if (isClient()) { ev('wear'); hat.hold = nowMs() + 900; } wearHat(); hat.hp = 100; } showHat(); if (hatLost) hatOnHead.setEnabled(false);
-    ammo = Math.ceil(ammo / 2); shells = Math.ceil(shells / 2); buck = Math.ceil(buck / 2); for (const o of net.on ? [charge] : [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } setWeapon('fists'); showLives(); score();
+    ammo = Math.ceil(ammo / 2); shells = Math.ceil(shells / 2); buck = Math.ceil(buck / 2); loadT = 0; for (const k in mags) mags[k] = Math.min(mags[k], stock(k)); for (const o of net.on ? [charge] : [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } setWeapon('fists'); showLives(); score();
     let dir = 0, room = -1;                                                // камера встаёт туда, где просторнее
     for (let i = 0; i < 14; i++) {
       const a = yaw + i * .449, x = Math.sin(a), z = Math.cos(a); ray.origin.set(P.x, y + 1.5, P.z); ray.direction.set(x, .08, z); ray.length = 5.5; const hit = scene.pickWithRay(ray, blocksCam); let far = hit?.hit ? hit.distance - .35 : 5;
@@ -2856,11 +2894,11 @@ function start(saved) {
   const blocksCam = m => !!m.metadata?.blockCam && m.isEnabled();
   function updateCamera(dt) {
     const head = player.position.add(new V3(0, (1.58 - HALF) * (vault && !vault.fence ? .35 + .65 * Math.abs(vault.t * 2 - 1) : 1), 0));   // точка головы; в окне пригибаемся
-    const fwd = new V3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    settleView(dt); const fwd = viewDir();
     // глаза чуть впереди шеи: видно тело, руки и ноги
       cam.position.set(head.x + Math.sin(yaw) * .2, head.y + .05, head.z + Math.cos(yaw) * .2);
       if (shake > 0) cam.position.addInPlaceFromFloats((Math.random() - .5) * shake * .18, (Math.random() - .5) * shake * .18, (Math.random() - .5) * shake * .18);
-      cam.setTarget(cam.position.add(fwd)); cam.fov += ((zoomed ? .16 : baseFov * (sprinting ? 1.07 : 1)) - cam.fov) * Math.min(1, dt * 16);
+      cam.setTarget(cam.position.add(fwd)); cam.rotation.z = view.r; cam.fov += ((zoomed ? .16 : baseFov * (sprinting ? 1.07 : 1)) - cam.fov) * Math.min(1, dt * 16);
   }
 
   // ───────── Полный экран и горизонтальный режим ─────────
@@ -2989,7 +3027,7 @@ function start(saved) {
   for (const n of ['fullscreenchange', 'webkitfullscreenchange', 'visibilitychange']) document.addEventListener(n, letAllGo); addEventListener('pagehide', letAllGo);
   for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
   document.addEventListener('touchmove', e => { if (!e.target.closest?.('#howto')) e.preventDefault(); }, { passive: false });
-  addEventListener('keydown', e => { keys[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); if (e.code === 'KeyE' && !e.repeat && !paused) action(); if (e.code === 'KeyQ' && !e.repeat && !paused) swapWeapon(); if (e.code === 'KeyF' && !e.repeat && !paused) usePerk(); if (e.code === 'KeyC' && !e.repeat && !paused) changeSeat(); if (e.code === 'KeyZ' && !e.repeat && !paused && mode === 'play') setZoom(!zoomed); if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) setPause(!paused); hideHint(); });
+  addEventListener('keydown', e => { keys[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); if (e.code === 'KeyE' && !e.repeat && !paused) action(); if (e.code === 'KeyQ' && !e.repeat && !paused) swapWeapon(); if (e.code === 'KeyF' && !e.repeat && !paused) usePerk(); if (e.code === 'KeyR' && !e.repeat && !paused) reload(); if (e.code === 'KeyC' && !e.repeat && !paused) changeSeat(); if (e.code === 'KeyZ' && !e.repeat && !paused && mode === 'play') setZoom(!zoomed); if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) setPause(!paused); hideHint(); });
   addEventListener('keyup', e => keys[e.code] = false);
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; resetStick(); look.id = null; firing = false; });
 
@@ -2998,6 +3036,7 @@ function start(saved) {
   function action() { if (revive || intro || downed || paused) return; if (throwReady && !over && mode === 'play') { if (cool <= 0) throwDuck(); return; } if (over || mode !== 'play') return; if (portalNear) return wakeRift(portalNear); if (tripNear) return openTrip(); if (switchNear) return pullSwitch(); if (cart.near) return callCart(); if (boat.seat >= 0) { if (!vault) jumpOff(); return; } if (near) toggleDoor(near); else if (boatNear) enterBoat(); else if (nearWindow && !vault && !over && mode === 'play') startVault(nearWindow); }
   act.addEventListener('pointerdown', e => { e.preventDefault(); hideHint(); action(); });   // срабатывает сразу при касании
   act.addEventListener('click', e => { if (e.detail === 0) action(); });                     // клавиатура и скринридер
+  $('reload').addEventListener('pointerdown', e => { e.preventDefault(); reload(); }); $('reload').addEventListener('click', e => { if (e.detail === 0) reload(); });
   $('swap').addEventListener('pointerdown', e => { e.preventDefault(); swapWeapon(); }); $('swap').addEventListener('click', e => { if (e.detail === 0) swapWeapon(); });
   $('zoom').addEventListener('pointerdown', e => { e.preventDefault(); setZoom(!zoomed); }); $('zoom').addEventListener('click', e => { if (e.detail === 0) setZoom(!zoomed); });
   const press = (id, fn) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); hideHint(); fn(); }); b.addEventListener('click', e => { if (e.detail === 0) fn(); }); };
@@ -3106,12 +3145,16 @@ function start(saved) {
     reach = Math.max(0, reach - dt);                                       // к двери тянется левая рука, в правой пистолет
     to(armL.up, reach > 0 ? (firstPerson ? -1.6 : -1.35) : lift + s * (firstPerson ? .3 : .5) * k); to(armL.low, reach > 0 ? -.25 : bend);
     armL.up.rotation.y = firstPerson ? (reach > 0 ? .45 : .3) : 0;
+    const melee = firstPerson && mode === 'play' && punchT > 0, M2 = weapon === 'knife' ? KATANA : KICK, u2 = melee ? Math.max(0, Math.min(1, 1 - punchT / M2.time)) : 0;
+    if (boot.parent !== cam) { boot.parent = cam; arcMesh.parent = cam; } { const on = melee && weapon === 'fists', h = M2.hit / M2.time, out = u2 < h ? Math.pow(u2 / h, 1.6) : 1 - smooth(u2, h + .16, 1); boot.setEnabled(on); if (on) { boot.position.set(.14 - .1 * out, -.95 + .72 * out, .25 + .6 * out); boot.rotation.set(.7 - .62 * out, 0, -.1 * out); legR.up.rotation.x = -1.35 * out; legR.low.rotation.x = .3 * (1 - out); } }
+    { const on = melee && weapon === 'knife' && u2 > .12 && u2 < .85, k = (u2 - .12) / .73; arcMesh.setEnabled(on); if (on) { const q = punchSide ? 1 : -1; arcMesh.position.set(0, -.2, .1); arcMesh.scaling.set(q * 1.05, 1, 1.05); arcMesh.rotation.set(-.1, q * (.5 * k - .35), q * .3); arcMesh.visibility = Math.sin(Math.min(1, k * 1.5 + .25) * Math.PI) * .95; } }
     const armed = weapon !== 'fists' && weapon !== 'knife', sway = Math.sin(phase * 2) * .02 * k, tall = baseFov > 1;
-    if (firstPerson && !armed) {                                           // стойка боксёра; бьём то правой, то левой
-      const quick = Math.min(1, dt * 30), set = (arm, hit) => { arm.up.rotation.x += ((hit ? -1.95 : -1.5) + pitch * .7 + sway - arm.up.rotation.x) * quick; arm.low.rotation.x += ((hit ? -.02 : -.85) - arm.low.rotation.x) * quick; };
-      const inward = tall ? .36 : .24; set(armR, punchT > 0 && punchSide); if (reach <= 0) { set(armL, punchT > 0 && !punchSide && weapon === 'fists'); armL.up.rotation.y = inward; } armR.up.rotation.y = -inward;
+    if (firstPerson && !armed) {                                           // без оружия руки опущены для равновесия, бьёт нога; катану держим двумя руками
+      const quick = Math.min(1, dt * 26), go = (n, x, y) => { n.rotation.x += (x - n.rotation.x) * quick; if (y !== undefined) n.rotation.y += (y - n.rotation.y) * quick; }, w = Math.sin(u2 * Math.PI), q = punchSide ? 1 : -1;
+      if (weapon === 'fists') { const bal = tall ? .3 : .16; go(armR.up, -1.3 + pitch * .7 + sway + w * .2, -bal + w * .55); go(armR.low, -1.02 - w * .25); if (reach <= 0) { go(armL.up, -1.3 + pitch * .7 - sway + w * .35, bal - w * .4); go(armL.low, -1.02 - w * .3); } }
+      else { const e = smooth(u2, .02, .5), back = smooth(u2, .62, 1), cut = melee ? (1 - back) * q * (1.1 - 2.2 * e) : 0, on = melee ? 1 - back : 0; go(armR.up, -1.4 + pitch * .7 + sway - .1 * on, -.2 + cut * .75); go(armR.low, -.34 + .2 * on); if (reach <= 0) { go(armL.up, -1.36 + pitch * .7 + sway - .1 * on, .52 + cut * .6); go(armL.low, -.62 + .25 * on); } HELD.knife.rotation.set(-1.02 + .95 * on, 0, -cut * .5); }
     } else {
-      to(armR.up, firstPerson ? -1.8 + pitch + sway - kick * .12 : -s * .4 * k); to(armR.low, firstPerson ? .15 - kick * .3 : -.3);
+      to(armR.up, firstPerson ? -1.8 + pitch + sway - kick * .12 : -s * .4 * k); to(armR.low, firstPerson ? .15 - kick * .3 : -.3); if (firstPerson && HELD[weapon]) { const G = GUNS[weapon], l = loadT > 0 ? Math.sin(Math.min(1, (1 - loadT / G.load) * 1.15) * Math.PI) : 0, n = HELD[weapon], base = weapon === 'pistol' ? -.34 : -.36; n.position.y = base + Math.min(.12, kick * .05); if (isGun(weapon)) n.rotation.set(-kick * .07 - l * (weapon === 'pistol' ? .7 : .42), 0, l * .75); if (l > .02) { const dip = Math.sin(Math.min(1, Math.max(0, 1 - loadT / G.load - .25) / .4) * Math.PI); armL.up.rotation.x += (-1.5 + pitch + .5 * dip - armL.up.rotation.x) * ease; armL.up.rotation.y = .5; } }
       const turnIn = firstPerson ? (tall ? .52 : .24) : 0;                 // на узком вертикальном экране держим пистолет ближе к центру
       armR.up.rotation.y = -turnIn; gun.rotation.z = turnIn * .85;
     }
@@ -3540,7 +3583,7 @@ function start(saved) {
     flash.isVisible = tracer.isVisible = false; hint.style.opacity = 0;
     health = 100; hitT = 0; closed = hurtT = tapShot = 0; warned = 1; $('hurt').style.opacity = 0;
     revive = null; endRevive(); revives = 1; bomberTip = false; showLives(); hat.hp = 100; wearHat(); for (const d of geese) d.peckIn = d.lunge = 0;
-    owned.clear(); owned.add('fists'); ammo = ducks = shells = buck = sticks = lures = 0; for (const o of [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } blastT = shake = 0; fireball.setEnabled(false); mendHouses(); for (const f of flying) { f.on = false; f.node.setEnabled(false); } punchT = 0; for (const q of items) { q.on = false; q.node.setEnabled(false);  }
+    owned.clear(); owned.add('fists'); ammo = ducks = shells = buck = sticks = lures = 0; mags.pistol = mags.rifle = mags.shotgun = loadT = 0; pend = null; for (const o of [charge, bait]) { o.state = 'off'; o.node.setEnabled(false); } blastT = shake = 0; fireball.setEnabled(false); mendHouses(); for (const f of flying) { f.on = false; f.node.setEnabled(false); } punchT = 0; for (const q of items) { q.on = false; q.node.setEnabled(false);  }
     mendWindows(); mendFence(); vault = null; windowTip = false; body.position.y = -HALF; paused = false; app.classList.remove('paused'); $('pausebox').hidden = true;
     for (const h of lostHelmets) { h.t = 9; h.n.setEnabled(false); }
     for (const d of geese) { d.state = 'off'; d.node.setEnabled(false); } hideRaft(RAFT.first); raft.tip = false; setTurret(false, true); setKeep('', true); setRubble(false, true); setRubble(true); Object.assign(cart, { s: cart.len, v: 0, go: 0, ride: false }); turret.tip = false; turret.yaw = -1.57; turret.prey = null;
@@ -3572,7 +3615,7 @@ function start(saved) {
     if (!isClient() && rifts.every(q => q.state === 'off')) openRifts(); if (net.on) player.position.set(-1 + [0, 1.2, -1.2, 2.4][net.slot], HALF, -11.1 - (net.slot ? 1 : 0));
     buildField(); score(); setDay(0);
     if (!isClient()) placeWeapons(); placePerks(); placeStones(); score();
-    say('Портал у дома спит. Найдите, чем отбиваться от гусей, и разбудите его, когда будете готовы' + (touchDevice ? '. Чтобы бежать, потяните джойстик за край' : '. WASD, мышь, пробел – огонь, E – действие, Q – оружие, Shift – бег, F – перк, Z – прицел'), 8000);
+    say('Портал у дома спит. Найдите, чем отбиваться от гусей, и разбудите его, когда будете готовы' + (touchDevice ? '. Чтобы бежать, потяните джойстик за край' : '. WASD, мышь, пробел – огонь, E – действие, Q – оружие, R – перезарядка, Shift – бег, F – перк, Z – прицел'), 8000);
   }
   const smooth = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
   const shot = (px, py, pz, tx, ty, tz) => { cam.position.set(px, py, pz); cam.setTarget(new V3(tx, ty, tz)); };
@@ -3786,7 +3829,7 @@ function start(saved) {
     const lie = m.reviving ? smooth(m.skyT || 0, 0, .6) * (1 - smooth(m.skyT || 0, BEAM_AT + .1, 5.2)) : m.down ? 1 : 0;
     r.root.position.set(m.pos.x, m.pos.y - HALF + (out ? .16 * lie : Math.abs(c) * .025 * k), m.pos.z); r.root.rotation.set(1.5 * lie, m.seat === 0 ? boat.yaw : m.yaw + (m.reviving ? smooth(m.skyT || 0, 4, 5.8) * Math.PI * 2 : 0), 0);
     const legs = (l, q, h) => { l.up.rotation.x = q; l.low.rotation.x = h; }; if (m.seat >= 0 && m.seat !== 1) { legs(r.legL, -1.45, 1.15); legs(r.legR, -1.45, 1.15); } else { legs(r.legL, -s * .62 * k, Math.max(0, c) * .95 * k); legs(r.legR, s * .62 * k, Math.max(0, -c) * .95 * k); }
-    const melee = id === 'fists' || id === 'knife', wheel = id === 'wheel' || id === 'minigun'; legs(r.armL, out ? -.2 : wheel ? -1.15 : melee ? -.7 + s * .3 * k : -1.2 + m.pitch * .7, wheel ? -.35 : melee ? -1.3 : -.5); legs(r.armR, out ? -.2 : wheel ? -1.15 : melee ? (kick > 0 ? -1.7 : -.7 - s * .3 * k) : -1.5 + m.pitch - kick * .12, wheel ? -.35 : melee ? (kick > 0 ? -.1 : -1.3) : 0); r.armL.up.rotation.y = melee || wheel ? 0 : .5;
+    const melee = id === 'fists' || id === 'knife', wheel = id === 'wheel' || id === 'minigun'; legs(r.armL, out ? -.2 : wheel ? -1.15 : melee ? -.7 + s * .3 * k : -1.2 + m.pitch * .7, wheel ? -.35 : melee ? -1.3 : -.5); legs(r.armR, out ? -.2 : wheel ? -1.15 : melee ? (kick > 0 ? -1.7 : -.7 - s * .3 * k) : -1.5 + m.pitch - kick * .12, wheel ? -.35 : melee ? (kick > 0 ? -.1 : -1.3) : 0); r.armL.up.rotation.y = melee || wheel ? 0 : .5; r.armR.up.rotation.y = id === 'knife' && kick > 0 ? 1 - kick * 2 : 0; if (id === 'fists' && kick > 0 && !out && m.seat < 0) { const q = Math.sin(Math.min(1, kick) * Math.PI); legs(r.legR, -1.5 * q, .25); r.root.rotation.x = -.18 * q; legs(r.armR, -.5, -.6); }
     const key = id + (m.charge ? '+' : '') + out; if (r.key !== key) { r.key = key; for (const q in r.held) r.held[q]?.setEnabled(!out && q === (id === 'dynamite' && m.charge ? 'remote' : id)); r.fists.forEach(q => q.setEnabled(id === 'fists' || out)); r.palms.forEach(q => q.setEnabled(id !== 'fists' && !out)); }
     r.hat.setEnabled(!(hat.state !== 'head' && hat.owner === m.peer) && id !== 'hat');
   }
@@ -3805,7 +3848,7 @@ function start(saved) {
     if (mode !== 'play' || over) return; const V = i => new V3(num(a[i]), num(a[i + 1]), num(a[i + 2])), quiet = fn => { net.quiet = true; try { fn(); } finally { net.quiet = false; } };
     switch (k) {
       case 's': { const id = WEAPONS[num(a[0]) | 0]?.id, G = GUNS[id], t = mateShots.reduce((x, y) => x.t < y.t ? x : y); if (!G) return; m.kick = 1; m.noise = COVER.loud; t.t = .07; trace(t.m, V(1), V(4)); if (near) sound(G.sound); return; }
-      case 'p': m.kick = 1; return;
+      case 'p': m.kick = 1; if (near) sound('swing'); return;
       case 'gr': lobGrenade(V(0), V(3)); return;
       case 'ts': turretFire(V(0)); return;
       case 'bite': if (a[0] === net.me && !downed && !revive && hurtT <= 0) { hurtPlayer(num(a[1], 0, 100)); hurtT = 2; shield = perkOn('god'); score(); sound(shield ? 'clang' : 'bite'); if (!health) gameOver(); } return;
@@ -3833,6 +3876,7 @@ function start(saved) {
       case 'ram': ramRaft(); return;
       case 'tur': setTurret(true); return;
       case 'wk': wakeRift(rifts[a[0]]); return;
+      case 'kb': { const d = geese[a[0]]; if (d && d.gen === a[1]) shove(d, num(a[2], -2, 2), num(a[3], -2, 2), num(a[4], 0, 25), num(a[5], 0, 3)); return; }
       case 'cart': startCart(cart.s > cart.len / 2 ? -1 : 1); return;
       case 'stun': stunAt(num(a[0]), num(a[1]), num(a[2], 0, 8)); return;
       case 'shock': shockAt(num(a[0]), num(a[1])); return;
@@ -3894,7 +3938,7 @@ function start(saved) {
     for (const d of geese) {
       if (d.state === 'off') continue; d.t += dt; const n = d.node, p = n.position;
       if (d.state === 'dead') { d.v.y -= 9 * dt; p.addInPlace(d.v.scale(dt)); n.rotation.x -= 11 * dt; n.scaling.setAll(Math.max(.01, 1 - d.t * 1.5)); if (d.t > .65) { d.state = 'off'; n.setEnabled(false); } continue; }
-      if (d.state !== 'run' || !d.goal) continue; const x = p.x, z = p.z, g = glide(d.log, seen); if (g) { p.set(g[0], g[1], g[2]); d.yaw = g[3]; } d.lunge = Math.max(0, (d.lunge || 0) - dt); n.scaling.setAll(Math.min(1, d.t * 2.5 + .01));
+      if (d.state !== 'run' || !d.goal) continue; const x = p.x, z = p.z, g = glide(d.log, seen); if (g) { p.set(g[0], g[1], g[2]); d.yaw = g[3]; } d.lunge = Math.max(0, (d.lunge || 0) - dt); n.scaling.setAll(Math.min(1, d.t * 2.5 + .01)); if (d.sq > 0) { d.sq = Math.max(0, d.sq - dt * 6); const k = Math.sin(Math.min(1, d.sq) * Math.PI) * .3; n.scaling.x *= 1 + k * .7; n.scaling.z *= 1 + k * .7; n.scaling.y *= 1 - k; }
       const walk = d.pace = (d.pace || 0) + ((d.frozen || d.crew ? 0 : Math.min(1, Math.hypot(p.x - x, p.z - z) / Math.max(dt, .001))) - (d.pace || 0)) * Math.min(1, dt * 8), close = preyOf(p).far < 4; poseGoose(d, walk, close && !d.frozen ? 1 : 0); n.rotation.set(d.lunge > 0 ? .45 : close ? .12 : 0, d.yaw, d.frozen ? Math.sin(d.t * 5) * .16 : Math.sin(d.t * 11) * .1 * walk);
       goosRustle(d, dt); if (d.bomber) { if (Math.floor(d.t * 2.2) !== Math.floor((d.t - dt) * 2.2) && preyOf(p).far < 16) sound('fuse'); d.bomb.rotation.z = Math.sin(d.t * 18) * .06; }
     }
@@ -4137,7 +4181,7 @@ function start(saved) {
   let clock = 0, frames = 0, slow = 0;
   const loop = () => {
     const ms = engine.getDeltaTime();
-    netStep(); if (!paused || net.on) tick(Math.min(.05, ms / 1000)); updateEyes(); scene.render(); if (mode === 'play' && !paused && !intro) { updateAim(); pointToHat(); drawCompass(); if (net.on) labelMates(); }
+    netStep(); if (!paused || net.on) tick(Math.min(.05, ms / 1000) * (hitStop > 0 && !net.on ? .08 : 1)); hitStop -= ms / 1000; updateEyes(); scene.render(); if (mode === 'play' && !paused && !intro) { updateAim(); pointToHat(); drawCompass(); if (net.on) labelMates(); }
     clock += ms; frames++;
     if (clock > 500) {
       const fps = frames * 1000 / clock; $('fps').textContent = Math.round(fps) + ' FPS'; clock = frames = 0;
@@ -4148,7 +4192,7 @@ function start(saved) {
   engine.runRenderLoop(loop);
   scene.executeWhenReady(() => $('load').remove());
   // для экспериментов в консоли: demo.scene, demo.doors, demo.player
-  window.demo = { BIOMES, camps, totems, openRifts, wakeRift, startWave, closeRift, clearBiome, retreat, resetWaves, openTrip, landAtCamp, campNear, canClose, cleared, tierOf, waveSize, dropLoot, duckItems, get ducks() { return ducks; }, set ducks(v) { ducks = v; }, get revivesLeft() { return revives; }, gameOver, KEEP, ALTAR, HILL, bricks, keepGround, keepBase, inKeep, hitKeep, setKeep, keepCode, keepMesh, rays, layRays, updateIntro, get intro() { return intro; }, MINE, mineDist, inMine, rubble, setRubble, cart, startCart, callCart, stationAt, placeCart, geese, SNOW, TRAIL, snowTick, updateBog, snowLand, lakeOf, onIce, inHole, trailDist, blizzard, prints, tracks, flakes, slip, zonePick, trunks, updateEyes, BOG, bogLand, air, wisps, keepIn, inWorld, stones, stoneItems, rifts, openRift, aground, turret, TURRET, SWITCH, setTurret, turretPrey, updateTarget, action, DUSK, NIGHT, lobGrenade, raft, RAFT, RAFT_WAY, grenades, helm, lobber, launchRaft, sinkRaft, raftPrey, cropAt, crops, meP, concealed, CROPS, MILL, WORLD, updateCover, glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
+  window.demo = { shoot, reload, mags, stock, KICK, KATANA, shove, view, boot, arcMesh, punch, setWeapon, owned, giveGun(id, n) { owned.add(id); if (id === 'pistol') ammo = n; if (id === 'rifle') shells = n; if (id === 'shotgun') buck = n; if (isGun(id)) fillMag(id); setWeapon(id); }, get cool() { return cool; }, get loadT() { return loadT; }, get punchT() { return punchT; }, BIOMES, camps, totems, openRifts, wakeRift, startWave, closeRift, clearBiome, retreat, resetWaves, openTrip, landAtCamp, campNear, canClose, cleared, tierOf, waveSize, dropLoot, duckItems, get ducks() { return ducks; }, set ducks(v) { ducks = v; }, get revivesLeft() { return revives; }, gameOver, KEEP, ALTAR, HILL, bricks, keepGround, keepBase, inKeep, hitKeep, setKeep, keepCode, keepMesh, rays, layRays, updateIntro, get intro() { return intro; }, MINE, mineDist, inMine, rubble, setRubble, cart, startCart, callCart, stationAt, placeCart, geese, SNOW, TRAIL, snowTick, updateBog, snowLand, lakeOf, onIce, inHole, trailDist, blizzard, prints, tracks, flakes, slip, zonePick, trunks, updateEyes, BOG, bogLand, air, wisps, keepIn, inWorld, stones, stoneItems, rifts, openRift, aground, turret, TURRET, SWITCH, setTurret, turretPrey, updateTarget, action, DUSK, NIGHT, lobGrenade, raft, RAFT, RAFT_WAY, grenades, helm, lobber, launchRaft, sinkRaft, raftPrey, cropAt, crops, meP, concealed, CROPS, MILL, WORLD, updateCover, glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
 }
 </script>
 </body>
