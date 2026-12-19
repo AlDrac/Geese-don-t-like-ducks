@@ -225,7 +225,7 @@ function start(saved) {
     return m;
   }
   // ───────── Шейдеры: сила каждого эффекта 0…100, ноль полностью убирает его из расчёта ─────────
-  const GFX = { wind: 60, water: 80, color: 60, glow: 60, line: 45 }, GFX_NAMES = { wind: 'Ветер', water: 'Вода', color: 'Цвет', glow: 'Свечение', line: 'Контур' }, fxTime = () => performance.now() / 1000 % 3600; let gfxChosen = false;
+  const GFX = { wind: 60, water: 80, color: 60, glow: 60, line: 45, mist: 70 }, GFX_NAMES = { wind: 'Ветер', water: 'Вода', color: 'Цвет', glow: 'Свечение', line: 'Контур', mist: 'Туман' }, fxTime = () => performance.now() / 1000 % 3600; let gfxChosen = false;
   try { const q = JSON.parse(localStorage.getItem('goose-gfx-1')); if (q) { gfxChosen = !!q.chosen; for (const k in GFX) if (q[k] >= 0 && q[k] <= 100) GFX[k] = Math.round(q[k]); } } catch {}
   const depthMap = { tex: null }, plugins = [];
   class Breeze extends B.MaterialPluginBase {                              // качает всё зелёное: чем выше точка, тем сильнее
@@ -246,12 +246,12 @@ function start(saved) {
       #endif` }; }
   }
   class LiveWater extends B.MaterialPluginBase {                           // глубина берётся из карты дна: у берега пена и прозрачность, дальше темнее
-    constructor(m) { super(m, 'LiveWater', 201, { LIVEWATER: false }); this._enable(true); plugins.push(this); }
+    constructor(m, murk = false) { super(m, 'LiveWater', 201, { LIVEWATER: false }); this.murk = murk ? 1 : 0; this._enable(true); plugins.push(this); }
     getClassName() { return 'LiveWater'; }
     prepareDefines(d) { d.LIVEWATER = GFX.water > 0 && !!depthMap.tex; }
     getSamplers(list) { list.push('seabed'); }
     getUniforms() { return { ubo: [{ name: 'tide', size: 4, type: 'vec4' }, { name: 'horizon', size: 4, type: 'vec4' }], fragment: '#ifdef LIVEWATER\nuniform vec4 tide;\nuniform vec4 horizon;\n#endif' }; }
-    bindForSubMesh(u) { if (!GFX.water || !depthMap.tex) return; const f = scene.fogColor; u.updateFloat4('tide', fxTime(), GFX.water / 100, Math.max(f.r, f.g, f.b), 0); u.updateFloat4('horizon', f.r, f.g, f.b, 1); u.setTexture('seabed', depthMap.tex); }
+    bindForSubMesh(u) { if (!GFX.water || !depthMap.tex) return; const f = scene.fogColor; u.updateFloat4('tide', fxTime(), GFX.water / 100, Math.max(f.r, f.g, f.b), this.murk); u.updateFloat4('horizon', f.r, f.g, f.b, 1); u.setTexture('seabed', depthMap.tex); }
     getCustomCode(type) { return type !== 'fragment' ? null : { CUSTOM_FRAGMENT_DEFINITIONS: `
       #ifdef LIVEWATER
       uniform sampler2D seabed;
@@ -259,14 +259,14 @@ function start(saved) {
       float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(wHash(i), wHash(i + vec2(1., 0.)), f.x), mix(wHash(i + vec2(0., 1.)), wHash(i + vec2(1., 1.)), f.x), f.y); }
       #endif`, CUSTOM_FRAGMENT_BEFORE_FOG: `
       #ifdef LIVEWATER
-      { vec2 p = vPositionW.xz; float t = tide.x, k = tide.y, deep = texture2D(seabed, (p + vec2(90., 66.)) / vec2(208., 156.)).r * 2.5, n = wNoise(p * 2.3 + vec2(t * .35, -t * .25)), n2 = wNoise(p * 6.1 - vec2(t * .5, t * .3));
+      { vec2 p = vPositionW.xz; float t = tide.x, k = tide.y, deep = texture2D(seabed, (p + vec2(90., 134.)) / vec2(208., 224.)).r * 2.5, murk = tide.w * smoothstep(-50., -64., p.y), n = wNoise(p * 2.3 + vec2(t * .35, -t * .25)), n2 = wNoise(p * 6.1 - vec2(t * .5, t * .3));
         float swell = sin(p.x * .9 + t * 1.1 + 1.3 * sin(p.y * .7 + t * .6)) + sin(p.y * 1.2 - t * .9 + 1.5 * sin(p.x * .6 - t * .5)), slope = 1. - max(dot(viewDirectionW, vec3(0., 1., 0.)), 0.), mirror = slope * slope * slope;
-        color.rgb = mix(color.rgb, vec3(.16, .55, .56) * tide.z, (1. - smoothstep(.1, 1.2, deep)) * .5 * k);
-        color.rgb *= 1. + swell * .07 * k;
+        color.rgb = mix(color.rgb, mix(vec3(.16, .55, .56), vec3(.25, .27, .14), murk) * tide.z, (1. - smoothstep(.1, 1.2, deep)) * .5 * k);
+        color.rgb *= 1. + swell * .07 * k * (1. - murk * .6);
         color.rgb = mix(color.rgb, horizon.rgb, mirror * .5 * k);
         color.rgb += horizon.rgb * smoothstep(.74, .95, n * .6 + n2 * .5) * (.25 + mirror) * .55 * k;
-        float wash = deep + .07 * sin(t * .9 + (p.x - p.y) * .3) + (n - .5) * .16, rim = 1. - smoothstep(.05, .2, wash), line = smoothstep(.13, .0, abs(wash - .42 - .1 * sin(t * .55))) * smoothstep(.35, .6, n2) * .8, foam = clamp(max(rim, line), 0., 1.) * k;
-        color.rgb = mix(color.rgb, vec3(.95, .98, 1.) * mix(.35, 1., tide.z), foam * .85); color.a = mix(color.a, max(foam * .9, color.a * smoothstep(-.1, .8, deep)), k); }
+        float wash = deep + .07 * sin(t * .9 + (p.x - p.y) * .3) + (n - .5) * .16, rim = 1. - smoothstep(.05, .2, wash), line = smoothstep(.13, .0, abs(wash - .42 - .1 * sin(t * .55))) * smoothstep(.35, .6, n2) * .8, foam = clamp(max(rim, line), 0., 1.) * k * (1. - murk * .93), weed = murk * k * smoothstep(.53, .62, wNoise(p * .55 + 7.) * .7 + wNoise(p * 2.7 + vec2(t * .02, 0.)) * .3) * (.75 + .25 * n2);
+        color.rgb = mix(color.rgb, vec3(.33, .43, .13) * mix(.16, 1.15, tide.z) * (.8 + .4 * n2), weed * .8); color.rgb = mix(color.rgb, vec3(.95, .98, 1.) * mix(.35, 1., tide.z), foam * .85); color.a = mix(color.a, max(max(foam, weed) * .9, color.a * smoothstep(-.1, mix(.8, .42, murk), deep)), k); }
       #endif` }; }
   }
   const speckle = (base, n, size, a) => (g, s) => { g.fillStyle = base; g.fillRect(0, 0, s, s); for (let i = 0; i < n; i++) { shade(g, a); g.fillRect(rnd() * s, rnd() * s, size, size * 2); } };
@@ -362,7 +362,11 @@ function start(saved) {
   }
 
   // ───────── Гора: четыре террасы, между ними тропа-пандус для гусей и уступы, на которые игрок залезает руками ─────────
-  const WORLD = { x0: -150, x1: 109, z0: -60, z1: 82 }, inWorld = (x, z, m = 2) => x > WORLD.x0 + m && x < WORLD.x1 - m && z > WORLD.z0 + m && z < WORLD.z1 - m;   // границы мира
+  const WORLD = { x0: -150, x1: 109, z0: -60, z1: 82 }, BOG = { x0: -48, x1: 48, z0: -126, z1: -60, isle: { x: 0, z: -92, r: 6.4, h: .42 }, k: 0 };   // границы мира; болото примыкает к нему с юга, k – насколько камера в тумане
+  const inWorld = (x, z, m = 2) => x > WORLD.x0 + m && x < WORLD.x1 - m && z > WORLD.z0 + m && z < WORLD.z1 - m || x > BOG.x0 + m && x < BOG.x1 - m && z > BOG.z0 + m && z <= WORLD.z0 + m;
+  function keepIn(p, m = 0) {                                              // вернуть точку в мир: на ближайший край
+    if (inWorld(p.x, p.z, m)) return; const fit = (v, a, b) => Math.max(a + m, Math.min(b - m, v)), ax = fit(p.x, WORLD.x0, WORLD.x1), az = fit(p.z, WORLD.z0, WORLD.z1), bx = fit(p.x, BOG.x0, BOG.x1), bz = fit(p.z, BOG.z0, WORLD.z0 + m * 2 + .01), a = Math.hypot(ax - p.x, az - p.z) <= Math.hypot(bx - p.x, bz - p.z); p.x = a ? ax : bx; p.z = a ? az : bz;
+  }
   // Озеро к востоку от дачи: пологое дно, остров и причал. WATER – уровень воды, глубже SWIM игрок плывёт
   const LAKE = { x: 80, z: 20, rx: 24, rz: 27, slope: .28, deep: -2.4 }, WATER = -.25, SWIM = 1.32, ISLE = { x: 87, z: 29, r: 6.6, h: .6 }, PIER = { x0: 53.6, x1: 63.6, z: 20, hw: 1.1 };
   const lakeEdge = (x, z) => { const a = (x - LAKE.x) / LAKE.rx, b = (z - LAKE.z) / LAKE.rz, q = Math.atan2(b, a); return Math.hypot(a, b) - .035 * Math.sin(q * 3 + 1) - .02 * Math.sin(q * 5); };   // 1 – берег, 0 – середина
@@ -375,8 +379,12 @@ function start(saved) {
   const ROAD = -14, RIVER = { hw: 6.2, slope: .32, deep: -2, pts: [[80, 4], [80, -4], [80, -12], [80, -22], [76, -34], [64, -43], [45, -47], [22, -44], [0, -47], [-24, -44], [-46, -46], [-61, -38], [-67, -26], [-68, -14], [-67, 0], [-63, 16], [-66, 34], [-63, 52], [-50, 64], [-28, 69], [-6, 65], [16, 69], [38, 65], [56, 69], [70, 66], [78, 58], [80, 50], [80, 43], [80, 36]] };
   RIVER.line = []; { const P = RIVER.pts; for (let i = 1; i < P.length - 2; i++) { const [a, b, c, d] = [P[i - 1], P[i], P[i + 1], P[i + 2]], n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1])); for (let k = 0; k < n; k++) { const t = k / n, q = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); RIVER.line.push([q(0), q(1)]); } } }
   // расстояние до середины реки посчитано заранее на сетке в полметра
-  const RG = { x: -90, z: -66, w: 420, h: 310 }, riverMap = new Float32Array(RG.w * RG.h).fill(99);
+  const RG = { x: -90, z: -134, w: 420, h: 446 }, riverMap = new Float32Array(RG.w * RG.h).fill(99);
   for (const [x, z] of RIVER.line) for (let j = Math.max(0, Math.floor((z - 11 - RG.z) * 2)); j < Math.min(RG.h, (z + 11 - RG.z) * 2); j++) for (let i = Math.max(0, Math.floor((x - 11 - RG.x) * 2)); i < Math.min(RG.w, (x + 11 - RG.x) * 2); i++) { const d = Math.hypot(RG.x + i / 2 - x, RG.z + j / 2 - z), c = j * RG.w + i; if (d < riverMap[c]) riverMap[c] = d; }
+  // Протоки болота: две петли от южного берега реки. Они уже реки, поэтому к расстоянию добавляем полтора метра
+  for (const P of [[[18, -40], [21, -46], [24, -58], [33, -70], [33, -86], [22, -98], [8, -108], [-8, -106], [-22, -112], [-36, -102], [-38, -86], [-30, -72], [-25, -58], [-23, -46], [-22, -40]], [[42, -76], [33, -78], [12, -82], [-3, -80], [-20, -83], [-38, -88], [-46, -90]]])
+    for (let i = 1; i < P.length - 2; i++) for (let t = 0; t < 1; t += .06) { const [a, b, c, d] = [P[i - 1], P[i], P[i + 1], P[i + 2]], [x, z] = [0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t));
+      for (let j = Math.max(0, Math.floor((z - 9.4 - RG.z) * 2)); j < Math.min(RG.h, (z + 9.4 - RG.z) * 2); j++) for (let i = Math.floor((x - 9.4 - RG.x) * 2); i < (x + 9.4 - RG.x) * 2; i++) { const q = Math.hypot(RG.x + i / 2 - x, RG.z + j / 2 - z) + 1.5, n = j * RG.w + i; if (q < riverMap[n]) riverMap[n] = q; } }
   function riverDist(x, z) {
     const u = (x - RG.x) * 2, v = (z - RG.z) * 2, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= RG.w - 1 || j >= RG.h - 1) return 99;
     const c = j * RG.w + i, a = riverMap[c], b = riverMap[c + 1], e = riverMap[c + RG.w], f = riverMap[c + RG.w + 1]; if (a > 11 && b > 11 && e > 11 && f > 11) return 99; const p = u - i, q = v - j; return (a * (1 - p) + b * p) * (1 - q) + (e * (1 - p) + f * p) * q;
@@ -415,7 +423,13 @@ function start(saved) {
     if (Math.abs(z - ROAD) < BRIDGE.hw) for (const b of BRIDGE.x) { const d = Math.abs(x - b); if (d > BRIDGE.span && d < BRIDGE.end) return bridgeH(d); }
     return craters.length ? natural(x, z) - dig(x, z) : natural(x, z);
   }
+  function bogLand(x, z) {                                                 // топь: по колено воды, кочки, посередине сухой островок
+    let e = Math.min(x + 51, 51 - x, z + 129, -54 - z) / 9; if (e <= 0) return 0; e = Math.min(1, e); e *= e * (3 - 2 * e);
+    const n = .5 * Math.sin(x * .42 + 1.3 * Math.sin(z * .21)) + .5 * Math.sin(z * .37 + 1.1 * Math.sin(x * .27 + 2)), h = (-.41 + .34 * n) * e, q = BOG.isle, d = Math.hypot(x - q.x, z - q.z);
+    return d < 14 ? Math.max(h, Math.min(q.h, (q.r - d) * .22)) : h;
+  }
   function landAt(x, z) {
+    if (z < -54) return bogLand(x, z);
     if (x > 50) return lakeBed(x, z);
     if (z < 19 || z > 51 || x < -25 || x > 17) return 0; let h = 0;
     for (const [a, b, c, d, y] of TERRACES) if (x >= a && x <= b && z >= c && z <= d && y > h) h = y;
@@ -529,11 +543,11 @@ function start(saved) {
   box('gravel', 1.5, .03, 2, -1, 0, -11);
   for (const [a, b] of [[-160, -68 - 9], [-68 + 9, 80 - 9], [80 + 9, 160]]) box('road', b - a, .03, 4, (a + b) / 2, 0, ROAD);
   const wetTiles = [];                                                     // квадраты 2 × 2 м, по которым идёт русло
-  let grassRects; const TX = -156, wetSet = new Set(), tileKey = (x, z) => Math.floor((x - TX) / 2) * 1000 + Math.floor((z + 65) / 2);
-  for (let z = -65; z < 91; z += 2) for (let x = -90; x < 114; x += 2) if (!(x >= 52 && x < 108 && z >= -11 && z < 51) && riverDist(x + 1, z + 1) < 8.6) { wetTiles.push([x, z]); wetSet.add(tileKey(x, z)); }
+  let grassRects; const TX = -156, wetSet = new Set(), TZ = -133, tileKey = (x, z) => Math.floor((x - TX) / 2) * 1000 + Math.floor((z - TZ) / 2);
+  for (let z = TZ; z < 91; z += 2) for (let x = -90; x < 114; x += 2) if (!(x >= 52 && x < 108 && z >= -11 && z < 51) && (riverDist(x + 1, z + 1) < 8.6 || Math.abs(x + 1) < 52 && z + 1 < -53 && z + 1 > -130)) { wetTiles.push([x, z]); wetSet.add(tileKey(x, z)); }
   {
-    const open0 = [[-210, 210, -210, -65], [-210, 210, 91, 210], [-210, TX, -65, 91], [114, 210, -65, 91]]; grassRects = holes => { const list = open0.slice(), flat = (...q) => list.push(q); let open = new Map();
-    for (let z = -65; z <= 91; z += 2) {                                   // ровные квадраты собираем в большие прямоугольники
+    const open0 = [[-210, 210, -210, TZ], [-210, 210, 91, 210], [-210, TX, TZ, 91], [114, 210, TZ, 91]]; grassRects = holes => { const list = open0.slice(), flat = (...q) => list.push(q); let open = new Map();
+    for (let z = TZ; z <= 91; z += 2) {                                   // ровные квадраты собираем в большие прямоугольники
       const runs = []; let from = null; if (z < 91) for (let x = TX; x <= 114; x += 2) { const lake = x >= 52 && x < 108 && z >= -11 && z < 51, dry = x < 114 && !lake && !wetSet.has(tileKey(x, z)) && !holes.has(tileKey(x, z)); if (dry && from === null) from = x; if (!dry && from !== null) { runs.push(from + ',' + x); from = null; } }
       const next = new Map(); for (const k of runs) next.set(k, open.get(k) ?? z); for (const [k, z0] of open) if (!next.has(k)) { const [a, b] = k.split(',').map(Number); flat(a, b, z0, z); } open = next;
     } return list; }; }
@@ -585,7 +599,7 @@ function start(saved) {
     const shore = new B.Mesh('shore', scene), vd = new B.VertexData(); vd.positions = pos; vd.indices = idx; vd.normals = nor; vd.colors = col; vd.applyToMesh(shore, true); worldUV(shore, 4); beds.push({ mesh: shore, P: pos, K: col, I: idx });
     shore.material = M.shore = material('shore', texture('shore', speckle('#ffffff', 9000, 3, .13))); M.shore.backFaceCulling = false; shore.receiveShadows = true; shore.metadata = { ground: true }; shore.freezeWorldMatrix();
     // русло реки: сетка с шагом в метр только там, где идёт вода
-    { const at = new Map(), P = [], K = [], I = [], N = []; const put = (x, z) => { const key = x + ',' + z; let n = at.get(key); if (n === undefined) { n = at.size; at.set(key, n); const h = riverBed(x, z), d = riverDist(x, z), c = h < WATER ? B.Color3.Lerp(sand, mud, Math.min(1, (WATER - h) / 1.1)) : d < RIVER.hw + .8 ? sand : grass; P.push(x, h, z); K.push(c.r, c.g, c.b, 1); } return n; };
+    { const at = new Map(), P = [], K = [], I = [], N = []; const put = (x, z) => { const key = x + ',' + z; let n = at.get(key); if (n === undefined) { n = at.size; at.set(key, n); const h = natural(x, z), d = riverDist(x, z); let c = h < WATER ? B.Color3.Lerp(sand, mud, Math.min(1, (WATER - h) / 1.1)) : d < RIVER.hw + .8 ? sand : grass; if (z < -50 && Math.abs(x) < 56) { const k = Math.min(1, (-50 - z) / 9, Math.max(0, 54 - Math.abs(x)) / 5); c = B.Color3.Lerp(c, B.Color3.Lerp(hex(h > -.02 ? '#6c8a42' : '#66713a'), hex('#33331f'), Math.max(0, Math.min(1, (WATER + .08 - h) / .3))), k); } P.push(x, h, z); K.push(c.r, c.g, c.b, 1); } return n; };
       for (const [x0, z0] of wetTiles) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const x = x0 + a, z = z0 + b, p = put(x, z), q = put(x + 1, z), u = put(x, z + 1), v = put(x + 1, z + 1); I.push(p, q, u, q, v, u); }
       B.VertexData.ComputeNormals(P, I, N); if (N[1] < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; B.VertexData.ComputeNormals(P, I, N); }
       const bed = new B.Mesh('riverbed', scene), d = new B.VertexData(); d.positions = P; d.indices = I; d.normals = N; d.colors = K; d.applyToMesh(bed, true); worldUV(bed, 4); beds.push({ mesh: bed, P, K, I }); bed.material = M.shore; bed.receiveShadows = true; bed.metadata = { ground: true }; bed.freezeWorldMatrix(); }
@@ -599,6 +613,12 @@ function start(saved) {
       L.forEach(([x, z], i) => { const a = L[Math.max(0, i - 3)], b = L[Math.min(L.length - 1, i + 3)], end = i === 0 || i === L.length - 1, tx = end ? 0 : b[0] - a[0], tz = end ? -1 : b[1] - a[1], l = Math.hypot(tx, tz) || 1; if (i) run += Math.hypot(x - L[i - 1][0], z - L[i - 1][1]);
         for (let k = 0; k <= 10; k++) { const w = (k / 5 - 1) * 7.2; P.push(x - tz / l * w, WATER, z + tx / l * w); U.push(k / 5, run / 7); N.push(0, 1, 0); if (i && k) { const c = i * 11 + k, e = c - 11; I.push(e - 1, e, c - 1, e, c, c - 1); } } });
       const m = new B.Mesh('riverwater', scene), d = new B.VertexData(); d.positions = P; d.indices = I; d.normals = N; d.uvs = U; d.applyToMesh(m); m.material = M.flow; m.alphaIndex = 2; m.receiveShadows = false; m.metadata = { ground: true }; m.freezeWorldMatrix(); }
+    { // болото: вода начинается ровно там, где кончается лента реки, и к югу мутнеет
+      M.bog = material('bog', null); new LiveWater(M.bog, true); M.bog.alpha = .88; M.bog.specularColor = new B.Color3(.35, .38, .3); M.bog.specularPower = 50; M.bog.bumpTexture = waterTex; M.bog.backFaceCulling = false;
+      const line = RIVER.line.filter(([x, z]) => z < -36 && x < 66 && x > -66), edge = line.map(([x, z], i) => { const a = line[Math.max(0, i - 3)], b = line[Math.min(line.length - 1, i + 3)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz); return [x - tz / l * -7.15, z + tx / l * 7.15 * -1].map((v, j) => j ? Math.min(v, z - 2) : v); }).sort((a, b) => a[0] - b[0]);
+      const top = x => { let i = 1; while (i < edge.length - 1 && edge[i][0] < x) i++; const [a, b] = [edge[i - 1], edge[i]]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0] || 1))); };
+      const P = [], K = [], U = [], I = [], N = [], clean = hex('#1d6585'), murk = hex('#3a4327'); for (let i = 0; i <= 104; i++) for (let j = 0; j <= 24; j++) { const x = i - 52, t = top(x), z = t + (-129.5 - t) * (j / 24) ** 1.4, k = Math.max(0, Math.min(1, (t - 1 - z) / 13)), c = B.Color3.Lerp(clean, murk, k); P.push(x, WATER, z); N.push(0, 1, 0); U.push(x / 56, z / 56); K.push(c.r, c.g, c.b, 1); if (i && j) { const a = i * 25 + j, b = a - 25; I.push(b - 1, b, a - 1, b, a, a - 1); } }
+      const m = new B.Mesh('bogwater', scene), d = new B.VertexData(); d.positions = P; d.indices = I; d.normals = N; d.uvs = U; d.colors = K; d.applyToMesh(m); m.material = M.bog; m.alphaIndex = 2; m.hasVertexAlpha = false; m.receiveShadows = false; m.metadata = { ground: true }; m.freezeWorldMatrix(); }
     const w = PIER.x1 - PIER.x0, cx = (PIER.x0 + PIER.x1) / 2; box('deck', w, .1, PIER.hw * 2, cx, .04, PIER.z); decks.push([cx, PIER.z, w, PIER.hw * 2]);
     for (let x = PIER.x0 + .6; x < PIER.x1 + .1; x += 2.2) for (const q of [-1, 1]) { cyl('outdoor', .2, .18, 2.9, x, -2.3, PIER.z + q * PIER.hw, '#6b4a33', 8); }
     box('gravel', 1.8, .03, 33, 51.4, 0, 4.4); box('gravel', 3.2, .03, 1.8, 52.4, 0, PIER.z);
@@ -609,9 +629,22 @@ function start(saved) {
     }
   }
   for (let i = 4; i < RIVER.line.length - 4; i += 3) {                     // камыш и валуны по берегам
-    const [x, z] = RIVER.line[i], [u, v] = RIVER.line[i + 1], l = Math.hypot(u - x, v - z) || 1, q = rnd() < .5 ? -1 : 1, off = 5.1 + rnd() * .8, a = x + (v - z) / l * off * q, b = z - (u - x) / l * off * q; if (nearBridge(a, b, 2) || lakeEdge(a, b) < 1.15 || rnd() < .25) continue; const h = riverBed(a, b);
+    const [x, z] = RIVER.line[i], [u, v] = RIVER.line[i + 1], l = Math.hypot(u - x, v - z) || 1, q = rnd() < .5 ? -1 : 1, off = 5.1 + rnd() * .8, a = x + (v - z) / l * off * q, b = z - (u - x) / l * off * q; if (nearBridge(a, b, 2) || lakeEdge(a, b) < 1.15 || rnd() < .25) continue; const h = riverBed(a, b); if (h < -.6) continue;
     if (rnd() < .22) { const d = .5 + rnd() * .8; ball('outdoor', d, a, h + d * .2, b, '#8d867c', .7); continue; }
     for (let k = 0; k < 4; k++) { const e = a + (rnd() - .5) * .8, f = b + (rnd() - .5) * .8, t = 1 + rnd() * .7; cyl('outdoor', .035, .02, t, e, h, f, '#6f8f3f', 4); if (k % 2) cyl('outdoor', .09, .09, .26, e, h + t, f, '#6b4426', 6); }
+  }
+  { // болото: сухие деревья, камыш, кувшинки с лягушками и коряги
+    let seed = 7; const rd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; }, put = (n, gap, fn) => { for (let k = 0, i = 0; i < n && k < n * 20; k++) { const x = BOG.x0 - 1 + rd() * 98, z = -128 + rd() * 72; if (riverDist(x, z) < gap || Math.hypot(x - BOG.isle.x, z - BOG.isle.z) < 3.4) continue; if (fn(x, z, groundAt(x, z), i) !== false) i++; } };
+    const limb = (x, y, z, dir, l, d1, d2, c) => { const u = dir.normalizeToNew(), m = cyl('bog', d1, d2, l, 0, 0, 0, c, 6), up = V3.Up(), ax = V3.Cross(up, u); m.rotationQuaternion = ax.length() > .001 ? B.Quaternion.RotationAxis(ax.normalize(), Math.acos(Math.max(-1, Math.min(1, u.y)))) : B.Quaternion.Identity(); m.position.set(x + u.x * l / 2, y + u.y * l / 2, z + u.z * l / 2); return new V3(x + u.x * l, y + u.y * l, z + u.z * l); };
+    const set = []; put(74, 6.6, (x, z, h) => {
+      if (set.some(q => Math.hypot(q[0] - x, q[1] - z) < 4)) return false; set.push([x, z]); const c = ['#4b4239', '#574a3d', '#3f3a35'][rd() * 3 | 0], T = 2.2 + rd() * 2.2, q = .75 + rd() * .5; let p = limb(x, h - .3, z, new V3(rd() - .5, 5, rd() - .5), T, .5 * q, .3 * q, c), a = rd() * 6.28;
+      trunks.push([x, z, .24 * q, 4, h]); for (let k = 0; k < 4; k++) { const b = a + k * 1.57; limb(x, h + .12, z, new V3(Math.cos(b), -.35, Math.sin(b)), .75 * q, .2 * q, .05, c); }
+      if (rd() < .2) return; const mid = limb(p.x, p.y - .05, p.z, new V3(Math.cos(a) * .5, 1, Math.sin(a) * .5), 1.5 * q, .3 * q, .16 * q, c); for (let k = 0; k < 3; k++) { a += 2.1 + rd() * .6; const o = k === 2 ? mid : V3.Lerp(p, mid, k * .5), e = limb(o.x, o.y - .04, o.z, new V3(Math.cos(a), .35 + rd() * .5, Math.sin(a)), 1 + rd() * .9, .13 * q, .05, c); limb(e.x, e.y, e.z, new V3(Math.cos(a + .9), .5, Math.sin(a + .9)), .5 + rd() * .5, .05, .015, c); if (k < 2) { const m = cyl('bog', .02, .13, .5 + rd() * .6, e.x, 0, e.z, '#6d7d4a', 5); m.position.y = e.y - .3; } }   // с веток свисает мох
+    });
+    put(190, 5.2, (x, z, h) => { if (h > -.12) return false; for (let k = 0; k < 4; k++) { const e = x + (rd() - .5) * .9, f = z + (rd() - .5) * .9, t = 1.2 + rd() * 1; cyl('bog', .035, .02, t, e, h, f, k % 2 ? '#7c8a3e' : '#6a7f38', 4); if (k % 2) cyl('bog', .09, .09, .26, e, h + t, f, '#5b3a22', 6); } });
+    put(120, 3.4, (x, z, h, i) => { if (h > WATER - .12) return false; const d = .45 + rd() * .45; cyl('bog', d, d, .02, x, WATER + .008, z, i % 3 ? '#4d7d36' : '#5f8a3a', 9); if (i % 5 === 0) ball('bog', .2, x, WATER + .09, z, i % 2 ? '#ffd9ec' : '#ffffff', .7);
+      if (i % 9 === 1) { const a = rd() * 6.28, c = Math.cos(a), n = Math.sin(a); ball('bog', .2, x, WATER + .1, z, '#5fae3c', .7); ball('bog', .13, x + c * .09, WATER + .15, z + n * .09, '#6cbf45', .8); for (const q of [-1, 1]) ball('bog', .05, x + c * .1 - n * .05 * q, WATER + .21, z + n * .1 + c * .05 * q, '#f3e9a0'); } });
+    put(16, 5.6, (x, z, h) => { const a = rd() * 6.28, l = 1.6 + rd() * 1.8; limb(x, Math.max(h, WATER - .05) + .08, z, new V3(Math.cos(a), .06, Math.sin(a)), l, .34, .26, '#4f4234'); ball('bog', .34, x + Math.cos(a) * l * .5, Math.max(h, WATER - .05) + .2, z + Math.sin(a) * l * .5, '#62803a', .5); });
   }
   for (const bx of BRIDGE.x) {
     const D = BRIDGE, piece = (w, h, d, x, y, z, color, tilt, group = 'bridge') => { const m = box(group, w, h, d, x, 0, z, color); m.position.y = y; m.rotation.z = tilt; return m; };
@@ -745,7 +778,7 @@ function start(saved) {
   fir(0, 0, 1); const firModel = scene.getMeshByName('outdoorFir'), firs = [], cells = new Map(), near2 = 2.3;
   const cellKey = (x, z) => Math.floor(x / near2) + ',' + Math.floor(z / near2);
   function canPlant(x, z) {
-    if (riverDist(x, z) < 7.6 || nearBridge(x, z, 1.5)) return false; if (x < -86 && (CROPS.some(c => x > c.x0 - 1.6 && x < c.x1 + 1.6 && z > c.z0 - 1.6 && z < c.z1 + 1.6) || Math.hypot(x - MILL.x, z - MILL.z) < 7 || HAY.some(q => Math.hypot(x - q[0], z - q[1]) < 2) || x > -99 && x < -93 && z > -14 && z < 6)) return false;
+    if (riverDist(x, z) < 7.6 || nearBridge(x, z, 1.5) || z < -55 && z > -130 && Math.abs(x) < 52) return false; if (x < -86 && (CROPS.some(c => x > c.x0 - 1.6 && x < c.x1 + 1.6 && z > c.z0 - 1.6 && z < c.z1 + 1.6) || Math.hypot(x - MILL.x, z - MILL.z) < 7 || HAY.some(q => Math.hypot(x - q[0], z - q[1]) < 2) || x > -99 && x < -93 && z > -14 && z < 6)) return false;
     if (x > 48 && ((x < 54.5 && z > -14 && z < 24) || (lakeEdge(x, z) < 1.09 && Math.hypot(x - ISLE.x, z - ISLE.z) > 3.4)) || Math.hypot(x - ALTAR.x, z - ALTAR.z) < 5.6) return false;
     if (Math.abs(z + 14) < 3.6 || (Math.abs(x) < 12.6 && Math.abs(z) < 11.8) || (x > -4 && x < 12 && z > 15.5 && z < 22)) return false;
     if (houses.slice(1).some(h => Math.abs(x - h.x) < h.hx + 2.6 && Math.abs(z - h.z) < h.hz + 2.6) || (Math.abs(x - CT.x + 2.2) < 1.8 && z < 0 && z > -14) || (Math.abs(x - CB.x + 1) < 1.8 && z < 6 && z > -14)) return false;
@@ -768,7 +801,7 @@ function start(saved) {
   plant(-60, -47, -38, 58, 100); plant(-60, 74, -40, -32, 60); plant(-56, 70, 54, 62, 85); plant(84, 109, -40, -18, 50);   // до реки
   plant(-84, -71, -60, 82, 120); plant(-84, 109, -60, -49, 130); plant(-84, 109, 70, 82, 120); plant(84, 109, 50, 70, 40);   // за рекой
   plant(-168, -152, -76, 98, 95); plant(-168, -86, -78, -62, 60); plant(-168, -86, 84, 100, 60); plant(-149, -86, 46, 82, 130); plant(-148, -86, -60, -54, 24); plant(-92, -84, -52, -18, 26); plant(-106, -84, 12, 46, 60); plant(-149, -128, 30, 46, 34); plant(-150, -146.6, -52, 28, 14);
-  plant(111, 127, -76, 98, 80); plant(-86, 111, -78, -62, 95); plant(-86, 111, 84, 100, 95);   // за краем мира – только вид
+  plant(111, 127, -76, 98, 80); plant(-86, 111, -78, -62, 95); plant(-67, -52, -142, -78, 75); plant(52, 67, -142, -78, 75); plant(-52, 52, -142, -130, 75); plant(-86, 111, 84, 100, 95);   // за краем мира – только вид
   const forest = [];
   { const chunks = new Map(); for (const t of firs) { const k = Math.floor(t[0] / 22) + ',' + Math.floor(t[2] / 22); (chunks.get(k) || chunks.set(k, []).get(k)).push(t); }
     for (const list of chunks.values()) {
@@ -853,8 +886,8 @@ function start(saved) {
     const v = new B.VertexData(); v.positions = P; v.normals = N; v.uvs = U; v.indices = I; v.applyToMesh(mesh, true); mesh.refreshBoundingInfo();
   }
   const cut = (rects, holes) => holes.size ? rects.flatMap(([a, b, c, d]) => {   // прямоугольник режем на квадраты, только если его задело
-    const out = [], x0 = Math.floor((a - TX) / 2), x1 = Math.floor((b - TX - .001) / 2), z0 = Math.floor((c + 65) / 2), z1 = Math.floor((d + 64.999) / 2); let hit = false; for (const k of holes) { const i = Math.floor(k / 1000), j = k % 1000; if (i >= x0 && i <= x1 && j >= z0 && j <= z1) hit = true; } if (!hit) return [[a, b, c, d]];
-    for (let j = z0; j <= z1; j++) { let from = null; for (let i = x0; i <= x1 + 1; i++) { const gone = i > x1 || holes.has(i * 1000 + j); if (!gone && from === null) from = i; if (gone && from !== null) { out.push([Math.max(a, from * 2 + TX), Math.min(b, i * 2 + TX), Math.max(c, j * 2 - 65), Math.min(d, j * 2 - 63)]); from = null; } } }
+    const out = [], x0 = Math.floor((a - TX) / 2), x1 = Math.floor((b - TX - .001) / 2), z0 = Math.floor((c - TZ) / 2), z1 = Math.floor((d - TZ - .001) / 2); let hit = false; for (const k of holes) { const i = Math.floor(k / 1000), j = k % 1000; if (i >= x0 && i <= x1 && j >= z0 && j <= z1) hit = true; } if (!hit) return [[a, b, c, d]];
+    for (let j = z0; j <= z1; j++) { let from = null; for (let i = x0; i <= x1 + 1; i++) { const gone = i > x1 || holes.has(i * 1000 + j); if (!gone && from === null) from = i; if (gone && from !== null) { out.push([Math.max(a, from * 2 + TX), Math.min(b, i * 2 + TX), Math.max(c, j * 2 + TZ), Math.min(d, j * 2 + TZ + 2)]); from = null; } } }
     return out; }) : rects;
   const inStrip = (list, x, z) => list.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d), TURF = ['#7eac4e', '#6f6e70', '#cfc3ae', '#e2cd94', '#3a2a1f', '#6e4e34'].map(hex);
   function soil(x, z, base) {                                              // цвет земли: в яме тёмная, у края вывороченный грунт
@@ -862,17 +895,17 @@ function start(saved) {
     return rag < .75 ? B.Color3.Lerp(TURF[4], TURF[5], Math.max(0, rag) / .75) : B.Color3.Lerp(TURF[5], base, Math.max(0, Math.min(1, (rag - .85) / .3)));
   }
   function buildGround() {
-    const holes = new Set(); for (const c of craters) for (let x = c.x - c.r * 1.25; x < c.x + c.r * 1.25 + 2; x += 2) for (let z = c.z - c.r * 1.25; z < c.z + c.r * 1.25 + 2; z += 2) { const a = Math.floor((Math.min(x, c.x + c.r * 1.25) - TX) / 2) * 2 + TX, b = Math.floor((Math.min(z, c.z + c.r * 1.25) + 65) / 2) * 2 - 65, k = tileKey(a, b); if (!wetSet.has(k) && !(a >= 52 && a < 108 && b >= -11 && b < 51)) holes.add(k); }
+    const holes = new Set(); for (const c of craters) for (let x = c.x - c.r * 1.25; x < c.x + c.r * 1.25 + 2; x += 2) for (let z = c.z - c.r * 1.25; z < c.z + c.r * 1.25 + 2; z += 2) { const a = Math.floor((Math.min(x, c.x + c.r * 1.25) - TX) / 2) * 2 + TX, b = Math.floor((Math.min(z, c.z + c.r * 1.25) - TZ) / 2) * 2 + TZ, k = tileKey(a, b); if (!wetSet.has(k) && !(a >= 52 && a < 108 && b >= -11 && b < 51)) holes.add(k); }
     for (const m of Object.values(ground)) m.unfreezeWorldMatrix(); flatLayer(ground.grass, grassRects(holes), 0, 4); flatLayer(ground.road, cut(strips.road, holes), .03, 4); flatLayer(ground.gravel, cut(strips.gravel, holes), .03, 2);
     const P = [], K = [], U = [], I = [], N = [], at = new Map(), put = (x, z) => { const key = x * 2 * 10000 + z * 2; let n = at.get(key); if (n === undefined) { n = P.length / 3; at.set(key, n); const road = inStrip(strips.road, x, z), path = !road && inStrip(strips.gravel, x, z), h = groundAt(x, z), c = soil(x, z, road ? TURF[1] : path ? TURF[2] : riverDist(x, z) < RIVER.hw + .8 ? TURF[3] : TURF[0]); P.push(x, h + ((road || path) && h > -.05 ? .03 : 0), z); K.push(c.r, c.g, c.b, 1); U.push(x / 4, z / 4); } return n; };
-    for (const k of holes) { const x0 = Math.floor(k / 1000) * 2 + TX, z0 = k % 1000 * 2 - 65; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = x0 + i / 2, z = z0 + j / 2, a = put(x, z), b = put(x + .5, z), c = put(x, z + .5), d = put(x + .5, z + .5); I.push(a, b, c, b, d, c); } }
+    for (const k of holes) { const x0 = Math.floor(k / 1000) * 2 + TX, z0 = k % 1000 * 2 + TZ; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = x0 + i / 2, z = z0 + j / 2, a = put(x, z), b = put(x + .5, z), c = put(x, z + .5), d = put(x + .5, z + .5); I.push(a, b, c, b, d, c); } }
     ground.pits.setEnabled(P.length > 0); if (P.length) { B.VertexData.ComputeNormals(P, I, N); if (N[1] < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; B.VertexData.ComputeNormals(P, I, N); } const v = new B.VertexData(); v.positions = P; v.normals = N; v.colors = K; v.uvs = U; v.indices = I; v.applyToMesh(ground.pits, true); ground.pits.refreshBoundingInfo(); }
     for (const m of Object.values(ground)) m.freezeWorldMatrix();
   }
   buildGround();
   const props = merge(P, M.paint);
   merge('bridge', M.outdoor, { blockCam: true, blockShot: true });
-  merge('outdoor', M.outdoor);
+  merge('outdoor', M.outdoor); const bogPlants = merge('bog', M.outdoor, { cast: false });
 
   // ───────── Двери ─────────
   const doors = [];
@@ -1047,7 +1080,7 @@ function start(saved) {
   function updateEyes() {                                                  // издалека ореол чуть крупнее, чтобы глаза не терялись
     for (const g of geese) {
       const on = eyeGlow > .03 && (g.state === 'run' || g.state === 'show') && g.node.isEnabled(); for (const m of [...g.eyes, ...g.glows]) m.setEnabled(on); if (!on) continue;
-      const far = V3.Distance(g.node.position, cam.position), size = Math.min(1.4, .3 + far * .022) * g.node.scaling.x, M4 = g.node.computeWorldMatrix(true);
+      const far = V3.Distance(g.node.position, cam.position), size = Math.min(1.4, .3 + far * .022) * g.node.scaling.x * (1 + BOG.k * .9), M4 = g.node.computeWorldMatrix(true);
       for (const [i, q] of [-1, 1].entries()) {
         g.eyes[i].position.set(q * (g.hasHelmet ? .094 : .09), g.hasHelmet ? 1.122 : 1.165, g.hasHelmet ? .44 : .425); g.eyes[i].scaling.setAll(1 + Math.min(1.2, far * .04));   // из-под каски глаза видны чуть ниже
         const p = g.glows[i].position; V3.TransformCoordinatesToRef(g.eyes[i].position, M4, p); p.addInPlace(cam.position.subtract(p).normalize().scale(.05)); g.glows[i].rotation.copyFrom(cam.rotation); g.glows[i].scaling.setAll(size);
@@ -1101,7 +1134,7 @@ function start(saved) {
 
   // ───────── Навигация: карта расстояний до игрока на сетке 25 см ─────────
   const FLOAT = .36;                                                       // насколько гусь погружён в воду
-  const CELL = .25, GX = -151, GZ = -61, GW = 1044, GH = 576, FAR = 1e9, DOOR_COST = 60;
+  const CELL = .25, GX = -151, GZ = -129, GW = 1044, GH = 848, FAR = 1e9, DOOR_COST = 60;
   const leafCost = new Uint8Array(GW * GH), blocked = new Uint8Array(GW * GH), doorCell = new Uint8Array(GW * GH), cellY = new Float32Array(GW * GH);
   let field = new Int32Array(GW * GH).fill(FAR), draft = new Int32Array(GW * GH).fill(FAR);   // готовая карта и та, что считается сейчас
   const cellX = x => Math.floor((x - GX) / CELL), cellZ = z => Math.floor((z - GZ) / CELL);
@@ -1125,6 +1158,10 @@ function start(saved) {
     const x = GX + (i + .5) * CELL, z = GZ + (j + .5) * CELL, c = j * GW + i, by = nearBridge(x, z, .6); if (!by && riverDist(x, z) > RIVER.hw) continue; if (!by && x > 52 && x < 108 && z > -11 && z < 51) continue;
     const h = cellY[c] = onSpan(x, z) ? roadY(x) : Math.max(groundAt(x, z), WATER - FLOAT); if (by) for (let a = 0; a < 6.2; a += .785) if (groundAt(x + Math.cos(a) * .32, z + Math.sin(a) * .32) > h + .45) { blocked[c] = 1; break; }
   }
+  for (let j = 0; j < cellZ(WORLD.z0 - .5); j++) for (let i = 0; i < GW; i++) {   // к югу от мира проходимо только болото
+    const x = GX + (i + .5) * CELL, z = GZ + (j + .5) * CELL, c = j * GW + i; if (inWorld(x, z, -.3)) cellY[c] = Math.max(groundAt(x, z), WATER - FLOAT); else blocked[c] = 1;
+  }
+  for (let j = cellZ(WORLD.z0 - .5); j < cellZ(-54); j++) for (let i = cellX(-52); i < cellX(52); i++) cellY[j * GW + i] = Math.max(groundAt(GX + (i + .5) * CELL, GZ + (j + .5) * CELL), WATER - FLOAT);
   const level = (a, b) => Math.abs(cellY[a] - cellY[b]) < .12;             // гусь шагает с клетки на клетку, но не сбоку на пандус
   const corner = (c, a, b) => blocked[a] || blocked[b] || fenced(a) || fenced(b) || !level(c, a) || !level(c, b);   // по диагонали – только если свободны обе соседние клетки
   // Для каждого окна – пара клеток снаружи и внутри: разбитое окно соединяет их в карте пути
@@ -1282,6 +1319,7 @@ function start(saved) {
   }
   let rustleVol = 1;
   const SOUNDS = {
+    wade() { burst(900, 380, .2, .3, 0, 1.1); burst(1500, 700, .1, .12, .12, 1.5); }, frog() { const f = 120 + Math.random() * 70, v = .05 + Math.random() * .07, n = 2 + Math.random() * 3 | 0; for (let i = 0; i < n; i++) { tone('sawtooth', f * 1.5, f, .1, v, i * .17); tone('square', f * 3.1, f * 2.6, .07, v * .4, i * .17); } },
     pop() { burst(1100, 300, .5, .9, 0, .5); tone('sawtooth', 340, 80, .4, .25); }, lob() { burst(600, 1500, .22, .3, 0, 1.2); },
     shot() { burst(2600, 700, .16, .9); tone('square', 900, 180, .1, .16); tone('triangle', 320, 90, .16, .3); },
     sniper() { burst(3200, 500, .3, 1.1); tone('sawtooth', 700, 120, .25, .25); burst(1200, 400, .8, .3, .12); },
@@ -1374,7 +1412,7 @@ function start(saved) {
   function openRift(q, inFront = false, close = false) {                   // close – неподалёку от игрока: только если он ушёл от всех разломов
     const p = q.node.position, P = player.position, others = rifts.filter(o => o !== q && o.state !== 'off').map(o => o.node.position); let x = 0, z = 0, best = -1;
     for (let k = 0, found = 0; k < 900 && found < (inFront ? 1 : close ? 1 : 30); k++) {   // из тридцати подходящих мест берём самое далёкое от других разломов
-      let tx = WORLD.x0 + 3 + Math.random() * (WORLD.x1 - WORLD.x0 - 6), tz = WORLD.z0 + 3 + Math.random() * (WORLD.z1 - WORLD.z0 - 6); if (q.water && !close) { tx = 57 + Math.random() * 46; tz = -5 + Math.random() * 50; if (groundAt(tx, tz) > -1) continue; }
+      let tx = WORLD.x0 + 3 + Math.random() * (WORLD.x1 - WORLD.x0 - 6), tz = WORLD.z0 + 3 + Math.random() * (WORLD.z1 - WORLD.z0 - 6); if (Math.random() < .16) { tx = BOG.x0 + 3 + Math.random() * 90; tz = BOG.z0 + 3 + Math.random() * 60; } if (q.water && !close) { tx = 57 + Math.random() * 46; tz = -5 + Math.random() * 50; if (groundAt(tx, tz) > -1) continue; }
       if (tx > PIER.x0 - 2 && tx < PIER.x1 + 3 && Math.abs(tz - PIER.z) < 5) continue;   // причал не занимаем
      
       if (nearBridge(tx, tz, 2)) continue;
@@ -1515,9 +1553,9 @@ function start(saved) {
     }
     return null;
   }
-  const anywhere = () => [WORLD.x0 + Math.random() * (WORLD.x1 - WORLD.x0), WORLD.z0 + Math.random() * (WORLD.z1 - WORLD.z0)];
-  function placePerks() { if (isClient()) return; for (const q of perkItems) { const s = freeSpot(anywhere, 12); if (s) putItem(q, s[0], s[1], .06); } putItem(armorItems[0], CROW.x + 1.3, CROW.z + .6, .04); putItem(clipItems[0], CROW.x - 1.2, CROW.z - .5, .04); putItem(mealItems[0], CF.x - 2.6, CF.z + 1.9, .64); putItem(lureItems[0], MILL.x + 1, MILL.z - 3.6, .04); }
-  const STONE_AREAS = [[87, 29, 3.2], [102, 46, 5], [-41, 9, 4], [40, 7, 4], [24, -55, 4], [-124, -44, 8], [35, 44, 7]];   // остров, дальний берег, за хижиной, за дачей, за рекой на юге, в кукурузе, лес
+  const anywhere = () => Math.random() < .16 ? [BOG.x0 + Math.random() * 96, BOG.z0 + Math.random() * 66] : [WORLD.x0 + Math.random() * (WORLD.x1 - WORLD.x0), WORLD.z0 + Math.random() * (WORLD.z1 - WORLD.z0)];
+  function placePerks() { if (isClient()) return; for (const q of perkItems) { const s = freeSpot(anywhere, 12); if (s) putItem(q, s[0], s[1], .06); } putItem(armorItems[0], CROW.x + 1.3, CROW.z + .6, .04); putItem(clipItems[0], CROW.x - 1.2, CROW.z - .5, .04); putItem(mealItems[0], CF.x - 2.6, CF.z + 1.9, .64); putItem(lureItems[0], MILL.x + 1, MILL.z - 3.6, .04); putItem(bombItems[0], BOG.isle.x - 2.4, BOG.isle.z - 1.6, .04); putItem(clipItems[1], BOG.isle.x + 2.2, BOG.isle.z - 2, .04); }
+  const STONE_AREAS = [[87, 29, 3.2], [102, 46, 5], [-41, 9, 4], [40, 7, 4], [0, -92, 2.2], [-124, -44, 8], [35, 44, 7]];   // остров, дальний берег, за хижиной, за дачей, на островке в болоте, в кукурузе, лес
   function placeStones() {
     stones.held = stones.placed = 0; stones.statues.forEach(n => n.setEnabled(false)); if (isClient()) return;
     stoneItems.forEach((q, i) => { const [x, z, r] = STONE_AREAS[i], s = freeSpot(k => { const a = Math.random() * 6.283, R = Math.random() * (r + k * .02); return [x + Math.sin(a) * R, z + Math.cos(a) * R]; }) || [x, z]; putItem(q, s[0], s[1], .04); });
@@ -1643,9 +1681,9 @@ function start(saved) {
     if (d.state !== 'run') return; const p = d.node.position.clone(); d.state = 'off'; d.node.setEnabled(false); kills++; if (hat.goose === d) dropHat(p);
     blast(p, BOMBER.blast, 'Гусь с динамитом вас достал', 'Стреляйте в динамит, пока он далеко'); score();
   }
-  const SEA = { w: 416, h: 312, data: new Uint8Array(416 * 312) };
-  function sound3(x0, x1, z0, z1) { for (let j = Math.max(0, Math.floor((z0 + 66) * 2)); j < Math.min(SEA.h, (z1 + 66) * 2); j++) for (let i = Math.max(0, Math.floor((x0 + 90) * 2)); i < Math.min(SEA.w, (x1 + 90) * 2); i++) SEA.data[j * SEA.w + i] = Math.max(0, Math.min(255, (WATER - groundAt(i / 2 - 89.75, j / 2 - 65.75)) / 2.5 * 255)); }
-  sound3(-90, 118, -66, 90); depthMap.tex = B.RawTexture.CreateRTexture(SEA.data, SEA.w, SEA.h, scene, false, false, B.Texture.BILINEAR_SAMPLINGMODE, B.Engine.TEXTURETYPE_UNSIGNED_BYTE); depthMap.tex.wrapU = depthMap.tex.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+  const SEA = { w: 416, h: 448, data: new Uint8Array(416 * 448) };
+  function sound3(x0, x1, z0, z1) { for (let j = Math.max(0, Math.floor((z0 + 134) * 2)); j < Math.min(SEA.h, (z1 + 134) * 2); j++) for (let i = Math.max(0, Math.floor((x0 + 90) * 2)); i < Math.min(SEA.w, (x1 + 90) * 2); i++) SEA.data[j * SEA.w + i] = Math.max(0, Math.min(255, (WATER - groundAt(i / 2 - 89.75, j / 2 - 133.75)) / 2.5 * 255)); }
+  sound3(-90, 118, -134, 90); depthMap.tex = B.RawTexture.CreateRTexture(SEA.data, SEA.w, SEA.h, scene, false, false, B.Texture.BILINEAR_SAMPLINGMODE, B.Engine.TEXTURETYPE_UNSIGNED_BYTE); depthMap.tex.wrapU = depthMap.tex.wrapV = B.Texture.CLAMP_ADDRESSMODE;
   // ───────── Взрыв роет землю ─────────
   const dirt = new B.ParticleSystem('dirt', 160, scene); dirt.particleTexture = puff.particleTexture; dirt.blendMode = B.ParticleSystem.BLENDMODE_STANDARD; dirt.emitter = new V3(0, -50, 0); dirt.emitRate = 0; dirt.minEmitBox = new V3(-1.2, 0, -1.2); dirt.maxEmitBox = new V3(1.2, .3, 1.2); dirt.color1 = new B.Color4(.36, .25, .16, 1); dirt.color2 = new B.Color4(.5, .37, .24, 1); dirt.colorDead = new B.Color4(.3, .2, .12, 0); dirt.minSize = .1; dirt.maxSize = .42; dirt.minLifeTime = .7; dirt.maxLifeTime = 1.7; dirt.direction1 = new V3(-.7, 1, -.7); dirt.direction2 = new V3(.7, 2, .7); dirt.minEmitPower = 3; dirt.maxEmitPower = 8; dirt.gravity = new V3(0, -10, 0); dirt.start();
   const burnMat = material('burn', null); burnMat.diffuseColor = B.Color3.Black(); burnMat.specularColor = B.Color3.Black(); burnMat.opacityTexture = haloMat.opacityTexture; burnMat.zOffset = -2;
@@ -1833,7 +1871,7 @@ function start(saved) {
         if (g && !g.hasHelmet) {
           hat.state = 'goose'; hat.goose = g; hat.node.parent = g.node; p.set(0, 1.17, .36); hat.node.rotation.setAll(0); hat.node.scaling.setAll(.82); g.hp = 100; g.stun = 0; g.flee = g.yaw; sound('squeak'); say('Попали! Теперь гуси думают, что утка – он'); freshField();
         } else if (g) { hat.bounced = true; hat.aim = null; hat.v.x *= -.3; hat.v.z *= -.3; hat.v.y = 2.4; sound('clang'); say('На каске шапка не держится!'); }
-        else if (down) { hat.state = 'ground'; hat.t = 0; p.set(Math.max(WORLD.x0 + 1, Math.min(WORLD.x1 - 1, p.x)), 0, Math.max(WORLD.z0 + 1, Math.min(WORLD.z1 - 1, p.z))); p.y = floorAt(p.x, p.z) + .02; hat.node.rotation.set(0, hat.node.rotation.y, 0); freshField(); }
+        else if (down) { hat.state = 'ground'; hat.t = 0; keepIn(p, 1); p.y = floorAt(p.x, p.z) + .02; hat.node.rotation.set(0, hat.node.rotation.y, 0); freshField(); }
       }
     } else if (hat.state === 'ground') {
       const P = player.position; if (hat.t > .25 && hatMine() && !downed && !revive && Math.hypot(p.x - P.x, p.z - P.z) < 1.3 && Math.abs(p.y - P.y + HALF) < 1.4 && clearLine(p.x, p.z, P.x, P.z)) { wearHat(); sound('pick'); say('Шапка снова на вас!'); freshField(); showWeapon(); }
@@ -1858,7 +1896,7 @@ function start(saved) {
         const q = rifts.find(o => o.state === 'open' && Math.hypot(o.node.position.x - p.x, o.node.position.z - p.z) < .85 && p.y < o.node.position.y + 2.5);
         if (q) { f.on = false; f.node.setEnabled(false); if (!f.ghost) closeRift(q); break; }
         if (landed) {                              // мимо: лежит и ждёт, пока её поднимут снова
-          f.on = false; f.node.setEnabled(false); if (f.ghost) break; const spot = duckItems.find(o => !o.on), x1 = Math.max(WORLD.x0 + 1, Math.min(WORLD.x1 - 1, p.x)), z1 = Math.max(WORLD.z0 + 1, Math.min(WORLD.z1 - 1, p.z));
+          f.on = false; f.node.setEnabled(false); if (f.ghost) break; const spot = duckItems.find(o => !o.on), { x: x1, z: z1 } = (() => { const q = { x: p.x, z: p.z }; keepIn(q, 1); return q; })();
           if (isClient()) ev('put', x1, z1); else if (spot) putItem(spot, x1, z1, .04); else { ducks++; showWeapon(); score(); } break;
         }
       }
@@ -1973,7 +2011,7 @@ function start(saved) {
       if (!was) m.ghostT = 0; if ((m.ghostT -= dt) <= 0) { m.ghostT = COVER.again; for (let k = 0; k < 12; k++) { const a = Math.random() * 6.283, R = 4 + Math.random() * COVER.roam, x = p.x + Math.sin(a) * R, z = p.z + Math.cos(a) * R; if (inWorld(x, z) && !blocked[cellZ(z) * GW + cellX(x)] && walkable[cellZ(z) * GW + cellX(x)]) { m.ghost.set(x, floorAt(x, z) + HALF, z); break; } } }
     }
   }
-  const concealed = (d, far) => { if (d === boss || far < 6) return false; const c = cropAt(d.node.position.x, d.node.position.z); return c === 'corn' || c === 'wheat' && far > 13; };   // гуся в поле издалека не видно
+  const concealed = (d, far) => { if (d === boss || far < 6) return false; if (BOG.k > .5 && far > (eyeGlow > .3 ? 26 : 21)) return true; const c = cropAt(d.node.position.x, d.node.position.z); return c === 'corn' || c === 'wheat' && far > 13; };   // гуся в поле издалека не видно
   const groundSpot = (pl = meP) => bait.state === 'lying' ? baitSpot.copyFromFloats(bait.node.position.x, floorAt(bait.node.position.x, bait.node.position.z) + HALF, bait.node.position.z) : hatOff() ? hatGround() : pl.vault?.fence ? (pl.vault.t < .7 ? pl.vault.from : pl.vault.to) : pl.hidden ? pl.ghost : pl.pos;
   function bitePlayer(d) {
     hurtPlayer(d.bite); hurtT = 2; shield = perkOn('god'); score(); sound(shield ? 'clang' : 'bite');
@@ -2422,6 +2460,23 @@ function start(saved) {
   const skyPoint = (u, height, rise, side) => new V3(Math.cos(Math.PI * u) * .95, height + rise * Math.sin(Math.PI * u), side).normalize();   // дуга с востока на запад
   let sunAt = new V3(0, 1, 0);
   const placeSun = () => sun.position.copyFromFloats(shadeAt.x + sunAt.x * 40, sunAt.y * 40, shadeAt.z + sunAt.z * 40);
+  // Туман болота: чем глубже в топь, тем ближе стена; небо, облака и светила растворяются в ней
+  const air = { fog: hex('#cfe2e6'), cloud: B.Color3.White(), star: 0, shine: 1, disc: sunDisc };
+  function haze() {
+    const k = BOG.k, f = air.fog, l = f.r * .3 + f.g * .59 + f.b * .11, c = scene.fogColor = B.Color3.Lerp(f, new B.Color3(l * .8 + eyeGlow * .035, l * .87 + eyeGlow * .075, l * .76 + eyeGlow * .085), k); scene.clearColor = c.toColor4(1); scene.fogStart = 40 - 38.5 * k; scene.fogEnd = 150 * Math.pow(27 / 150, k);
+    skyTex.level = 1 - k; skyMat.emissiveColor = c.scale(k); cloudMat.emissiveColor = B.Color3.Lerp(air.cloud, c, k); stars.visibility = air.star * (1 - k); stars.setEnabled(stars.visibility > .02); air.disc.visibility = air.shine * (1 - k * .9); M.bog.emissiveColor = c.scale(.07);
+  }
+  const wispMat = material('wisp', null); wispMat.disableLighting = true; wispMat.emissiveColor = hex('#8dffc4'); wispMat.opacityTexture = haloMat.opacityTexture; wispMat.backFaceCulling = false; wispMat.disableDepthWrite = true; wispMat.alphaMode = B.Engine.ALPHA_ADD;
+  const wispSrc = B.MeshBuilder.CreatePlane('wisp', { size: 1 }, scene); wispSrc.material = wispMat; wispSrc.alphaIndex = 3; wispSrc.applyFog = false; wispSrc.metadata = {}; wispSrc.isVisible = false;
+  const wisps = [[7, -84], [-8, -87], [9, -97], [-7, -99], [27, -62], [24, -76], [37, -80], [-24, -62], [-33, -80], [-29, -106], [14, -110], [-12, -74], [40, -100]].map(([x, z], i) => ({ x, z, i, dots: [0, 1].map(() => { const m = wispSrc.createInstance('wisp'); m.metadata = {}; m.setEnabled(false); return m; }) }));
+  let frogIn = 4, bogLook = -1;
+  function updateBog() {
+    const c = cam.globalPosition, deep = Math.max(0, Math.min(1, Math.min(-50 - c.z, 66 - Math.abs(c.x)) / 18)), k = deep * deep * (3 - 2 * deep), t = fxTime(); if (k !== BOG.k) { BOG.k = k; haze(); }
+    bogPlants.setEnabled(c.z < -8); const look = k > .98 ? Math.round(c.x / 6) * 1000 + Math.round(c.z / 6) : -1; if (look !== bogLook) { bogLook = look; for (const f of forest) f.m.isVisible = look === -1 || Math.hypot(f.x - c.x, f.z - c.z) < 52; }   // в тумане дальний лес не рисуем
+    for (const w of wisps) {                                               // блуждающие огоньки: ночью парят над водой и гаснут, если подойти
+      const x = w.x + Math.sin(t * .31 + w.i * 2) * 2.2, z = w.z + Math.cos(t * .23 + w.i * 3) * 2.2, d = Math.hypot(x - c.x, z - c.z), on = k > .05 && eyeGlow > .3 && d < 46, a = on ? Math.min(1, Math.max(0, d - 2.5) / 3) * (.75 + .25 * Math.sin(t * 2.1 + w.i * 5)) * eyeGlow * k : 0;
+      w.dots.forEach((m, q) => { m.setEnabled(a > .02); if (a > .02) { m.position.set(x, .55 + .3 * Math.sin(t * .7 + w.i), z); m.rotation.copyFrom(cam.rotation); m.scaling.setAll(a * (q ? .28 : 1.15)); } }); }
+  }
   function applyDaylight() {
     moveShadows();
     const home = houses.reduce((a, b) => Math.hypot(a.x - player.position.x, a.z - player.position.z) < Math.hypot(b.x - player.position.x, b.z - player.position.z) ? a : b); lamps.forEach((l, i) => l.position.copyFromFloats(home.lamps[i][0], Y + 2.2, home.lamps[i][1]));
@@ -2430,17 +2485,17 @@ function start(saved) {
     const mix = key => B.Color3.Lerp(hex(a[key]), hex(b[key]), f), num = key => a[key] + (b[key] - a[key]) * f;
     const g = skyTex.getContext(), gr = g.createLinearGradient(0, 0, 0, 256);
     [0, .28, .49, .53].forEach((p, i) => gr.addColorStop(p, B.Color3.Lerp(hex(a.sky[i]), hex(b.sky[i]), f).toHexString())); g.fillStyle = gr; g.fillRect(0, 0, 8, 256); skyTex.update();
-    scene.fogColor = mix('fog'); scene.clearColor = scene.fogColor.toColor4(1);
+    air.fog = mix('fog');
     sun.diffuse = mix('sun'); sun.specular = sun.diffuse; sun.intensity = num('sunI');
     hemi.diffuse = mix('up'); hemi.groundColor = mix('down'); hemi.intensity = num('amb');
     const lamp = num('lamp'); { const S = sites[houses.indexOf(home)]; lamps.forEach((l, i) => { const q = S.hang[i] || S.hang[0]; l.intensity = S.lost && S.gone[q.id] ? 0 : lamp; }); }
     eyeGlow = num('eye'); eyeMat.emissiveColor = B.Color3.Lerp(hex('#14100e'), hex('#ffb070'), eyeGlow); eyeHalo.emissiveColor = hex('#ff2a12'); eyeHalo.alpha = eyeGlow * .85;
-    cloudMat.emissiveColor = mix('cloud'); M.glass.emissiveColor = M.shard.emissiveColor = mix('glass'); M.water.emissiveColor = mix('fog').scale(.09); columnMat.alpha = .16 + .2 * num('star');
-    stars.visibility = num('star'); stars.setEnabled(stars.visibility > .02);
+    air.cloud = mix('cloud'); M.glass.emissiveColor = M.shard.emissiveColor = mix('glass'); M.water.emissiveColor = air.fog.scale(.09); columnMat.alpha = .16 + .2 * num('star');
+    air.star = num('star');
     // ночью тот же источник света становится луной: она идёт по небу со стороны дороги
     const night = dayT >= NIGHT && dayT < SUNRISE; sunAt = night ? skyPoint((dayT - NIGHT) / (SUNRISE - NIGHT), .34, .16, -.7) : skyPoint(((dayT - SUNRISE + DAY) % DAY) / (NIGHT + 8), .3, .85, -.5);
     sun.direction = sunAt.scale(-1); placeSun();
-    sunDisc.setEnabled(!night); moonDisc.setEnabled(night); const disc = night ? moonDisc : sunDisc; disc.visibility = Math.min(1, sun.intensity * 2.2);
+    sunDisc.setEnabled(!night); moonDisc.setEnabled(night); const disc = night ? moonDisc : sunDisc; air.disc = disc; air.shine = Math.min(1, sun.intensity * 2.2); haze();
   }
   const ICONS = { sun: 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19', moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z' };
   function updateDay(dt) {                                                 // идёт только во время игры
@@ -2463,6 +2518,7 @@ function start(saved) {
   // ───────── Камера ─────────
   const cam = new B.FreeCamera('cam', new V3(0, 3, -14), scene);
   cam.inputs.clear(); cam.minZ = .06; cam.maxZ = 340;
+  scene.onBeforeRenderObservable.add(updateBog);
   let yaw = .28, pitch = .16, firstPerson = false;                         // firstPerson – идёт игра; в меню и катсцене камера снаружи
   const ray = new B.Ray(V3.Zero(), V3.Up(), 1);
   const blocksCam = m => !!m.metadata?.blockCam && m.isEnabled();
@@ -2639,7 +2695,7 @@ function start(saved) {
   function terrainLimits(x0, z0) {                                         // стволы, скалы и край мира
     const p = player.position, feet = p.y - HALF;
     for (const [x, z, q] of trunks) { const dx = p.x - x, dz = p.z - z, R = q + RADIUS; if (Math.abs(dx) > R || Math.abs(dz) > R) continue; const l = Math.hypot(dx, dz); if (l < R && l > 1e-4) { p.x = x + dx / l * R; p.z = z + dz / l * R; } }
-    p.x = Math.max(WORLD.x0, Math.min(WORLD.x1, p.x)); p.z = Math.max(WORLD.z0, Math.min(WORLD.z1, p.z));
+    keepIn(p);
     const fits = (x, z) => { for (let a = 0; a < 6.2; a += .785) if (groundAt(x + Math.cos(a) * .34, z + Math.sin(a) * .34) > feet + .45) return false; return true; };
     if (p.z < 18 && !nearBridge(p.x, p.z) || fits(p.x, p.z) || !fits(x0, z0)) return;                // уже стоим вплотную к скале – шагать можно, наружу вытолкнет pushOut
     if (fits(p.x, z0)) p.z = z0; else if (fits(x0, p.z)) p.x = x0; else { p.x = x0; p.z = z0; }
@@ -2688,6 +2744,7 @@ function start(saved) {
     speed += (power * (swim ? sprinting ? 2.3 : 1.6 : sprinting ? 5.3 : 3.1) - speed) * Math.min(1, dt * (swim ? 5 : 12));   // в воде медленнее
     if (swim !== swimming) { swimming = swim; if (swim) { sound('splash'); splash(P.x, P.z, 30); if (!swimTip) { swimTip = true; say('В воде вы медленнее, а гуси быстрее'); } } }
     if (swim && power && (strokeIn -= dt) <= 0) { strokeIn = .75; sound('stroke'); splash(P.x + Math.sin(yaw) * .5, P.z + Math.cos(yaw) * .5, 7); }
+    if (power && !swim && P.z < -54 && boat.seat < 0 && groundAt(P.x, P.z) < WATER - .08) { speed *= 1 - .36 * Math.min(1, dt * 12); if ((rustleIn -= dt) <= 0) { rustleIn = sprinting ? .34 : .56; sound('wade'); splash(P.x, P.z, 5); } }   // по колено в топи не побегаешь
     const crop = cropAt(P.x, P.z); if (crop && power) { speed *= 1 - (crop === 'corn' ? .16 : .07) * Math.min(1, dt * 12); if ((rustleIn -= dt) <= 0) { rustleIn = sprinting ? .26 : .42; rustleVol = 1; sound('rustle'); } if (crop === 'corn' && !cornTip && stateOfPlay()) { cornTip = true; say('В кукурузе гуси теряют вас из виду, пока вы не стреляете', 4500); } }
     let moved = 0;
     if (power) {
@@ -3095,7 +3152,7 @@ function start(saved) {
       boss.yaw += angleDiff(Math.atan2(dx, dz), boss.yaw) * Math.min(1, dt * 2.2); boss.wait -= dt;
       const go = dist > 12 ? BOSS.speed * (rage ? 1.25 : 1) * (dist > 28 ? 1.9 : 1) * (boss.wade > 0 ? .4 : 1) : 0; boss.x += dx / (dist || 1) * go * dt; boss.z += dz / (dist || 1) * go * dt; boss.clock += dt * (go ? .2 + go * .06 : .05);
       if ((boss.wade = (boss.wade || 0) - dt) < -.25 && go) { boss.wade = 0; if (crush(boss.x + dx / dist * 1.2, boss.z + dz / dist * 1.2, 2.6)) { boss.wade = .7; ev('bw', boss.x + dx / dist * 1.2, boss.z + dz / dist * 1.2, 2.6); sound('thud'); shake = Math.max(shake, Math.max(0, .9 - dist / 40)); } }   // дома сносит на ходу и вязнет в обломках
-      boss.x = Math.max(WORLD.x0, Math.min(WORLD.x1, boss.x)); boss.z = Math.max(WORLD.z0, Math.min(WORLD.z1, boss.z)); trample(boss.x, boss.z, 3.4, boss.x - dx, boss.z - dz);
+      keepIn(boss); trample(boss.x, boss.z, 3.4, boss.x - dx, boss.z - dz);
       const foot = Math.floor(boss.clock * 11 / Math.PI); if (go && foot !== boss.foot) { boss.foot = foot; sound('step'); shake = Math.max(shake, Math.max(0, .5 - dist / 70)); }
       if (boss.wait <= 0 && boss.t > 2 && dist < 17) { boss.act = dist < 8.5 ? 'stomp' : 'strike'; boss.actT = 0; boss.done = false; const x = boss.act === 'stomp' ? boss.x : P.x, z = boss.act === 'stomp' ? boss.z : P.z; mark.position.set(x, floorAt(x, z) + .12, z); mark.scaling.setAll(.1); mark.setEnabled(true); }
     }
@@ -3233,6 +3290,7 @@ function start(saved) {
   // Подсказок на местности нет: разлом можно найти по сиянию и по гулу, который слышен с той стороны, где он
   let humIn = 0;
   function updateHum(dt) {
+    if (BOG.k > .4 && !over && (frogIn -= dt) <= 0) { frogIn = 2.5 + Math.random() * 6; sound('frog'); }
     if ((humIn -= dt) > 0 || over || muted || !audio || audio.state !== 'running') return; humIn = 1.5;
     const P = player.position; let near = null, d = 32; for (const q of rifts) { const l = Math.hypot(q.node.position.x - P.x, q.node.position.z - P.z); if (q.state === 'open' && l < d) { d = l; near = q; } } if (!near) return;
     const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(), pan = audio.createStereoPanner?.(), p = near.node.position, vol = .2 * Math.pow(1 - d / 32, 1.5) * (dangerous() ? 1 : .45);
@@ -3576,15 +3634,31 @@ function start(saved) {
 
 
   // ───────── Обработка кадра: контур, свечение, цвет и виньетка. Если всё выключено, кадр рисуется сразу на экран ─────────
-  const stage = { frame: null, half: [], key: '', draw: null, bright: null, blur: null, mix: new Map() };
+  const stage = { frame: null, mist: null, fog: null, misty: false, half: [], key: '', draw: null, bright: null, blur: null, mix: new Map() };
   const pass = (name, fragment, uniforms, samplers, defines = '') => new B.EffectWrapper({ engine, name, fragmentShader: 'precision highp float;varying vec2 vUV;' + fragment, uniforms, samplers, defines, useShaderStore: false });
-  const MIX = `uniform sampler2D frame;uniform sampler2D soft;uniform sampler2D wideSoft;uniform highp sampler2D depths;uniform vec4 px;uniform vec4 power;uniform vec4 lens;
+  // Клубы тумана: от глаза до предмета шагаем сквозь болото и собираем плотность. Считается в трети разрешения
+  const MIST = `uniform highp sampler2D depths;uniform sampler2D clumps;uniform vec4 eye;uniform vec4 fwd;uniform vec4 side;uniform vec4 up;uniform vec4 lens;uniform vec4 tone;uniform vec4 lamp;uniform vec4 beam;
+    float thick(vec3 p) { float t = eye.w, zone = smoothstep(-47., -66., p.z) * smoothstep(64., 48., abs(p.x)) * smoothstep(-144., -130., p.z);
+      float n = texture2D(clumps, p.xz * .019 + vec2(t * .0052, t * .0034)).r * .6 + texture2D(clumps, p.xz * .061 + vec2(-t * .012, t * .008) + vec2(p.y * .05, -p.y * .03)).r * .4;
+      return zone * (exp(-max(p.y + .25, 0.) * .62) * smoothstep(.36, .66, n) + .05); }
+    void main(void) { vec2 q = vUV * 2. - 1.; vec3 dir = fwd.xyz + side.xyz * q.x + up.xyz * q.y; float len = length(dir), far = min(1. / ((lens.x - texture2D(depths, vUV).r * 2. + 1.) * lens.y), 40.), shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), T = 1.;
+      for (int i = 0; i < 10; i++) { float s = (float(i) + shake) / 10., t = far * s * s; T *= exp(-thick(eye.xyz + dir * t) * tone.w * len * far * s * .2); }
+      float sun = pow(max(dot(dir / len, lamp.xyz), 0.), 5.); gl_FragColor = vec4(clamp(tone.rgb * (1. + .18 * (1. - T)) + beam.rgb * sun * .4, 0., 1.), 1. - T); }`;
+  const clumps = (() => { const n = 128, d = new Uint8Array(n * n * 4), v = new Float32Array(n * n), ease = t => t * t * (3 - 2 * t); let seed = 11; const rd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+    for (const [c, a] of [[6, .5], [12, .28], [24, .15], [48, .07]]) { const g = Array.from({ length: c * c }, rd); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x * c / n, w = y * c / n, i = u | 0, j = w | 0, p = ease(u - i), q = ease(w - j), e = (a, b) => g[b % c * c + a % c]; v[y * n + x] += a * ((e(i, j) * (1 - p) + e(i + 1, j) * p) * (1 - q) + (e(i, j + 1) * (1 - p) + e(i + 1, j + 1) * p) * q); } }
+    v.forEach((q, i) => d.fill(Math.max(0, Math.min(255, (q - .5) * 420 + 128)), i * 4, i * 4 + 4)); return B.RawTexture.CreateRGBATexture(d, n, n, scene, false, false, B.Texture.BILINEAR_SAMPLINGMODE); })();
+  const MIX = `uniform sampler2D frame;uniform sampler2D mist;uniform sampler2D soft;uniform sampler2D wideSoft;uniform highp sampler2D depths;uniform vec4 px;uniform vec4 power;uniform vec4 lens;
+    #if defined(LINE) || defined(MIST)
     float near1(vec2 uv) { float z = texture2D(depths, uv).r * 2. - 1.; return (lens.x - z) * lens.y; }
+    #endif
     void main(void) { vec3 c = texture2D(frame, vUV).rgb;
     #ifdef LINE
       vec2 d = px.xy * px.z; float m = near1(vUV), a = near1(vUV + vec2(d.x, 0.)), b = near1(vUV - vec2(d.x, 0.)), e = near1(vUV + vec2(0., d.y)), f = near1(vUV - vec2(0., d.y)), bend = max(abs(a + b - 2. * m), abs(e + f - 2. * m)) / m, far = 1. / m;
-      float ink = smoothstep(.018, .07, bend) * (1. - smoothstep(22., 60., far)); vec3 s = (texture2D(frame, vUV + px.xy).rgb + texture2D(frame, vUV - px.xy).rgb + texture2D(frame, vUV + vec2(px.x, -px.y)).rgb + texture2D(frame, vUV + vec2(-px.x, px.y)).rgb) * .25;
+      float ink = smoothstep(.018, .07, bend) * (1. - smoothstep(mix(22., 6., lens.z), mix(60., 20., lens.z), far)); vec3 s = (texture2D(frame, vUV + px.xy).rgb + texture2D(frame, vUV - px.xy).rgb + texture2D(frame, vUV + vec2(px.x, -px.y)).rgb + texture2D(frame, vUV + vec2(-px.x, px.y)).rgb) * .25;
       c = mix(mix(c, s, clamp(bend * 4., 0., .6)), vec3(.07, .04, .06), ink * power.z);
+    #endif
+    #ifdef MIST
+      { vec2 o = px.xy * 2.6; vec4 m = (texture2D(mist, vUV + o) + texture2D(mist, vUV - o) + texture2D(mist, vUV + vec2(o.x, -o.y)) + texture2D(mist, vUV + vec2(-o.x, o.y))) * .25; float ember = smoothstep(.1, .35, c.r - max(c.g, c.b)) * power.w; c = mix(c, m.rgb, m.a * (1. - ember * .8)); }   // горящие глаза туман почти не гасит
     #endif
     #ifdef GLOW
       vec3 g = (texture2D(soft, vUV).rgb * .75 + texture2D(wideSoft, vUV).rgb * 1.1) * power.y; c = 1. - (1. - clamp(c, 0., 1.)) * (1. - clamp(g, 0., 1.));
@@ -3595,33 +3669,36 @@ function start(saved) {
     #endif
       c += (fract(sin(dot(vUV, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.; gl_FragColor = vec4(c, 1.); }`;
   function stageFor() {                                                    // готовит буферы; пока шейдеры компилируются, рисуем как обычно
-    M.water.forceDepthWrite = M.flow.forceDepthWrite = GFX.line > 0;        // иначе контур рисует сваи и дно поверх воды
-    const on = { LINE: GFX.line > 0, GLOW: GFX.glow > 0, GRADE: GFX.color > 0 }, names = Object.keys(on).filter(k => on[k]); if (!names.length) return drop();
-    const w = engine.getRenderWidth(true), h = engine.getRenderHeight(true), key = [w, h, on.LINE, on.GLOW].join(); if (w < 2 || h < 2) return false;
-    stage.draw ||= new B.EffectRenderer(engine);
+    const misty = GFX.mist > 0 && cam.globalPosition.z < -26 && Math.abs(cam.globalPosition.x) < 100; M.water.forceDepthWrite = M.flow.forceDepthWrite = M.bog.forceDepthWrite = GFX.line > 0 || misty;   // иначе контур рисует сваи и дно поверх воды
+    const on = { LINE: GFX.line > 0, MIST: misty, GLOW: GFX.glow > 0, GRADE: GFX.color > 0 }, full = { ...on, MIST: GFX.mist > 0 }, names = Object.keys(on).filter(k => on[k]), deep = on.LINE || misty;
+    const w = engine.getRenderWidth(true), h = engine.getRenderHeight(true), key = [w, h, deep, on.GLOW].join(); if (w < 2 || h < 2) return false; if (!names.length && !full.MIST) return drop();
+    stage.draw ||= new B.EffectRenderer(engine); if (GFX.mist) stage.fog ||= pass('mist', MIST, ['eye', 'fwd', 'side', 'up', 'lens', 'tone', 'lamp', 'beam'], ['depths', 'clumps']);
     stage.bright ||= pass('bright', 'uniform sampler2D src;uniform vec4 px;void main(void){vec3 a=texture2D(src,vUV+px.xy).rgb,b=texture2D(src,vUV-px.xy).rgb,c=texture2D(src,vUV+vec2(px.x,-px.y)).rgb,d=texture2D(src,vUV+vec2(-px.x,px.y)).rgb,q=max(max(a,b),max(c,d))*.5+(a+b+c+d)*.125;float hi=max(q.r,max(q.g,q.b)),lo=min(q.r,min(q.g,q.b)),l=max(dot(q,vec3(.3,.59,.11))*1.05,(hi-lo)*px.w);gl_FragColor=vec4(q*smoothstep(px.z,px.z+.16,l),1.);}', ['px'], ['src']);
     stage.blur ||= pass('blur', 'uniform sampler2D src;uniform vec4 px;void main(void){vec2 d=px.xy;gl_FragColor=vec4(texture2D(src,vUV).rgb*.227+(texture2D(src,vUV+d*1.385).rgb+texture2D(src,vUV-d*1.385).rgb)*.316+(texture2D(src,vUV+d*3.231).rgb+texture2D(src,vUV-d*3.231).rgb)*.0703,1.);}', ['px'], ['src']);
-    const id = names.join(); if (!stage.mix.has(id)) stage.mix.set(id, pass('mix' + id, MIX, ['px', 'power', 'lens'], ['frame', ...(on.GLOW ? ['soft', 'wideSoft'] : []), ...(on.LINE ? ['depths'] : [])], names.map(n => '#define ' + n).join('\n')));
-    stage.out = stage.mix.get(id); if (!stage.out.effect.isReady() || on.GLOW && !(stage.bright.effect.isReady() && stage.blur.effect.isReady())) return false;
+    const recipe = on => { const names = Object.keys(on).filter(k => on[k]), id = names.join(); if (!stage.mix.has(id)) stage.mix.set(id, pass('mix' + id, MIX, ['px', 'power', 'lens'], ['frame', ...(on.MIST ? ['mist'] : []), ...(on.GLOW ? ['soft', 'wideSoft'] : []), ...(on.LINE ? ['depths'] : [])], names.map(n => '#define ' + n).join('\n'))); return stage.mix.get(id); };
+    if (full.MIST) recipe(full).effect.isReady(), stage.fog.effect.isReady(); if (!names.length) return drop();   // туман собирается заранее, чтобы на подходе к болоту картинка не моргнула
+    stage.out = recipe(on); if (misty && !stage.fog.effect.isReady() || !stage.out.effect.isReady() || on.GLOW && !(stage.bright.effect.isReady() && stage.blur.effect.isReady())) return false;
     if (stage.key !== key) {
       drop(); stage.key = key; const rt = (n, a, b, depth) => { const t = new B.RenderTargetTexture(n, { width: Math.max(1, a | 0), height: Math.max(1, b | 0) }, scene, { generateMipMaps: false, generateDepthBuffer: depth, type: B.Engine.TEXTURETYPE_UNSIGNED_BYTE, samplingMode: B.Texture.BILINEAR_SAMPLINGMODE }); t.wrapU = t.wrapV = B.Texture.CLAMP_ADDRESSMODE; return t; };
-      stage.frame = rt('frame', w, h, true); if (on.LINE) stage.frame.createDepthStencilTexture(0, false, false, 1); else stage.frame.samples = 4;   // контуру нужна глубина кадра, с ней сглаживание делает сам шейдер
-      if (on.GLOW) stage.half = [4, 4, 10, 10].map((q, i) => rt('soft' + i, w / q, h / q, false));
+      stage.frame = rt('frame', w, h, true); if (deep) stage.frame.createDepthStencilTexture(0, false, false, 1); else stage.frame.samples = 4;   // контуру нужна глубина кадра, с ней сглаживание делает сам шейдер
+      stage.make = () => rt('mist', w / 3, h / 3, false); if (on.GLOW) stage.half = [4, 4, 10, 10].map((q, i) => rt('soft' + i, w / q, h / q, false));
     }
-    return true;
+    stage.misty = misty; if (misty) stage.mist ||= stage.make(); return true;
   }
-  function drop() { if (stage.frame) { cam.outputRenderTarget = null; stage.frame.dispose(); for (const t of stage.half) t.dispose(); stage.frame = null; stage.half = []; } stage.key = ''; return false; }
-  scene.onBeforeRenderObservable.add(() => { sails.rotation.z = fxTime() * (.35 + GFX.wind / 180); for (const c of crops) c.m.setEnabled(Math.hypot(c.list[0][0] - cam.globalPosition.x, c.list[0][1] - cam.globalPosition.z) < 105); });   // дальше поле всё равно в дымке
+  function drop() { if (stage.frame) { cam.outputRenderTarget = null; stage.frame.dispose(); for (const t of stage.half) t.dispose(); stage.mist?.dispose(); stage.frame = stage.mist = null; stage.half = []; } stage.key = ''; return false; }
+  scene.onBeforeRenderObservable.add(() => { sails.rotation.z = fxTime() * (.35 + GFX.wind / 180); for (const c of crops) c.m.setEnabled(Math.hypot(c.list[0][0] - cam.globalPosition.x, c.list[0][1] - cam.globalPosition.z) < (BOG.k > .98 ? 40 : 105)); });   // дальше поле всё равно в дымке
   scene.onBeforeRenderObservable.add(() => { cam.outputRenderTarget = stageFor() ? stage.frame : null; });
   scene.onAfterRenderObservable.add(() => {
     if (!cam.outputRenderTarget || !stage.frame) return; const E = stage.draw, F = stage.frame, w = engine.getRenderWidth(true), h = engine.getRenderHeight(true), run = (p, to, set) => { const o = p.onApplyObservable.add(() => set(p.effect)); E.render(p, to); p.onApplyObservable.remove(o); };
     if (engine._currentRenderTarget) engine.unBindFramebuffer(engine._currentRenderTarget);   // кадр закончен: дальше рисуем уже с него, а не в него
-    engine.setAlphaMode(0); const night = Math.min(1, eyeGlow);
+    engine.setAlphaMode(0); const night = Math.min(1, eyeGlow), n = cam.minZ, f = cam.maxZ;
+    if (stage.misty) run(stage.fog, stage.mist, e => { e._bindTexture('depths', F.depthStencilTexture); e.setTexture('clumps', clumps); const p = cam.globalPosition, M4 = cam.getProjectionMatrix().m, d = v => cam.getDirection(v), a = d(V3.Forward()), b = d(V3.Right()).scale(1 / M4[0]), c = d(V3.Up()).scale(1 / M4[5]), q = air.fog, l = (q.r * .3 + q.g * .59 + q.b * .11) * 1.06, s = sunAt, h = sun.diffuse.scale(Math.min(1, sun.intensity) * (night > .5 ? .22 : 1));
+      e.setFloat4('eye', p.x, p.y, p.z, fxTime()); e.setFloat4('fwd', a.x, a.y, a.z, 0); e.setFloat4('side', b.x, b.y, b.z, 0); e.setFloat4('up', c.x, c.y, c.z, 0); e.setFloat4('lens', (f + n) / (f - n), (f - n) / (2 * f * n), 0, 0); e.setFloat4('tone', l * .88 + night * .09, l * .95 + night * .155, l * .86 + night * .175, GFX.mist / 100 * .3); e.setFloat4('lamp', s.x, s.y, s.z, 0); e.setFloat4('beam', h.r * .6, h.g * .6, h.b * .6, 0); });
     if (GFX.glow) { const [a, b, c, d] = stage.half, sx = 1 / a.getRenderWidth(), sy = 1 / a.getRenderHeight(), tx = 1 / c.getRenderWidth(), ty = 1 / c.getRenderHeight();
       run(stage.bright, a, e => { e.setTexture('src', F); e.setFloat4('px', 1 / w, 1 / h, .97 - .13 * night, .9 + .4 * night); }); run(stage.blur, b, e => { e.setTexture('src', a); e.setFloat4('px', sx, 0, 0, 0); }); run(stage.blur, a, e => { e.setTexture('src', b); e.setFloat4('px', 0, sy, 0, 0); });
       run(stage.blur, c, e => { e.setTexture('src', a); e.setFloat4('px', tx, 0, 0, 0); }); run(stage.blur, d, e => { e.setTexture('src', c); e.setFloat4('px', 0, ty, 0, 0); }); run(stage.blur, c, e => { e.setTexture('src', d); e.setFloat4('px', tx * 1.7, 0, 0, 0); }); }
-    run(stage.out, null, e => { e.setTexture('frame', F); if (GFX.glow) { e.setTexture('soft', stage.half[0]); e.setTexture('wideSoft', stage.half[2]); } if (GFX.line) e._bindTexture('depths', F.depthStencilTexture);
-      const n = cam.minZ, f = cam.maxZ; e.setFloat4('px', 1 / w, 1 / h, Math.max(1, pixelRatio * .75), 0); e.setFloat4('power', GFX.color / 100, GFX.glow / 100 * (.6 + 1.1 * night), GFX.line / 100, night); e.setFloat4('lens', (f + n) / (f - n), (f - n) / (2 * f * n), 0, 0); }); engine.unbindAllTextures();   // иначе буфер кадра остаётся подключён как текстура, пока в него же рисуют
+    run(stage.out, null, e => { e.setTexture('frame', F); if (stage.misty) e.setTexture('mist', stage.mist); if (GFX.glow) { e.setTexture('soft', stage.half[0]); e.setTexture('wideSoft', stage.half[2]); } if (GFX.line) e._bindTexture('depths', F.depthStencilTexture);
+      e.setFloat4('px', 1 / w, 1 / h, Math.max(1, pixelRatio * .75), 0); e.setFloat4('power', GFX.color / 100, GFX.glow / 100 * (.6 + 1.1 * night), GFX.line / 100, night); e.setFloat4('lens', (f + n) / (f - n), (f - n) / (2 * f * n), BOG.k, 0); }); engine.unbindAllTextures();   // иначе буфер кадра остаётся подключён как текстура, пока в него же рисуют
   });
   // ── ползунки
   function saveGfx() { try { localStorage.setItem('goose-gfx-1', JSON.stringify({ ...GFX, chosen: gfxChosen })); } catch {} }
@@ -3639,14 +3716,14 @@ function start(saved) {
   let before = null; const showOff = () => { $('gfxoff').textContent = Object.values(GFX).some(v => v) ? 'Выключить всё' : 'Включить всё'; };
   $('tune').addEventListener('click', () => openGfx(true)); $('tune2').addEventListener('click', () => openGfx(true)); $('gfxok').addEventListener('click', () => openGfx(false));
   $('gfxoff').addEventListener('click', () => { const on = Object.values(GFX).some(v => v); if (on) before = { ...GFX }; for (const k in GFX) setGfx(k, on ? 0 : before?.[k] || 60); saveGfx(); showOff(); }); $('knobs').addEventListener('pointerup', () => setTimeout(showOff));
-  function relief() { if (gfxChosen) return false; const k = ['line', 'glow', 'color'].find(q => GFX[q] > 0); if (!k) return false; setGfx(k, 0, false); saveGfx(); return true; }   // телефон не тянет: по одному снимаем тяжёлые эффекты, если игрок сам ничего не настраивал
+  function relief() { if (gfxChosen) return false; const k = [stage.misty ? 'mist' : 'line', 'line', 'glow', 'color'].find(q => GFX[q] > 0); if (!k) return false; setGfx(k, 0, false); saveGfx(); return true; }   // телефон не тянет: по одному снимаем тяжёлые эффекты, если игрок сам ничего не настраивал
 
   // ───────── Компас: дома, лодка, мосты, гора, друзья и король. Оружие, патроны и разломы игрок ищет сам ─────────
   const DIAL = { w: 360, h: 58, arc: 1.22, names: ['Дом', 'Хижина', 'Дача', 'Ферма'] }, dial = $('compass'), dialG = dial.getContext('2d'), dialScale = Math.min(3, Math.max(2, devicePixelRatio || 1)); dial.width = DIAL.w * dialScale; dial.height = DIAL.h * dialScale;
   const DIAL_ICON = Object.fromEntries(Object.entries({
-    house: 'M12 3L2 12h3v8h5v-6h4v6h5v-8h3z', boat: 'M11 2v12H4zM13 5v9h6zM2 16h20l-3 5H5z', hill: 'M9 4l5 9 2-3 6 10H1z', gun: 'M2 8h9V6h4v2h7v4h-7v3h-2l3 6h-3l-3-6-3 6H5l3-6V12H2z', mill: 'M11 11h2l2 11H9zM12 10L4 2l3-1zM12 10l8-8 1 3zM12 10l8 8-3 1zM12 10l-8 8-1-3z', bridge: 'M2 9c5-5 15-5 20 0v3h-2v7h-3v-6H7v6H4v-7H2z', king: 'M3 7l5 4 4-7 4 7 5-4-2 12H5z', mate: 'M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM4 21c0-5 3-8 8-8s8 3 8 8z', hurt: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z' }).map(([k, d]) => [k, new Path2D(d)]));
+    house: 'M12 3L2 12h3v8h5v-6h4v6h5v-8h3z', bog: 'M6 4h2v7H6zM6.500 11h1v7h-1zM12 2h2v7h-2zM12.500 9h1v9h-1zM17 6h2v6h-2zM17.500 12h1v6h-1zM2 18c3-2 5 2 8 0s5 2 7 0 4 1 5 0v3c-2 1-3-1-5 0s-4-2-7 0-5-2-8 0z', boat: 'M11 2v12H4zM13 5v9h6zM2 16h20l-3 5H5z', hill: 'M9 4l5 9 2-3 6 10H1z', gun: 'M2 8h9V6h4v2h7v4h-7v3h-2l3 6h-3l-3-6-3 6H5l3-6V12H2z', mill: 'M11 11h2l2 11H9zM12 10L4 2l3-1zM12 10l8-8 1 3zM12 10l8 8-3 1zM12 10l-8 8-1-3z', bridge: 'M2 9c5-5 15-5 20 0v3h-2v7h-3v-6H7v6H4v-7H2z', king: 'M3 7l5 4 4-7 4 7 5-4-2 12H5z', mate: 'M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM4 21c0-5 3-8 8-8s8 3 8 8z', hurt: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z' }).map(([k, d]) => [k, new Path2D(d)]));
   function dialPoints() {
-    const list = houses.map((h, i) => ({ icon: 'house', name: DIAL.names[i], x: h.x, z: h.z, near: Math.max(h.hx, h.hz) + 1 })); list.push({ icon: 'hill', name: 'Гора', x: ALTAR.x, z: ALTAR.z, near: 9 }); list.push({ icon: 'mill', name: 'Мельница', x: MILL.x, z: MILL.z, near: 5 }); for (const x of BRIDGE.x) list.push({ icon: 'bridge', name: 'Мост', x, z: ROAD, near: 9 });
+    const list = houses.map((h, i) => ({ icon: 'house', name: DIAL.names[i], x: h.x, z: h.z, near: Math.max(h.hx, h.hz) + 1 })); list.push({ icon: 'hill', name: 'Гора', x: ALTAR.x, z: ALTAR.z, near: 9 }); list.push({ icon: 'mill', name: 'Мельница', x: MILL.x, z: MILL.z, near: 5 }); list.push({ icon: 'bog', name: 'Болото', x: BOG.isle.x, z: BOG.isle.z, near: 34 }); for (const x of BRIDGE.x) list.push({ icon: 'bridge', name: 'Мост', x, z: ROAD, near: 9 });
     if (boat.alive && boat.seat < 0) list.push({ icon: 'boat', name: 'Лодка', x: boat.x, z: boat.z, near: 2.5, color: '#8fdcff' });
     if (turret.on) list.push({ icon: 'gun', name: 'Турель', x: TURRET.x, z: TURRET.z, near: 4, color: '#8fe07f' });
     if (bossUp()) list.push({ icon: 'king', name: 'Король', x: boss.x, z: boss.z, near: 0, color: '#ff6a5a', big: 1 });
@@ -3683,7 +3760,7 @@ function start(saved) {
   engine.runRenderLoop(loop);
   scene.executeWhenReady(() => $('load').remove());
   // для экспериментов в консоли: demo.scene, demo.doors, demo.player
-  window.demo = { turret, TURRET, SWITCH, setTurret, turretPrey, updateTarget, action, DUSK, NIGHT, lobGrenade, raft, RAFT, RAFT_WAY, grenades, helm, lobber, launchRaft, sinkRaft, raftPrey, cropAt, crops, meP, concealed, CROPS, MILL, WORLD, updateCover, glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
+  window.demo = { updateEyes, BOG, bogLand, air, wisps, keepIn, inWorld, stones, stoneItems, rifts, openRift, aground, turret, TURRET, SWITCH, setTurret, turretPrey, updateTarget, action, DUSK, NIGHT, lobGrenade, raft, RAFT, RAFT_WAY, grenades, helm, lobber, launchRaft, sinkRaft, raftPrey, cropAt, crops, meP, concealed, CROPS, MILL, WORLD, updateCover, glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
 }
 </script>
 </body>
