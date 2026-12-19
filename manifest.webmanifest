@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Гуси не любят уток",
+  "short_name": "Гуси и утки",
+  "description": "Мобильный 3D-шутер: герой в шапке-утке отбивается от злых гусей",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#a63a2b",
+  "theme_color": "#2b1712",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
