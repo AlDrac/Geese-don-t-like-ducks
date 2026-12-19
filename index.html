@@ -229,14 +229,18 @@ function start(saved) {
   try { const q = JSON.parse(localStorage.getItem('goose-gfx-1')); if (q) { gfxChosen = !!q.chosen; for (const k in GFX) if (q[k] >= 0 && q[k] <= 100) GFX[k] = Math.round(q[k]); } } catch {}
   const depthMap = { tex: null }, plugins = [];
   class Breeze extends B.MaterialPluginBase {                              // качает всё зелёное: чем выше точка, тем сильнее
-    constructor(m) { super(m, 'Breeze', 200, { BREEZE: false }); this._enable(true); plugins.push(this); }
+    constructor(m, all = false) { super(m, 'Breeze', 200, { BREEZE: false, FIELD: false }); this.all = all; this._enable(true); plugins.push(this); }
     getClassName() { return 'Breeze'; }
-    prepareDefines(d) { d.BREEZE = GFX.wind > 0; }
+    prepareDefines(d) { d.BREEZE = GFX.wind > 0 || !!this.all; d.FIELD = !!this.all; }
     getUniforms() { return { ubo: [{ name: 'breeze', size: 4, type: 'vec4' }], vertex: '#ifdef BREEZE\nuniform vec4 breeze;\n#endif' }; }
-    bindForSubMesh(u) { if (GFX.wind) u.updateFloat4('breeze', fxTime(), GFX.wind / 100, 0, 0); }
+    bindForSubMesh(u) { if (GFX.wind || this.all) u.updateFloat4('breeze', fxTime(), GFX.wind / 100, scene.activeCamera?.globalPosition.x || 0, scene.activeCamera?.globalPosition.z || 0); }
     getCustomCode(type) { return type !== 'vertex' ? null : { CUSTOM_VERTEX_UPDATE_WORLDPOS: `
       #if defined(BREEZE) && defined(VERTEXCOLOR)
-      { float leaf = step(color.r * 1.08, color.g) * step(color.b * 1.05, color.g), high = max(position.y, 0.), a = breeze.x * 1.5 + worldPos.x * .33 + worldPos.z * .26;
+      { float leaf = step(color.r * 1.08, color.g) * step(color.b * 1.05, color.g);
+      #ifdef FIELD
+        leaf = 2.4; vec2 aside = worldPos.xz - breeze.zw; float near = length(aside); worldPos.xz += aside / max(near, .05) * smoothstep(1.5, .2, near) * .55 * min(1., position.y);
+      #endif
+        float high = max(position.y, 0.), a = breeze.x * 1.5 + worldPos.x * .33 + worldPos.z * .26;
         float power = leaf * breeze.y * (high * .05 + .015) * (.65 + .35 * sin(breeze.x * .4 + worldPos.x * .06));
         worldPos.x += (sin(a) + .4 * sin(a * 2.3 + 1.)) * power; worldPos.z += cos(a * .8) * .6 * power; worldPos.y += sin(breeze.x * 5. + position.x * 7. + position.z * 9.) * .018 * leaf * breeze.y * step(.4, high); }
       #endif` }; }
@@ -358,7 +362,7 @@ function start(saved) {
   }
 
   // ───────── Гора: четыре террасы, между ними тропа-пандус для гусей и уступы, на которые игрок залезает руками ─────────
-  const WORLD = { x0: -84, x1: 109, z0: -60, z1: 82 }, inWorld = (x, z, m = 2) => x > WORLD.x0 + m && x < WORLD.x1 - m && z > WORLD.z0 + m && z < WORLD.z1 - m;   // границы мира
+  const WORLD = { x0: -150, x1: 109, z0: -60, z1: 82 }, inWorld = (x, z, m = 2) => x > WORLD.x0 + m && x < WORLD.x1 - m && z > WORLD.z0 + m && z < WORLD.z1 - m;   // границы мира
   // Озеро к востоку от дачи: пологое дно, остров и причал. WATER – уровень воды, глубже SWIM игрок плывёт
   const LAKE = { x: 80, z: 20, rx: 24, rz: 27, slope: .28, deep: -2.4 }, WATER = -.25, SWIM = 1.32, ISLE = { x: 87, z: 29, r: 6.6, h: .6 }, PIER = { x0: 53.6, x1: 63.6, z: 20, hw: 1.1 };
   const lakeEdge = (x, z) => { const a = (x - LAKE.x) / LAKE.rx, b = (z - LAKE.z) / LAKE.rz, q = Math.atan2(b, a); return Math.hypot(a, b) - .035 * Math.sin(q * 3 + 1) - .02 * Math.sin(q * 5); };   // 1 – берег, 0 – середина
@@ -388,7 +392,14 @@ function start(saved) {
   // ───────── Воронки ─────────
   const craters = [], MAX_CRATERS = 30;                                    // { x, z, r – радиус, d – глубина, wet – соединилась с рекой или озером }
   // Где землю не пробить: гора с каменным кругом, дома, мосты, причал, стоянка и калитка. Возвращает 0…1
-  const FIRM = [[-4.6, -11.9, 4.1, 2.3], [58.6, 20, 5.6, 1.6], [-2.8, 6.1, 1, 1]];   // середина x, z и полуразмеры
+  const MILL = { x: -119, z: 37 }, HAY = [[-112, 33], [-110.2, 34.4], [-126, 31.5], [-104, 12], [-90, 11], [-91.4, 9.2]];
+  // Поля: h – высота колосьев. В кукурузе прорублены дорожки и поляна с пугалом
+  const CROPS = [{ corn: false, x0: -146, x1: -107, z0: -7, z1: 28 }, { corn: true, x0: -145, x1: -93, z0: -53, z1: -20 }], LANES = [[-121, -118.6, -53, -20], [-145, -93, -38.6, -36.2], [-134.2, -132, -38, -20], [-107.4, -105.2, -53, -37]], CROW = { x: -106.3, z: -45, r: 3.6 };
+  function cropAt(x, z) {                                                  // 'corn', 'wheat' или null
+    for (const c of CROPS) if (x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1) { if (c.corn && (LANES.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]) || Math.hypot(x - CROW.x, z - CROW.z) < CROW.r)) return null; return craters.some(q => Math.hypot(x - q.x, z - q.z) < q.r * 1.1) ? null : c.corn ? 'corn' : 'wheat'; }
+    return null;
+  }
+  const FIRM = [[MILL.x, MILL.z, 2.6, 2.6], [-4.6, -11.9, 4.1, 2.3], [58.6, 20, 5.6, 1.6], [-2.8, 6.1, 1, 1]];   // середина x, z и полуразмеры
   function soft(x, z) {
     if (x > -28 && x < 20 && z > 16 && z < 54) return Math.max(0, Math.min(1, Math.max(-25.5 - x, x - 17.5, 18.5 - z, z - 51.5) / 1.5)); if (nearBridge(x, z, 1)) return 0; let k = 1;
     for (const h of houses) k = Math.min(k, (Math.hypot(Math.max(0, Math.abs(x - h.x) - h.hx), Math.max(0, Math.abs(z - h.z) - h.hz)) - 1.4) / 1.4); for (const [a, b, u, v] of FIRM) k = Math.min(k, Math.hypot(Math.max(0, Math.abs(x - a) - u), Math.max(0, Math.abs(z - b) - v)) / 1.2);
@@ -518,12 +529,12 @@ function start(saved) {
   box('gravel', 1.5, .03, 2, -1, 0, -11);
   for (const [a, b] of [[-160, -68 - 9], [-68 + 9, 80 - 9], [80 + 9, 160]]) box('road', b - a, .03, 4, (a + b) / 2, 0, ROAD);
   const wetTiles = [];                                                     // квадраты 2 × 2 м, по которым идёт русло
-  let grassRects; const wetSet = new Set(), tileKey = (x, z) => Math.floor((x + 90) / 2) * 1000 + Math.floor((z + 65) / 2);
+  let grassRects; const TX = -156, wetSet = new Set(), tileKey = (x, z) => Math.floor((x - TX) / 2) * 1000 + Math.floor((z + 65) / 2);
   for (let z = -65; z < 91; z += 2) for (let x = -90; x < 114; x += 2) if (!(x >= 52 && x < 108 && z >= -11 && z < 51) && riverDist(x + 1, z + 1) < 8.6) { wetTiles.push([x, z]); wetSet.add(tileKey(x, z)); }
   {
-    const open0 = [[-210, 210, -210, -65], [-210, 210, 91, 210], [-210, -90, -65, 91], [114, 210, -65, 91]]; grassRects = holes => { const list = open0.slice(), flat = (...q) => list.push(q); let open = new Map();
+    const open0 = [[-210, 210, -210, -65], [-210, 210, 91, 210], [-210, TX, -65, 91], [114, 210, -65, 91]]; grassRects = holes => { const list = open0.slice(), flat = (...q) => list.push(q); let open = new Map();
     for (let z = -65; z <= 91; z += 2) {                                   // ровные квадраты собираем в большие прямоугольники
-      const runs = []; let from = null; if (z < 91) for (let x = -90; x <= 114; x += 2) { const lake = x >= 52 && x < 108 && z >= -11 && z < 51, dry = x < 114 && !lake && !wetSet.has(tileKey(x, z)) && !holes.has(tileKey(x, z)); if (dry && from === null) from = x; if (!dry && from !== null) { runs.push(from + ',' + x); from = null; } }
+      const runs = []; let from = null; if (z < 91) for (let x = TX; x <= 114; x += 2) { const lake = x >= 52 && x < 108 && z >= -11 && z < 51, dry = x < 114 && !lake && !wetSet.has(tileKey(x, z)) && !holes.has(tileKey(x, z)); if (dry && from === null) from = x; if (!dry && from !== null) { runs.push(from + ',' + x); from = null; } }
       const next = new Map(); for (const k of runs) next.set(k, open.get(k) ?? z); for (const [k, z0] of open) if (!next.has(k)) { const [a, b] = k.split(',').map(Number); flat(a, b, z0, z); } open = next;
     } return list; }; }
 
@@ -531,7 +542,7 @@ function start(saved) {
   const extraDoors = [];
   function smallHouse(n, { cx, cz, hx, hz, plaster, gableRise, door, holes, inner = [], lamps }) {
     const at = (list, c) => list.map(h => ({ ...h, c: h.c + c })), S = at(holes.south, cx), N = at(holes.north, cx), W = at(holes.west, cz), E = at(holes.east, cz), I = at(inner, cz);
-    newSite(cx, cz, hx, hz, n === 2 ? '#7a5638' : '#5f8fa6', plaster);
+    newSite(cx, cz, hx, hz, ['#7a5638', '#5f8fa6', '#c79a3e'][n - 2], plaster);
     const ext = 'siding' + n, int = 'plaster' + n, x0 = cx - hx, x1 = cx + hx, z0 = cz - hz, z1 = cz + hz;
     wall(ext, 'x', z0 - .05, x0 - .1, x1 + .1, .1, S); wall(ext, 'x', z1 + .05, x0 - .1, x1 + .1, .1, N); wall(ext, 'z', x0 - .05, z0, z1, .1, W); wall(ext, 'z', x1 + .05, z0, z1, .1, E);
     wall(int, 'x', z0 + .05, x0, x1, .1, S, plaster); wall(int, 'x', z1 - .05, x0, x1, .1, N, plaster); wall(int, 'z', x0 + .05, z0, z1, .1, W, plaster); wall(int, 'z', x1 - .05, z0, z1, .1, E, plaster);
@@ -549,14 +560,17 @@ function start(saved) {
     box('floor', 2 * hx, .13, 2 * hz, cx, Y - .13, cz);
     houses.push({ x: cx, z: cz, hx, hz, lamps });
   }
-  const CB = { x: -33, z: 6 }, CT = { x: 33, z: 1 };
+  const CB = { x: -33, z: 6 }, CT = { x: 33, z: 1 }, CF = { x: -97, z: 6 };
   smallHouse(2, { cx: CB.x, cz: CB.z, hx: 4, hz: 3, plaster: '#c9a878', gableRise: 2.2, door: '#3f7d6b', lamps: [[-34.5, 6], [-31.5, 6], [-33, 6]],
     holes: { south: [doorAt(-1), winAt(2, 1.3)], north: [winAt(.4, 1.5)], west: [winAt(0, 1.3)], east: [winAt(.4, 1.3)] } });
   smallHouse(3, { cx: CT.x, cz: CT.z, hx: 4.6, hz: 3.5, plaster: '#e6e2d4', gableRise: 1.9, door: '#d8663a', lamps: [[31, 1], [35.6, 2], [35.6, 0]], inner: [doorAt(-1.6)],
     holes: { south: [doorAt(-2.2), winAt(2.5, 1.5)], north: [winAt(-2.2, 1.6), winAt(2.6, 1.2)], west: [winAt(.4, 1.5)], east: [winAt(.2, 1.4)] } });
+  smallHouse(4, { cx: CF.x, cz: CF.z, hx: 4.4, hz: 3.2, plaster: '#e2d3b0', gableRise: 2.1, door: '#8c3b2c', lamps: [[-99, 6], [-95, 6], [-97, 6]],
+    holes: { south: [doorAt(1), winAt(-2, 1.4)], north: [winAt(1.6, 1.4)], west: [winAt(0, 1.3)], east: [winAt(-.4, 1.3)] } });
+  box('gravel', 1.6, .03, 14.2, CF.x + 1, 0, -4.7); box('deck', 2.4, .14, 1.4, CF.x + 1, 0, CF.z - 3.9);
   box('gravel', 1.6, .03, 9.2, CT.x - 2.2, 0, -7.2); box('gravel', 1.6, .03, 14.4, CB.x - 1, 0, -4.4);
   box('deck', 2.4, .14, 1.4, CT.x - 2.2, 0, CT.z - 4.3); box('deck', 2.4, .14, 1.4, CB.x - 1, 0, CB.z - 3.8);
-  const decks = [[-1, -Z - .95, 3.4, 1.7], [-1.5, Z + 1.5, 6, 2.8], [CT.x - 2.2, CT.z - 4.3, 2.4, 1.4], [CB.x - 1, CB.z - 3.8, 2.4, 1.4]];
+  const decks = [[-1, -Z - .95, 3.4, 1.7], [-1.5, Z + 1.5, 6, 2.8], [CT.x - 2.2, CT.z - 4.3, 2.4, 1.4], [CB.x - 1, CB.z - 3.8, 2.4, 1.4], [CF.x + 1, CF.z - 3.9, 2.4, 1.4]];
 
   // ───────── Озеро: берег, дно, вода, причал ─────────
   let waterTex = null, flowTex = null; const beds = [];                    // beds – сетки дна: { mesh, P, K, I }
@@ -704,6 +718,17 @@ function start(saved) {
   box('outdoor', 1.5, .05, .3, -2.8, .55, 6.5, '#a9713f'); for (const x of [-3.4, -2.2]) box('outdoor', .06, .41, .26, x, .14, 6.5, '#7d4f29');
   solid(-2.8, 5.7, 1.5, .8); solid(-2.8, 6.5, 1.5, .3);
 
+  // ферма: стол, кровать, печка и полка
+  { const { x, z } = CF; f(1.5, .06, .8, x - 2.6, .72, z + 1.9, '#a9713f'); legs(x - 2.6, z + 1.9, 1.5, .8, .72, '#7d4f29'); solid(x - 2.6, z + 1.9, 1.5, .8);
+    f(1.2, .34, 2, x + 3.5, .05, z + 1.9, '#8a5a35'); f(1.12, .2, 1.92, x + 3.5, .39, z + 1.9, '#fbf6ea'); f(1.14, .07, 1.2, x + 3.5, .56, z + 1.5, '#8c3b2c'); solid(x + 3.5, z + 1.9, 1.2, 2);
+    f(.8, .95, .7, x - 3.8, 0, z - 2.6, '#3d3a3c'); f(.5, .3, .02, x - 3.8, .3, z - 2.24, '#f2913a'); solid(x - 3.8, z - 2.6, .8, .7); f(1.5, .05, .3, x + .4, 1.4, z + 2.95, '#8a5a35'); for (let i = 0; i < 5; i++) cyl(P, .16, .16, .24, x - .2 + i * .3, Y + 1.45, z + 2.95, ['#c9745c', '#d7913a', '#56994f'][i % 3], 8); }
+  // мельница: каменная башня, крылья вертит ветер
+  const sailParts = [['box', [.5, .5, .7], [0, 0, .3], '#54433a']], sails = new B.TransformNode('sails', scene); sails.position.set(MILL.x, 7.3, MILL.z - 2.35);
+  { const { x, z } = MILL; cyl('outdoor', 5, 4.5, 2.2, x, 0, z, '#8d867c', 10); cyl('outdoor', 4.4, 3.4, 5.4, x, 2.2, z, '#f1e6d3', 10); cyl('outdoor', 4.1, .2, 2.1, x, 7.6, z, '#7a3a2c', 10); box('outdoor', 1.1, 2, .3, x, 0, z - 2.36, '#6b4426'); box('outdoor', .8, .9, .3, x, 4.2, z - 2, '#54708f'); trunks.push([x, z, 2.45, 8, 0]);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, u = Math.cos(a), v = Math.sin(a), at = (along, side) => [u * along - v * side, v * along + u * side], put = (w, h, along, side, color, zz) => { const [px, py] = at(along, side); sailParts.push(['box', k % 2 ? [h, w, .07] : [w, h, .07], [px, py, zz], color]); }; put(4.9, .15, 2.45, 0, '#6b4426', 0); put(3.5, .95, 3, .56, '#fbf3df', .02); for (let i = 0; i < 5; i++) put(.07, 1.05, 1.35 + i * .84, .54, '#8a5a35', -.04); } }
+  for (const [x, z] of HAY) { const b = cyl('outdoor', 1.5, 1.5, 1.3, x, 0, z, '#d9b24e', 14); cyl('outdoor', 1.2, 1.2, 1.32, x, 0, z, '#c79c3a', 14); trunks.push([x, z, .78, 1.3, 0]); }
+  { const { x, z } = CROW; cyl('outdoor', .1, .08, 2.1, x, 0, z, '#6b4426', 6); box('outdoor', 1.7, .09, .09, x, 1.45, z, '#6b4426'); box('outdoor', .62, .75, .3, x, .95, z, '#a63a2b'); box('outdoor', .5, .16, .2, x - .5, 1.4, z, '#a63a2b'); box('outdoor', .5, .16, .2, x + .5, 1.4, z, '#a63a2b'); ball('outdoor', .42, x, 1.95, z, '#e6c98a'); cyl('outdoor', .75, .75, .05, x, 2.1, z, '#8a6a2c', 12); cyl('outdoor', .42, .3, .26, x, 2.12, z, '#8a6a2c', 10); trunks.push([x, z, .16, 2, 0]); }
+  for (let i = 0; i < 5; i++) { const z = ROAD - 2.4 + i * 1.2; box('outdoor', .12, .3, 1.16, WORLD.x0 + 2, .85, z, i % 2 ? '#fbf6ea' : '#c8402c'); box('outdoor', .12, .3, 1.16, WORLD.x0 + 2, .4, z, i % 2 ? '#c8402c' : '#fbf6ea'); } for (const z of [ROAD - 2.6, ROAD + 2.6]) box('outdoor', .16, 1.2, .16, WORLD.x0 + 2, 0, z, '#6b4426'); solid(WORLD.x0 + 2, ROAD, .3, 5.6, 1.2);   // дорога перекрыта: дальше мира нет
   const apples = [];                                                       // яблони во дворе
   function treeProto(name, build) {
     build(name);
@@ -720,7 +745,7 @@ function start(saved) {
   fir(0, 0, 1); const firModel = scene.getMeshByName('outdoorFir'), firs = [], cells = new Map(), near2 = 2.3;
   const cellKey = (x, z) => Math.floor(x / near2) + ',' + Math.floor(z / near2);
   function canPlant(x, z) {
-    if (riverDist(x, z) < 7.6 || nearBridge(x, z, 1.5)) return false;
+    if (riverDist(x, z) < 7.6 || nearBridge(x, z, 1.5)) return false; if (x < -86 && (CROPS.some(c => x > c.x0 - 1.6 && x < c.x1 + 1.6 && z > c.z0 - 1.6 && z < c.z1 + 1.6) || Math.hypot(x - MILL.x, z - MILL.z) < 7 || HAY.some(q => Math.hypot(x - q[0], z - q[1]) < 2) || x > -99 && x < -93 && z > -14 && z < 6)) return false;
     if (x > 48 && ((x < 54.5 && z > -14 && z < 24) || (lakeEdge(x, z) < 1.09 && Math.hypot(x - ISLE.x, z - ISLE.z) > 3.4)) || Math.hypot(x - ALTAR.x, z - ALTAR.z) < 5.6) return false;
     if (Math.abs(z + 14) < 3.6 || (Math.abs(x) < 12.6 && Math.abs(z) < 11.8) || (x > -4 && x < 12 && z > 15.5 && z < 22)) return false;
     if (houses.slice(1).some(h => Math.abs(x - h.x) < h.hx + 2.6 && Math.abs(z - h.z) < h.hz + 2.6) || (Math.abs(x - CT.x + 2.2) < 1.8 && z < 0 && z > -14) || (Math.abs(x - CB.x + 1) < 1.8 && z < 6 && z > -14)) return false;
@@ -742,7 +767,8 @@ function start(saved) {
   plant(47, 60, -10, 54, 60); plant(58, 109, 44, 54, 50); plant(98, 109, -10, 46, 45); plant(60, 104, -10, 2, 30); plant(84, 90, 26, 32, 5, .7);
   plant(-60, -47, -38, 58, 100); plant(-60, 74, -40, -32, 60); plant(-56, 70, 54, 62, 85); plant(84, 109, -40, -18, 50);   // до реки
   plant(-84, -71, -60, 82, 120); plant(-84, 109, -60, -49, 130); plant(-84, 109, 70, 82, 120); plant(84, 109, 50, 70, 40);   // за рекой
-  plant(-102, -86, -76, 98, 85); plant(111, 127, -76, 98, 80); plant(-86, 111, -78, -62, 95); plant(-86, 111, 84, 100, 95);   // за краем мира – только вид
+  plant(-168, -152, -76, 98, 95); plant(-168, -86, -78, -62, 60); plant(-168, -86, 84, 100, 60); plant(-149, -86, 46, 82, 130); plant(-148, -86, -60, -54, 24); plant(-92, -84, -52, -18, 26); plant(-106, -84, 12, 46, 60); plant(-149, -128, 30, 46, 34); plant(-150, -146.6, -52, 28, 14);
+  plant(111, 127, -76, 98, 80); plant(-86, 111, -78, -62, 95); plant(-86, 111, 84, 100, 95);   // за краем мира – только вид
   const forest = [];
   { const chunks = new Map(); for (const t of firs) { const k = Math.floor(t[0] / 22) + ',' + Math.floor(t[2] / 22); (chunks.get(k) || chunks.set(k, []).get(k)).push(t); }
     for (const list of chunks.values()) {
@@ -751,6 +777,25 @@ function start(saved) {
       m.thinInstanceSetBuffer('matrix', data, 16, false); m.thinInstanceRefreshBoundingInfo(); m.metadata = {}; m.freezeWorldMatrix();
       forest.push({ m, x: list.reduce((a, t) => a + t[0], 0) / list.length, z: list.reduce((a, t) => a + t[2], 0) / list.length });
     } }
+
+  // ───────── Пшеница и кукуруза: каждый квадрат 13 × 13 м рисуется одним вызовом ─────────
+  const crops = [];                                                        // { m, data, list: [x, z, матрица, скошен] }
+  M.crop = material('crop', null); M.crop.backFaceCulling = false; new Breeze(M.crop, true);
+  {
+    const plantMesh = (name, draw) => { const P = [], N = [], K = [], I = [], quad = (a, b, c, d, color, tip = color) => { const k = P.length / 3; P.push(...a, ...b, ...c, ...d); for (const q of [color, color, tip, tip].map(hex)) { N.push(0, 1, 0); K.push(q.r, q.g, q.b, 1); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); }; draw(quad); const m = new B.Mesh(name, scene), v = new B.VertexData(); v.positions = P; v.normals = N; v.colors = K; v.indices = I; v.applyToMesh(m); m.material = M.crop; m.setEnabled(false); m.metadata = {}; return m; };
+    const corn = plantMesh('corn', quad => {
+      for (const a of [0, 1.57]) { const c = Math.cos(a) * .028, e = Math.sin(a) * .028; quad([-c, 0, -e], [c, 0, e], [c * .6, 2.15, e * .6], [-c * .6, 2.15, -e * .6], '#5e8a35', '#8aa84a'); }
+      for (let i = 0; i < 8; i++) { const a = i * 2.4, y = .3 + i * .22, l = .62 - Math.abs(i - 3.5) * .04, u = Math.cos(a), v = Math.sin(a), at = (k, h, w) => [[u * l * k - v * w, y + h, v * l * k + u * w], [u * l * k + v * w, y + h, v * l * k - u * w]], [b0, b1] = at(0, 0, .02), [m0, m1] = at(.5, .26, .055), [e0, e1] = at(1, .04, .006), c = i % 2 ? '#4f8a35' : '#5f9a3e'; quad(b0, b1, m1, m0, c, '#74a946'); quad(m0, m1, e1, e0, '#74a946', '#93bb55'); }
+      for (const [a, y] of [[.6, 1.1], [3.4, 1.32]]) { const u = Math.cos(a) * .1, v = Math.sin(a) * .1; for (const q of [.035, -.035]) quad([u - q, y, v - .035], [u + q, y, v + .035], [u * 1.4 + q * .5, y + .24, v * 1.4 + .015], [u * 1.4 - q * .5, y + .24, v * 1.4 - .015], '#f0c23c', '#b9c765'); }
+      for (const a of [0, 1.05, 2.1]) { const u = Math.cos(a), v = Math.sin(a); for (const q of [-1, 1]) quad([0, 2.1, 0], [u * .02, 2.12, v * .02], [u * .13 * q + .012, 2.44, v * .13 * q], [u * .13 * q - .012, 2.42, v * .13 * q], '#b99b4a', '#e0c878'); }
+    }), wheat = plantMesh('wheat', quad => { for (let i = 0; i < 6; i++) { const a = i * 1.047, u = Math.cos(a), v = Math.sin(a), h = .9 + (i * 7 % 5) * .06, x = u * .17, z = v * .17, X1 = u * .27, Z1 = v * .27; quad([x - v * .02, 0, z + u * .02], [x + v * .02, 0, z - u * .02], [X1 + v * .012, h, Z1 - u * .012], [X1 - v * .012, h, Z1 + u * .012], '#a98a35', '#dcb652'); quad([X1 - v * .012, h - .03, Z1 + u * .012], [X1 + v * .045, h + .1, Z1 - u * .045], [X1 + u * .04, h + .26, Z1 + v * .04], [X1 - v * .045, h + .1, Z1 + u * .045], '#e2b94c', '#f4d67e'); } });
+    const bins = new Map(); for (const c of CROPS) { const sx = c.corn ? .95 : .62, sz = c.corn ? .8 : .58; for (let x = c.x0 + .3; x < c.x1; x += sx) for (let z = c.z0 + .3; z < c.z1; z += sz) { const a = x + (rnd() - .5) * .3, b = z + (rnd() - .5) * .3, turn = rnd() * 6.283, q = .88 + rnd() * .26; if (!cropAt(a, b)) continue; const key = (c.corn ? 'c' : 'w') + Math.floor(a / 13) + ',' + Math.floor(b / 13); (bins.get(key) || bins.set(key, []).get(key)).push([a, b, B.Matrix.Compose(new V3(q, q, q), B.Quaternion.RotationAxis(V3.Up(), turn), new V3(a, 0, b)), false]); } }
+    for (const [key, list] of bins) { const m = (key[0] === 'c' ? corn : wheat).clone('crop'), data = new Float32Array(list.length * 16); m.makeGeometryUnique(); m.setEnabled(true); list.forEach((t, i) => t[2].copyToArray(data, i * 16)); m.thinInstanceSetBuffer('matrix', data, 16, false); m.thinInstanceRefreshBoundingInfo(); m.metadata = {}; m.receiveShadows = key[0] !== 'c'; m.freezeWorldMatrix(); crops.push({ m, list }); }
+  }
+  const MOWN = B.Matrix.Translation(0, -90, 0);
+  function mow() {                                                         // воронка выкашивает поле, новая партия его возвращает
+    for (const c of crops) { let hit = false; c.list.forEach((t, i) => { const gone = craters.some(q => Math.abs(q.x - t[0]) < q.r * 1.1 && Math.hypot(q.x - t[0], q.z - t[1]) < q.r * 1.1); if (gone === t[3]) return; t[3] = gone; c.m.thinInstanceSetMatrixAt(i, gone ? MOWN : t[2], false); hit = true; }); if (hit) c.m.thinInstanceBufferUpdated('matrix'); }
+  }
 
   // ───────── Скалы ─────────
   { const pos = [], nor = [], col = [], top = ['#6d9a47', '#86974f', '#8f8a7c', '#eef2f5'], side = ['#7d7468', '#857b6f', '#8d8680', '#9aa0a6'];
@@ -777,7 +822,7 @@ function start(saved) {
       const x = -25 + rnd() * 42, z = 19 + rnd() * 31, d = .5 + rnd() * .9; if (!canPlant(x, z)) continue;
       const b = ball('outdoor', d, x, groundAt(x, z) + d * .25, z, ['#8d867c', '#9a948b', '#7f786e'][i % 3], .75); b.rotation.y = rnd() * 6; if (d > .7) trunks.push([x, z, d * .42, d * .6, groundAt(x, z)]);
     }
-    for (const [x, z, w, h] of [[-72, 152, 100, 54], [-12, 168, 126, 74], [58, 156, 96, 50], [150, 118, 74, 38], [-150, 96, 84, 42]]) { cyl('peaks', w, 0, h, x, -2, z, '#7d8794', 7); cyl('peaks', w * .36, 0, h * .36, x, -2 + h * .645, z, '#f2f5f8', 7); }
+    for (const [x, z, w, h] of [[-72, 152, 100, 54], [-12, 168, 126, 74], [58, 156, 96, 50], [150, 118, 74, 38], [-214, 120, 84, 42]]) { cyl('peaks', w, 0, h, x, -2, z, '#7d8794', 7); cyl('peaks', w * .36, 0, h * .36, x, -2 + h * .645, z, '#f2f5f8', 7); }
   }
 
   // ───────── Сборка мешей ─────────
@@ -789,7 +834,8 @@ function start(saved) {
     w.pane = merge('pane' + i, M.glass, { cast: false, receive: false, solid: true, blockCam: true });
   });
   M.siding2 = material('siding2', texture('siding2', boards('#7a5638', 6, 'rgba(30,15,5,.65)', .2))); M.siding3 = material('siding3', texture('siding3', boards('#5f8fa6', 8, 'rgba(20,45,60,.5)', .12)));
-  const otherHouses = [2, 3].flatMap(n => {
+  M.siding4 = material('siding4', texture('siding4', boards('#c79a3e', 7, 'rgba(70,45,10,.5)', .14)));
+  const otherHouses = [2, 3, 4].flatMap(n => {
     merge('siding' + n, M['siding' + n], { uv: 1.2, solid: true, blockCam: true, blockShot: true }); merge('roof' + n, M.roof, { uv: 2, blockCam: true });
     merge('gable' + n, M['siding' + n], { uv: 1.2, blockCam: true }).material.backFaceCulling = false;
     return [merge('plaster' + n, M.paint, { solid: true, blockCam: true, blockShot: true })];
@@ -807,8 +853,8 @@ function start(saved) {
     const v = new B.VertexData(); v.positions = P; v.normals = N; v.uvs = U; v.indices = I; v.applyToMesh(mesh, true); mesh.refreshBoundingInfo();
   }
   const cut = (rects, holes) => holes.size ? rects.flatMap(([a, b, c, d]) => {   // прямоугольник режем на квадраты, только если его задело
-    const out = [], x0 = Math.floor((a + 90) / 2), x1 = Math.floor((b + 89.999) / 2), z0 = Math.floor((c + 65) / 2), z1 = Math.floor((d + 64.999) / 2); let hit = false; for (const k of holes) { const i = Math.floor(k / 1000), j = k % 1000; if (i >= x0 && i <= x1 && j >= z0 && j <= z1) hit = true; } if (!hit) return [[a, b, c, d]];
-    for (let j = z0; j <= z1; j++) { let from = null; for (let i = x0; i <= x1 + 1; i++) { const gone = i > x1 || holes.has(i * 1000 + j); if (!gone && from === null) from = i; if (gone && from !== null) { out.push([Math.max(a, from * 2 - 90), Math.min(b, i * 2 - 90), Math.max(c, j * 2 - 65), Math.min(d, j * 2 - 63)]); from = null; } } }
+    const out = [], x0 = Math.floor((a - TX) / 2), x1 = Math.floor((b - TX - .001) / 2), z0 = Math.floor((c + 65) / 2), z1 = Math.floor((d + 64.999) / 2); let hit = false; for (const k of holes) { const i = Math.floor(k / 1000), j = k % 1000; if (i >= x0 && i <= x1 && j >= z0 && j <= z1) hit = true; } if (!hit) return [[a, b, c, d]];
+    for (let j = z0; j <= z1; j++) { let from = null; for (let i = x0; i <= x1 + 1; i++) { const gone = i > x1 || holes.has(i * 1000 + j); if (!gone && from === null) from = i; if (gone && from !== null) { out.push([Math.max(a, from * 2 + TX), Math.min(b, i * 2 + TX), Math.max(c, j * 2 - 65), Math.min(d, j * 2 - 63)]); from = null; } } }
     return out; }) : rects;
   const inStrip = (list, x, z) => list.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d), TURF = ['#7eac4e', '#6f6e70', '#cfc3ae', '#e2cd94', '#3a2a1f', '#6e4e34'].map(hex);
   function soil(x, z, base) {                                              // цвет земли: в яме тёмная, у края вывороченный грунт
@@ -816,10 +862,10 @@ function start(saved) {
     return rag < .75 ? B.Color3.Lerp(TURF[4], TURF[5], Math.max(0, rag) / .75) : B.Color3.Lerp(TURF[5], base, Math.max(0, Math.min(1, (rag - .85) / .3)));
   }
   function buildGround() {
-    const holes = new Set(); for (const c of craters) for (let x = c.x - c.r * 1.25; x < c.x + c.r * 1.25 + 2; x += 2) for (let z = c.z - c.r * 1.25; z < c.z + c.r * 1.25 + 2; z += 2) { const a = Math.floor((Math.min(x, c.x + c.r * 1.25) + 90) / 2) * 2 - 90, b = Math.floor((Math.min(z, c.z + c.r * 1.25) + 65) / 2) * 2 - 65, k = tileKey(a, b); if (!wetSet.has(k) && !(a >= 52 && a < 108 && b >= -11 && b < 51)) holes.add(k); }
+    const holes = new Set(); for (const c of craters) for (let x = c.x - c.r * 1.25; x < c.x + c.r * 1.25 + 2; x += 2) for (let z = c.z - c.r * 1.25; z < c.z + c.r * 1.25 + 2; z += 2) { const a = Math.floor((Math.min(x, c.x + c.r * 1.25) - TX) / 2) * 2 + TX, b = Math.floor((Math.min(z, c.z + c.r * 1.25) + 65) / 2) * 2 - 65, k = tileKey(a, b); if (!wetSet.has(k) && !(a >= 52 && a < 108 && b >= -11 && b < 51)) holes.add(k); }
     for (const m of Object.values(ground)) m.unfreezeWorldMatrix(); flatLayer(ground.grass, grassRects(holes), 0, 4); flatLayer(ground.road, cut(strips.road, holes), .03, 4); flatLayer(ground.gravel, cut(strips.gravel, holes), .03, 2);
     const P = [], K = [], U = [], I = [], N = [], at = new Map(), put = (x, z) => { const key = x * 2 * 10000 + z * 2; let n = at.get(key); if (n === undefined) { n = P.length / 3; at.set(key, n); const road = inStrip(strips.road, x, z), path = !road && inStrip(strips.gravel, x, z), h = groundAt(x, z), c = soil(x, z, road ? TURF[1] : path ? TURF[2] : riverDist(x, z) < RIVER.hw + .8 ? TURF[3] : TURF[0]); P.push(x, h + ((road || path) && h > -.05 ? .03 : 0), z); K.push(c.r, c.g, c.b, 1); U.push(x / 4, z / 4); } return n; };
-    for (const k of holes) { const x0 = Math.floor(k / 1000) * 2 - 90, z0 = k % 1000 * 2 - 65; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = x0 + i / 2, z = z0 + j / 2, a = put(x, z), b = put(x + .5, z), c = put(x, z + .5), d = put(x + .5, z + .5); I.push(a, b, c, b, d, c); } }
+    for (const k of holes) { const x0 = Math.floor(k / 1000) * 2 + TX, z0 = k % 1000 * 2 - 65; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = x0 + i / 2, z = z0 + j / 2, a = put(x, z), b = put(x + .5, z), c = put(x, z + .5), d = put(x + .5, z + .5); I.push(a, b, c, b, d, c); } }
     ground.pits.setEnabled(P.length > 0); if (P.length) { B.VertexData.ComputeNormals(P, I, N); if (N[1] < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; B.VertexData.ComputeNormals(P, I, N); } const v = new B.VertexData(); v.positions = P; v.normals = N; v.colors = K; v.uvs = U; v.indices = I; v.applyToMesh(ground.pits, true); ground.pits.refreshBoundingInfo(); }
     for (const m of Object.values(ground)) m.freezeWorldMatrix();
   }
@@ -1055,7 +1101,7 @@ function start(saved) {
 
   // ───────── Навигация: карта расстояний до игрока на сетке 25 см ─────────
   const FLOAT = .36;                                                       // насколько гусь погружён в воду
-  const CELL = .25, GX = -85, GZ = -61, GW = 780, GH = 576, FAR = 1e9, DOOR_COST = 60;
+  const CELL = .25, GX = -151, GZ = -61, GW = 1044, GH = 576, FAR = 1e9, DOOR_COST = 60;
   const leafCost = new Uint8Array(GW * GH), blocked = new Uint8Array(GW * GH), doorCell = new Uint8Array(GW * GH), cellY = new Float32Array(GW * GH);
   let field = new Int32Array(GW * GH).fill(FAR), draft = new Int32Array(GW * GH).fill(FAR);   // готовая карта и та, что считается сейчас
   const cellX = x => Math.floor((x - GX) / CELL), cellZ = z => Math.floor((z - GZ) / CELL);
@@ -1234,6 +1280,7 @@ function start(saved) {
     n.buffer = hiss; n.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + len);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); n.connect(b).connect(g).connect(bus); n.start(t, Math.random() * .5); n.stop(t + len);
   }
+  let rustleVol = 1;
   const SOUNDS = {
     shot() { burst(2600, 700, .16, .9); tone('square', 900, 180, .1, .16); tone('triangle', 320, 90, .16, .3); },
     sniper() { burst(3200, 500, .3, 1.1); tone('sawtooth', 700, 120, .25, .25); burst(1200, 400, .8, .3, .12); },
@@ -1245,6 +1292,7 @@ function start(saved) {
     perk() { [440, 660, 880, 1320].forEach((f, i) => tone('triangle', f, f * 1.02, .22, .2, i * .06)); }, stone() { burst(900, 300, .2, .7, 0, 1.4); tone('sine', 330, 320, .7, .3); tone('sine', 495, 490, .9, .2, .12); },
     boom() { burst(900, 250, 1.1, 1.4, 0, .5); burst(2500, 500, .35, .7); tone('sawtooth', 380, 70, .8, .35); tone('square', 220, 50, .9, .25, .03); },
     swing() { burst(700, 2200, .13, .35, 0, 1.5); },
+    rustle() { burst(3400, 1900, .2, .13 * rustleVol, 0, .8); burst(5200, 3000, .12, .07 * rustleVol, .07, 1.2); },
     thud() { burst(900, 350, .1, .7); tone('triangle', 460, 190, .12, .35); tone('sawtooth', 620, 420, .12, .08, .04); },
     hit() { tone('sawtooth', 950, 330, .18, .2); tone('square', 700, 240, .22, .1, .05); burst(1500, 600, .2, .35); },
     clang() { tone('square', 1500, 1100, .14, .12); tone('sine', 2300, 2000, .4, .25); tone('sine', 3470, 3200, .25, .1); },
@@ -1307,6 +1355,7 @@ function start(saved) {
     const m = new B.Mesh('crack', scene), vd = new B.VertexData(); vd.positions = pos; vd.indices = idx; vd.colors = col; vd.normals = pos.map((_, i) => i % 3 === 2 ? -1 : 0); vd.applyToMesh(m);
     m.hasVertexAlpha = true; m.material = riftMat; return m;
   }
+  piece(sails, sailParts);
   const rifts = Array.from({ length: RIFTS }, () => {
     const node = new B.TransformNode('rift', scene), crack = crackMesh(); crack.parent = node; crack.billboardMode = B.Mesh.BILLBOARDMODE_Y; crack.alphaIndex = 5;
     const halo = B.MeshBuilder.CreatePlane('halo', { size: 3.8 }, scene); halo.parent = node; halo.position.y = 1.15; halo.billboardMode = B.Mesh.BILLBOARDMODE_ALL; halo.material = haloMat; halo.alphaIndex = 4;
@@ -1466,8 +1515,8 @@ function start(saved) {
     return null;
   }
   const anywhere = () => [WORLD.x0 + Math.random() * (WORLD.x1 - WORLD.x0), WORLD.z0 + Math.random() * (WORLD.z1 - WORLD.z0)];
-  function placePerks() { if (isClient()) return; for (const q of perkItems) { const s = freeSpot(anywhere, 12); if (s) putItem(q, s[0], s[1], .06); } }
-  const STONE_AREAS = [[87, 29, 3.2], [102, 46, 5], [-41, 9, 4], [40, 7, 4], [24, -55, 4], [-78, 6, 4], [35, 44, 7]];   // остров, дальний берег, за хижиной, за дачей, за рекой на юге и западе, лес
+  function placePerks() { if (isClient()) return; for (const q of perkItems) { const s = freeSpot(anywhere, 12); if (s) putItem(q, s[0], s[1], .06); } putItem(armorItems[0], CROW.x + 1.3, CROW.z + .6, .04); putItem(clipItems[0], CROW.x - 1.2, CROW.z - .5, .04); putItem(mealItems[0], CF.x - 2.6, CF.z + 1.9, .64); putItem(lureItems[0], MILL.x + 1, MILL.z - 3.6, .04); }
+  const STONE_AREAS = [[87, 29, 3.2], [102, 46, 5], [-41, 9, 4], [40, 7, 4], [24, -55, 4], [-124, -44, 8], [35, 44, 7]];   // остров, дальний берег, за хижиной, за дачей, за рекой на юге, в кукурузе, лес
   function placeStones() {
     stones.held = stones.placed = 0; stones.statues.forEach(n => n.setEnabled(false)); if (isClient()) return;
     stoneItems.forEach((q, i) => { const [x, z, r] = STONE_AREAS[i], s = freeSpot(k => { const a = Math.random() * 6.283, R = Math.random() * (r + k * .02); return [x + Math.sin(a) * R, z + Math.cos(a) * R]; }) || [x, z]; putItem(q, s[0], s[1], .04); });
@@ -1683,7 +1732,7 @@ function start(saved) {
     for (const b of beds) { let hit = false; for (let i = 0; i < b.P.length; i += 3) { const x = b.P[i], z = b.P[i + 2]; if (!list.some(c => Math.abs(x - c.x) < c.r * 1.3 && Math.abs(z - c.z) < c.r * 1.3)) continue; hit = true; const k = i / 3 * 4, h = groundAt(x, z), n = natural(x, z); b.K0 ||= b.K.slice(); b.P[i + 1] = h; const base = new B.Color3(b.K0[k], b.K0[k + 1], b.K0[k + 2]), q = soil(x, z, base); b.K[k] = q.r; b.K[k + 1] = q.g; b.K[k + 2] = q.b; }
       if (hit) { const N = []; B.VertexData.ComputeNormals(b.P, b.I, N); if (N[1] < 0) for (let i = 0; i < N.length; i++) N[i] = -N[i]; b.mesh.updateVerticesData('position', b.P); b.mesh.updateVerticesData('color', b.K); b.mesh.updateVerticesData('normal', N); } }
     for (const c of list) sound3(c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r); depthMap.tex.update(SEA.data);
-    buildGround(); let k = 0; for (const p of pools) p.setEnabled(false); for (const c of craters) if (c.wet && pools[k]) { const p = pools[k++]; p.position.set(c.x, WATER - .012, c.z); p.scaling.setAll(c.r * .97); p.setEnabled(true); }
+    mow(); buildGround(); let k = 0; for (const p of pools) p.setEnabled(false); for (const c of craters) if (c.wet && pools[k]) { const p = pools[k++]; p.position.set(c.x, WATER - .012, c.z); p.scaling.setAll(c.r * .97); p.setEnabled(true); }
     const near = p => list.some(c => Math.hypot(p.x - c.x, p.z - c.z) < c.r + .2); for (const q of items) if (q.on && near(q.node.position)) q.node.position.y = floorAt(q.node.position.x, q.node.position.z) + .05;   // вещи сползают в яму
     for (const q of rifts) if (q.state !== 'off' && near(q.node.position)) { q.node.position.y = floorAt(q.node.position.x, q.node.position.z); q.sparks.emitter.copyFrom(q.node.position); } if (hat.state === 'ground' && near(hat.node.position)) hat.node.position.y = floorAt(hat.node.position.x, hat.node.position.z) + .02;
     freshField();
@@ -1818,7 +1867,7 @@ function start(saved) {
   const FISTS = { damage: 50, reach: 1.6, pause: .36, stun: .8, max: 3 };   // урон в процентах, дальность, пауза, отбрасывание, сколько гусей задевает
   const KNIFE = { damage: 100, reach: 1.8, pause: .42, stun: .9, max: 2 };
   function punch() {
-    const M1 = weapon === 'knife' ? KNIFE : FISTS; cool = M1.pause; punchT = .24; ev('p'); punchSide = weapon === 'knife' ? 1 : punchSide ^ 1; sound('swing'); const P = player.position, arc = difficulty === 'hard' ? .6 : .9;
+    const M1 = weapon === 'knife' ? KNIFE : FISTS; cool = M1.pause; punchT = .24; meP.noise = 1; ev('p'); punchSide = weapon === 'knife' ? 1 : punchSide ^ 1; sound('swing'); const P = player.position, arc = difficulty === 'hard' ? .6 : .9;
     const near = geese.filter(d => d.state === 'run' && d.t > .4).map(d => ({ d, x: d.node.position.x - P.x, z: d.node.position.z - P.z })).map(o => ({ ...o, l: Math.hypot(o.x, o.z) }))
       .filter(o => o.l < M1.reach && Math.abs(o.d.node.position.y - P.y + HALF) < 1.2 && (o.l < .5 || Math.abs(angleDiff(Math.atan2(o.x, o.z), yaw)) < arc) && clearLine(P.x, P.z, o.d.node.position.x, o.d.node.position.z)).sort((a, b) => a.l - b.l).slice(0, M1.max);
     for (const { d } of near) { hitGoose(d, 'body', aimPoint(d, 'body'), M1.damage); d.stun = Math.max(d.stun, M1.stun); }
@@ -1913,16 +1962,28 @@ function start(saved) {
   // Где игрока можно достать: пока он лезет через забор, он доступен с той стороны, откуда полез
   const baitSpot = new V3();
   const feetY = v => seaAt(v.x, v.z) ? Math.max(v.y - HALF, WATER - FLOAT) : v.y - HALF;                  // по плывущему игроку гусь попадает так же, как по стоящему
-  const groundSpot = (pl = meP) => bait.state === 'lying' ? baitSpot.copyFromFloats(bait.node.position.x, floorAt(bait.node.position.x, bait.node.position.z) + HALF, bait.node.position.z) : hatOff() ? hatGround() : pl.vault?.fence ? (pl.vault.t < .7 ? pl.vault.from : pl.vault.to) : pl.pos;
+  // Кто стоит в кукурузе тихо и не рядом с гусем, того стая теряет: идёт туда, где видела в последний раз, и прочёсывает поле вокруг
+  const COVER = { near: 2.8, calm: 1.2, loud: 3, roam: 9, again: 5 };
+  function updateCover(dt) {
+    for (const m of squad()) {
+      const p = m.pos; m.noise = Math.max(0, (m.noise || 0) - dt); m.ghost ||= new V3();
+      const safe = cropAt(p.x, p.z) === 'corn' && m.seat < 0 && !m.noise && !geese.some(d => d.state === 'run' && Math.hypot(d.node.position.x - p.x, d.node.position.z - p.z) < COVER.near); m.cover = safe ? (m.cover || 0) + dt : 0; const was = m.hidden; m.hidden = m.cover > COVER.calm;
+      if (!m.hidden) { m.ghost.copyFrom(p); continue; }
+      if (!was) m.ghostT = 0; if ((m.ghostT -= dt) <= 0) { m.ghostT = COVER.again; for (let k = 0; k < 12; k++) { const a = Math.random() * 6.283, R = 4 + Math.random() * COVER.roam, x = p.x + Math.sin(a) * R, z = p.z + Math.cos(a) * R; if (inWorld(x, z) && !blocked[cellZ(z) * GW + cellX(x)] && walkable[cellZ(z) * GW + cellX(x)]) { m.ghost.set(x, floorAt(x, z) + HALF, z); break; } } }
+    }
+  }
+  const concealed = (d, far) => { if (d === boss || far < 6) return false; const c = cropAt(d.node.position.x, d.node.position.z); return c === 'corn' || c === 'wheat' && far > 13; };   // гуся в поле издалека не видно
+  const groundSpot = (pl = meP) => bait.state === 'lying' ? baitSpot.copyFromFloats(bait.node.position.x, floorAt(bait.node.position.x, bait.node.position.z) + HALF, bait.node.position.z) : hatOff() ? hatGround() : pl.vault?.fence ? (pl.vault.t < .7 ? pl.vault.from : pl.vault.to) : pl.hidden ? pl.ghost : pl.pos;
   function bitePlayer(d) {
     hurtPlayer(d.bite); hurtT = 2; shield = perkOn('god'); score(); sound(shield ? 'clang' : 'bite');
     for (const o of geese) if (o.state === 'run' && Math.hypot(o.node.position.x - player.position.x, o.node.position.z - player.position.z) < 1.8) o.stun = o === d ? 1.2 : .8;   // отскакивают, даём шанс убежать
     if (!health) gameOver();
   }
+  function goosRustle(d, dt) { if ((d.rustle = (d.rustle || 0) - dt) > 0) return; d.rustle = .38 + Math.random() * .2; const p = d.node.position, far = Math.hypot(p.x - player.position.x, p.z - player.position.z); if (far < 16 && cropAt(p.x, p.z)) { rustleVol = 1.5 * (1 - far / 16); sound('rustle'); } }   // гуся в поле слышно по шороху
   function updateGeese(dt) {
     updateHelmets(dt);
     if (mode === 'play' && !over) {
-      playTime += dt;
+      playTime += dt; updateCover(dt);
       runField(dt);
       let alive = geese.filter(d => d.state === 'run').length;
       updateDay(dt);
@@ -1948,11 +2009,12 @@ function start(saved) {
       if (over || d.state === 'show') { p.y = floorAt(p.x, p.z) + (over ? Math.abs(Math.sin(d.t * 7)) * .3 : 0); poseGoose(d, d.walk || 0, over ? 1 : Math.max(0, Math.sin(d.t * .9 + p.x * 3) * 3 - 2)); d.yaw += angleDiff(Math.atan2(dx, dz), d.yaw) * Math.min(1, dt * 6); n.rotation.set(0, d.yaw, 0); continue; }
       if (pl.seat >= 0 && !hatOff() && bait.state !== 'lying' && d.stun <= 0 && d.t > .6 && Math.hypot(p.x - boat.x, p.z - boat.z) < 2.7) { pecksBoat(d, dt); continue; }
       const reachable = dist < 1.1 && Math.abs(feetY(goal) - p.y) < .9 && clearLine(p.x, p.z, goal.x, goal.z);
-      if (d.bomber && reachable && dist < 1.05 && d.t > .7 && d.stun <= 0 && pl.hurtT < 2.5) { detonate(d); continue; }
-      if (!d.bomber && dist < .85 && reachable && d.t > .7 && pl.hurtT <= 0 && bait.state !== 'lying' && !hatOff() && (!pl.vault || pl.vault.fence) && d.stun <= 0 && Math.abs(angleDiff(Math.atan2(dx, dz), d.yaw)) < .9) { biteWho(pl, d); continue; }
+      if (pl.hidden && reachable && dist < 1) pl.ghostT = Math.min(pl.ghostT, .6);   // здесь никого – ищут дальше
+      if (d.bomber && !pl.hidden && reachable && dist < 1.05 && d.t > .7 && d.stun <= 0 && pl.hurtT < 2.5) { detonate(d); continue; }
+      if (!d.bomber && !pl.hidden && dist < .85 && reachable && d.t > .7 && pl.hurtT <= 0 && bait.state !== 'lying' && !hatOff() && (!pl.vault || pl.vault.fence) && d.stun <= 0 && Math.abs(angleDiff(Math.atan2(dx, dz), d.yaw)) < .9) { biteWho(pl, d); continue; }
       if (hatOff() && bait.state !== 'lying' && hat.state !== 'fly' && dist < 1 && reachable && d.stun <= 0 && d.t > .7 && (d.peckIn = (d.peckIn || 0) - dt) <= 0) { d.peckIn = HAT.pause; d.lunge = .2; peckHat(d); if (over) continue; }
       d.lunge = Math.max(0, (d.lunge || 0) - dt);
-      const here = cellZ(p.z) * GW + cellX(p.x), direct = reachable;
+      const here = cellZ(p.z) * GW + cellX(p.x), direct = reachable; goosRustle(d, dt);
       if (!direct && d.stun <= 0 && d.t > .6 && tryJump(d)) continue;
       const beneath = onSpan(p.x, p.z) && p.y < .9, dive = beneath || !direct && groundAt(p.x, p.z) < WATER - .1 && p.y < .9 && goal.y - HALF < 1 && onSpan(goal.x, goal.z) && Math.abs(p.z - ROAD) < 5 && Math.abs(p.x - goal.x) < 9, chase = dive && onSpan(goal.x, goal.z) && goal.y - HALF < 1;   // под мостом карта пути не действует
       const [wx, wz] = direct || chase ? [goal.x, goal.z] : beneath ? [p.x, ROAD + (goal.z < ROAD ? -1 : 1) * (BRIDGE.hw + 1)] : waypoint(p.x, p.z);
@@ -1998,7 +2060,7 @@ function start(saved) {
       if (d.state !== 'run' || d.t < .25) continue; const big = d === boss;
       const look = part => { const v = aimPoint(d, part).subtract(eye), flat = Math.hypot(v.x, v.z); return [Math.abs(angleDiff(Math.atan2(v.x, v.z), yaw)), Math.atan2(-v.y, flat), flat]; };
       const [a, down, flat] = look('body'), size = big ? 4 : .5;
-      if (flat - (big ? 4 : 0) > G.aim) continue;                          // автонаводка работает только в своём радиусе
+      if (flat - (big ? 4 : 0) > G.aim || concealed(d, flat)) continue;                          // автонаводка работает только в своём радиусе
       if (a > (zoomed ? Math.max(.03, Math.atan(size / flat)) : Math.max(.15, Math.atan(size / flat))) || Math.abs(down - pitch) > (zoomed ? big ? .4 : .12 : big ? .9 : .6) || a >= bestA) continue;
       // обычно цепляемся за голову; опустите прицел ниже туловища – за тело
       // у камикадзе – в динамит, если он далеко от вас, но рядом с другими гусями; иначе в голову, и динамит достанется вам
@@ -2139,7 +2201,7 @@ function start(saved) {
     if (weapon === 'lure') return useLure();
     if (weapon === 'hat') return throwHat();
     const G = GUNS[weapon], sniper = weapon === 'rifle'; if (weapon === 'minigun' && boat.hot) return; if (!G || ({ pistol: ammo, rifle: shells, shotgun: buck, minigun: boat.belts })[weapon] <= 0) return;
-    if (sniper) shells--; else if (weapon === 'shotgun') buck--; else if (weapon === 'minigun') { boat.belts--; heatUp(); } else ammo--; showWeapon();
+    meP.noise = COVER.loud; if (sniper) shells--; else if (weapon === 'shotgun') buck--; else if (weapon === 'minigun') { boat.belts--; heatUp(); } else ammo--; showWeapon();
     cool = G.pause; aimT = 1.1; kick = G.kick; flashT = .06; sound(G.sound); findTarget();
     const from = muzzle.getAbsolutePosition().clone(); if (G.cone) return scatter(G, from);
     const hitGoose = (d, part, at) => {                                    // винтовка пробивает броню насквозь
@@ -2567,7 +2629,7 @@ function start(saved) {
 
 
   // ───────── Логика кадра ─────────
-  let speed = 0, phase = 0, facing = 0;
+  let speed = 0, phase = 0, facing = 0, rustleIn = 0, cornTip = false; const stateOfPlay = () => mode === 'play' && !over && !intro;
   const down = new B.Ray(V3.Zero(), V3.Down(), 3), isGround = m => !!m.metadata?.ground;
   const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
@@ -2624,6 +2686,7 @@ function start(saved) {
     speed += (power * (swim ? sprinting ? 2.3 : 1.6 : sprinting ? 5.3 : 3.1) - speed) * Math.min(1, dt * (swim ? 5 : 12));   // в воде медленнее
     if (swim !== swimming) { swimming = swim; if (swim) { sound('splash'); splash(P.x, P.z, 30); if (!swimTip) { swimTip = true; say('В воде вы медленнее, а гуси быстрее'); } } }
     if (swim && power && (strokeIn -= dt) <= 0) { strokeIn = .75; sound('stroke'); splash(P.x + Math.sin(yaw) * .5, P.z + Math.cos(yaw) * .5, 7); }
+    const crop = cropAt(P.x, P.z); if (crop && power) { speed *= 1 - (crop === 'corn' ? .16 : .07) * Math.min(1, dt * 12); if ((rustleIn -= dt) <= 0) { rustleIn = sprinting ? .26 : .42; rustleVol = 1; sound('rustle'); } if (crop === 'corn' && !cornTip && stateOfPlay()) { cornTip = true; say('В кукурузе гуси теряют вас из виду, пока вы не стреляете', 4500); } }
     let moved = 0;
     if (power) {
       const dir = yaw + Math.atan2(sx, sy), x0 = player.position.x, z0 = player.position.z, step = speed * dt;
@@ -3228,7 +3291,7 @@ function start(saved) {
     const [, k, ...a] = e, host = net.host, near = Math.hypot(m.pos.x - player.position.x, m.pos.z - player.position.z) < 45;
     if (mode !== 'play' || over) return; const V = i => new V3(num(a[i]), num(a[i + 1]), num(a[i + 2])), quiet = fn => { net.quiet = true; try { fn(); } finally { net.quiet = false; } };
     switch (k) {
-      case 's': { const id = WEAPONS[num(a[0]) | 0]?.id, G = GUNS[id], t = mateShots.reduce((x, y) => x.t < y.t ? x : y); if (!G) return; m.kick = 1; t.t = .07; trace(t.m, V(1), V(4)); if (near) sound(G.sound); return; }
+      case 's': { const id = WEAPONS[num(a[0]) | 0]?.id, G = GUNS[id], t = mateShots.reduce((x, y) => x.t < y.t ? x : y); if (!G) return; m.kick = 1; m.noise = COVER.loud; t.t = .07; trace(t.m, V(1), V(4)); if (near) sound(G.sound); return; }
       case 'p': m.kick = 1; return;
       case 'bite': if (a[0] === net.me && !downed && !revive && hurtT <= 0) { hurtPlayer(num(a[1], 0, 100)); hurtT = 2; shield = perkOn('god'); score(); sound(shield ? 'clang' : 'bite'); if (!health) gameOver(); } return;
       case 'bm': quiet(() => blast(V(0), num(a[3], 0, 8), 'Вас задело взрывом', 'Держитесь дальше от динамита')); return;
@@ -3306,7 +3369,7 @@ function start(saved) {
       if (d.state === 'dead') { d.v.y -= 9 * dt; p.addInPlace(d.v.scale(dt)); n.rotation.x -= 11 * dt; n.scaling.setAll(Math.max(.01, 1 - d.t * 1.5)); if (d.t > .65) { d.state = 'off'; n.setEnabled(false); } continue; }
       if (d.state !== 'run' || !d.goal) continue; const x = p.x, z = p.z, g = glide(d.log, seen); if (g) { p.set(g[0], g[1], g[2]); d.yaw = g[3]; } d.lunge = Math.max(0, (d.lunge || 0) - dt); n.scaling.setAll(Math.min(1, d.t * 2.5 + .01));
       const walk = d.pace = (d.pace || 0) + ((d.frozen ? 0 : Math.min(1, Math.hypot(p.x - x, p.z - z) / Math.max(dt, .001))) - (d.pace || 0)) * Math.min(1, dt * 8), close = preyOf(p).far < 4; poseGoose(d, walk, close && !d.frozen ? 1 : 0); n.rotation.set(d.lunge > 0 ? .45 : close ? .12 : 0, d.yaw, d.frozen ? Math.sin(d.t * 5) * .16 : Math.sin(d.t * 11) * .1 * walk);
-      if (d.bomber) { if (Math.floor(d.t * 2.2) !== Math.floor((d.t - dt) * 2.2) && preyOf(p).far < 16) sound('fuse'); d.bomb.rotation.z = Math.sin(d.t * 18) * .06; }
+      goosRustle(d, dt); if (d.bomber) { if (Math.floor(d.t * 2.2) !== Math.floor((d.t - dt) * 2.2) && preyOf(p).far < 16) sound('fuse'); d.bomb.rotation.z = Math.sin(d.t * 18) * .06; }
     }
   }
   function mirrorBoss(dt) {
@@ -3445,6 +3508,7 @@ function start(saved) {
     return true;
   }
   function drop() { if (stage.frame) { cam.outputRenderTarget = null; stage.frame.dispose(); for (const t of stage.half) t.dispose(); stage.frame = null; stage.half = []; } stage.key = ''; return false; }
+  scene.onBeforeRenderObservable.add(() => { sails.rotation.z = fxTime() * (.35 + GFX.wind / 180); for (const c of crops) c.m.setEnabled(Math.hypot(c.list[0][0] - cam.globalPosition.x, c.list[0][1] - cam.globalPosition.z) < 105); });   // дальше поле всё равно в дымке
   scene.onBeforeRenderObservable.add(() => { cam.outputRenderTarget = stageFor() ? stage.frame : null; });
   scene.onAfterRenderObservable.add(() => {
     if (!cam.outputRenderTarget || !stage.frame) return; const E = stage.draw, F = stage.frame, w = engine.getRenderWidth(true), h = engine.getRenderHeight(true), run = (p, to, set) => { const o = p.onApplyObservable.add(() => set(p.effect)); E.render(p, to); p.onApplyObservable.remove(o); };
@@ -3475,11 +3539,11 @@ function start(saved) {
   function relief() { if (gfxChosen) return false; const k = ['line', 'glow', 'color'].find(q => GFX[q] > 0); if (!k) return false; setGfx(k, 0, false); saveGfx(); return true; }   // телефон не тянет: по одному снимаем тяжёлые эффекты, если игрок сам ничего не настраивал
 
   // ───────── Компас: дома, лодка, мосты, гора, друзья и король. Оружие, патроны и разломы игрок ищет сам ─────────
-  const DIAL = { w: 360, h: 58, arc: 1.22, names: ['Дом', 'Хижина', 'Дача'] }, dial = $('compass'), dialG = dial.getContext('2d'), dialScale = Math.min(3, Math.max(2, devicePixelRatio || 1)); dial.width = DIAL.w * dialScale; dial.height = DIAL.h * dialScale;
+  const DIAL = { w: 360, h: 58, arc: 1.22, names: ['Дом', 'Хижина', 'Дача', 'Ферма'] }, dial = $('compass'), dialG = dial.getContext('2d'), dialScale = Math.min(3, Math.max(2, devicePixelRatio || 1)); dial.width = DIAL.w * dialScale; dial.height = DIAL.h * dialScale;
   const DIAL_ICON = Object.fromEntries(Object.entries({
-    house: 'M12 3L2 12h3v8h5v-6h4v6h5v-8h3z', boat: 'M11 2v12H4zM13 5v9h6zM2 16h20l-3 5H5z', hill: 'M9 4l5 9 2-3 6 10H1z', bridge: 'M2 9c5-5 15-5 20 0v3h-2v7h-3v-6H7v6H4v-7H2z', king: 'M3 7l5 4 4-7 4 7 5-4-2 12H5z', mate: 'M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM4 21c0-5 3-8 8-8s8 3 8 8z', hurt: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z' }).map(([k, d]) => [k, new Path2D(d)]));
+    house: 'M12 3L2 12h3v8h5v-6h4v6h5v-8h3z', boat: 'M11 2v12H4zM13 5v9h6zM2 16h20l-3 5H5z', hill: 'M9 4l5 9 2-3 6 10H1z', mill: 'M11 11h2l2 11H9zM12 10L4 2l3-1zM12 10l8-8 1 3zM12 10l8 8-3 1zM12 10l-8 8-1-3z', bridge: 'M2 9c5-5 15-5 20 0v3h-2v7h-3v-6H7v6H4v-7H2z', king: 'M3 7l5 4 4-7 4 7 5-4-2 12H5z', mate: 'M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM4 21c0-5 3-8 8-8s8 3 8 8z', hurt: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z' }).map(([k, d]) => [k, new Path2D(d)]));
   function dialPoints() {
-    const list = houses.map((h, i) => ({ icon: 'house', name: DIAL.names[i], x: h.x, z: h.z, near: Math.max(h.hx, h.hz) + 1 })); list.push({ icon: 'hill', name: 'Гора', x: ALTAR.x, z: ALTAR.z, near: 9 }); for (const x of BRIDGE.x) list.push({ icon: 'bridge', name: 'Мост', x, z: ROAD, near: 9 });
+    const list = houses.map((h, i) => ({ icon: 'house', name: DIAL.names[i], x: h.x, z: h.z, near: Math.max(h.hx, h.hz) + 1 })); list.push({ icon: 'hill', name: 'Гора', x: ALTAR.x, z: ALTAR.z, near: 9 }); list.push({ icon: 'mill', name: 'Мельница', x: MILL.x, z: MILL.z, near: 5 }); for (const x of BRIDGE.x) list.push({ icon: 'bridge', name: 'Мост', x, z: ROAD, near: 9 });
     if (boat.alive && boat.seat < 0) list.push({ icon: 'boat', name: 'Лодка', x: boat.x, z: boat.z, near: 2.5, color: '#8fdcff' });
     if (bossUp()) list.push({ icon: 'king', name: 'Король', x: boss.x, z: boss.z, near: 0, color: '#ff6a5a', big: 1 });
     if (net.on) for (const m of net.mates.values()) if (m.ready) list.push({ icon: m.down ? 'hurt' : 'mate', name: m.down ? TEAM[m.slot][0] + ' ранен' : TEAM[m.slot][0], x: m.pos.x, z: m.pos.z, near: 0, color: m.down ? '#ff6a5a' : ['#5fd0e4', '#ff8a72', '#8fe07f', '#c3a0ff'][m.slot], big: 1 });
@@ -3515,7 +3579,7 @@ function start(saved) {
   engine.runRenderLoop(loop);
   scene.executeWhenReady(() => $('load').remove());
   // для экспериментов в консоли: demo.scene, demo.doors, demo.player
-  window.demo = { glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
+  window.demo = { cropAt, crops, meP, concealed, CROPS, MILL, WORLD, updateCover, glide, track, dyeSelf, shirt, skyDuck, startRevive, get riders() { return riders; }, get difficultyNow() { return difficulty; }, net, dialPoints, drawCompass, GFX, setGfx, openGfx, stage, relief, plugins, crush, roofOver, bossSlam, resize, sites, debris, hitHouses, houseCode, setHouses, blockers, wallRects, houseAt, doors, craters, makeCrater, setCraters, mendGround, seaAt, soft, natural, beds, blast, trunks, get feltN() { return felled.length; }, riverDist, riverBed, groundAt, floorAt, standAt, roadY, RIVER, BRIDGE, WORLD, walkable, blocked, cellY, cellX, cellZ, GW, GH, buildField, waypoint, firs, get waterY() { return WATER; }, netStep, enterRoom, openCoop, replay, labelMates, meP, hitGoose, get downed() { return downed; }, goDown, worldShot, stones, get revivesN() { return revives; }, set revives(v) { revives = v; }, windows, boat, boss, perk, stones, GUNS, PERKS, enterBoat, jumpOff, changeSeat, leaveBoat, usePerk, startBoss, hitBoss, hurtBoat, updateBoat, treeHit, perkItems, stoneItems, armorItems, rifleItem, shotgunItem, closeRift, openRift, standAt, gooseY, keys, firs, ALTAR, ISLE, get intro() { return intro; }, get stamina() { return stamina; }, get armor() { return armor; }, set armor(v) { armor = v; score(); }, set running(v) { running = v; }, set closed(v) { closed = v; }, set buck(v) { buck = v; }, get buck() { return buck; }, get target() { return target; }, shot, victory, get ending() { return ending; }, get sceneT() { return sceneT; }, updateEyes, get eyeGlow() { return eyeGlow; }, detonate, BOMBER, gameOver, rayHit, get revives() { return revives; }, set health(v) { health = v; score(); }, get revive() { return revive; }, get targetPart() { return targetPart; }, panels, breakPanel, panelCell, sound, get audio() { return audio; }, hat, HAT, throwHat, hatTarget, TERRACES, RAMPS, groundAt, trunks, houses, walkable, cellY, job, forest, startField, stepField, GRID: { CELL, GX, GZ, GW, GH }, FISTS, LEVELS, items, GUN_SPOTS, LOOT, flying, throwDuck, riftAhead, charge, bait, explode, HOUSE_SPOTS, PEAK_SPOTS, KNIFE, setZoom, give(q) { for (const k in q) { if (k === 'shells') shells = q[k]; else if (k === 'sticks') sticks = q[k]; else if (k === 'lures') lures = q[k]; else if (k === 'ammo') ammo = q[k]; else if (k === 'own') q[k].forEach(w => owned.add(w)); } showWeapon(); }, get bag() { return { ammo, shells, sticks, lures, ducks, weapon, owned: [...owned] }; }, get ducks() { return ducks; }, set ducks(v) { ducks = v; showWeapon(); score(); }, WEAPONS, setWeapon, swapWeapon, floorAt, clearLine, get weapon() { return weapon; }, get ammo() { return ammo; }, set ammo(v) { ammo = v; }, links, fences, setPause, get paused() { return paused; }, windows, breakWindow, action, blockers, get near() { return near; }, get nearWindow() { return nearWindow; }, get vault() { return vault; }, wallRects, GOOSE_BODY, equip, set difficulty(v) { difficulty = v; }, aimPoint, cam, geese, rifts, shoot, startScene, startPlay, showMenu, buildField, updateAim, pointToHat, updateMarks() {}, get field() { return field; }, blocked, get state() { return { mode, over, kills, health, difficulty, closed, wide, turned, target: !!target, sceneT, playTime }; },  spawnGoose, scene, engine, player, doors, tick, loop, toggleDoor, setDay, PHASES, get day() { return { t: dayT, name: PHASES[phaseAt(dayT)].name, danger: !!dangerous() }; }, setView, look: (y, p) => { yaw = y; pitch = p; }, stick };
 }
 </script>
 </body>
