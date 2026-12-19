@@ -5,6 +5,11 @@
 <title>Гуси не любят уток</title>
 <meta name="description" content="Мобильный 3D-шутер на Babylon.js: survival shooter, wave defense. Герой в шапке-утке отбивается от злых гусей, которые лезут из фиолетовых разломов, в том числе на озере. Лес, гора, три дома, причал, остров и лодка на четыре места с миниганом. Пистолет, дробовик, винтовка, нож, динамит, бег со стаминой, перки, броня. Кооператив до четырёх игроков. Семь каменных гусей на горе вызывают босса – короля гусей в короне и мантии. Вид от первого лица, джойстик, смена дня и ночи.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#2b1712"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Гуси и утки">
+<script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.installAsk = e; dispatchEvent(new Event('installready')); });   // браузер готов установить игру: вызовем его окно по кнопке</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@500;700&display=swap">
 <style>
 :root{--ink:#2b1712;--paper:#fffaf2;--accent:#f2b233;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
@@ -60,6 +65,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #app.boss:not(.cut) #hint{top:calc(176px + var(--t))!important}
 #mates{position:absolute;inset:0;overflow:hidden;pointer-events:none}#mates span{position:absolute;left:0;top:0;padding:3px 9px;border-radius:8px;color:#fff;font-size:13px;font-weight:700;white-space:nowrap}#mates [hidden],#app:not(.play) #mates,#app.cut #mates{display:none}
 #menu .row{display:flex;gap:10px}#menu #together{background:var(--paper);box-shadow:0 5px 0 #b8ab95;padding:0 22px;font-size:17px}#menu #begin{padding:0 24px}
+#app:not(.menu) #install,#app #howto[hidden]{display:none}
+#app #howto{position:absolute;inset:0;z-index:4;display:grid;align-content:safe center;justify-items:center;gap:12px;padding:calc(16px + var(--t)) calc(20px + var(--r)) calc(16px + var(--b)) calc(20px + var(--l));background:#1d4a5cf2;color:#fff;text-align:center;overflow:auto;touch-action:pan-y}
+#howto b{font-size:28px;line-height:1.05}#howto p{margin:0;max-width:420px}#howto ol{margin:0;padding-left:24px;max-width:420px;text-align:left;font-size:17px;display:grid;gap:6px}#howto button{height:52px;padding:0 28px;border-radius:26px;background:var(--accent);color:var(--ink);font-weight:700;font-size:18px}
 #app #coop{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:12px;padding:16px;text-align:center;background:#1d4a5cf2;color:#fff;overflow:auto}#app #coop[hidden],#coop [hidden]{display:none}#coop>b{font-size:32px;line-height:1.05}#coop p{margin:0;max-width:420px}
 #coop button{height:52px;padding:0 28px;border-radius:26px;background:var(--accent);color:var(--ink);font-weight:700;font-size:18px}#coop .alt{background:transparent;color:#fff;height:44px;font-size:17px}#coop button:disabled{opacity:.5}
 #join{display:flex;gap:8px;justify-content:center}#code{width:150px;height:52px;padding:0 10px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:700 20px/1 "Golos Text",system-ui,sans-serif;text-align:center;touch-action:manipulation;-webkit-user-select:text;user-select:text}#coop #share{background:var(--paper)}
@@ -117,7 +125,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="app">
 <canvas id="c" aria-label="3D-сцена с домом"></canvas>
 <div id="touch"></div>
-<div id="top"><button id="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><span id="clock"><svg viewBox="0 0 24 24"><path/></svg><span></span></span><i class="gap"></i><span id="hatbar" role="img" hidden><i></i><b></b><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z"/></svg></span><button id="snd" aria-label="Выключить звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></button><button id="full" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<div id="top"><button id="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><span id="clock"><svg viewBox="0 0 24 24"><path/></svg><span></span></span><i class="gap"></i><span id="hatbar" role="img" hidden><i></i><b></b><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z"/></svg></span><button id="install" hidden>Установить</button><button id="snd" aria-label="Выключить звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></button><button id="full" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="hurt"></div>
 <div id="info"><div id="hp" role="img"><i></i><b></b></div><span id="armor" hidden></span><span id="lives" role="img"></span><span id="score"></span><span id="boathp" hidden></span><span id="fps">– FPS</span></div>
@@ -134,6 +142,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="menu"><div><h1>Гуси не любят уток</h1><p>Гуси уверены, что вы утка. Закрывайте разломы уточками из гусей, а на гору отнесите семь каменных гусей: придёт их король.</p></div><div class="go"><div id="diff" role="radiogroup" aria-label="Сложность"><button role="radio" data-d="easy">Лёгкий</button><button role="radio" data-d="hard">Сложный</button></div><div class="row"><button id="begin">Начать игру</button><button id="together">Вместе</button></div><small id="record"></small></div></div>
 <div id="sub"></div><button id="skip">Пропустить</button>
 <div id="pausebox" hidden><b>Пауза</b><p>Гуси терпеливо ждут</p><button id="resume">Продолжить</button><button id="quit" class="alt">В главное меню</button></div>
+<div id="howto" hidden><b>Игра на весь экран</b><p>Добавьте игру на главный экран и запускайте её с него: панелей браузера не будет.</p><ol id="howsteps"></ol><button id="howclose">Понятно</button></div>
 <div id="coop" hidden><b id="cooptitle">Играть вместе</b><p id="coopinfo"></p><div id="games"></div><button id="share" hidden>Отправить ссылку</button><button id="create" hidden>Создать игру</button><div id="join" hidden><input id="code" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="Код друга" aria-label="Код игры"><button id="enter">Войти</button></div><button id="go" hidden>Начать</button><button id="coopback" class="alt">Назад</button></div>
 <div id="over" hidden><b id="verdict"></b><p id="result"></p><button id="again"></button><button id="other" class="alt"></button></div>
 <div id="load"><div><b>Гуси не любят уток</b><span id="msg">Загружаю движок…</span></div></div>
@@ -2132,6 +2141,17 @@ function start(saved) {
   });
   for (const t of ['pointerup', 'click']) document.addEventListener(t, e => { if (comeBack && wide && !e.target.closest?.('#full')) { comeBack = false; enterFullscreen(); } }, true);
   $('full').addEventListener('click', () => setWide(!wide));
+  // ───────── Установка на главный экран ─────────
+  const asApp = () => navigator.standalone === true || ['fullscreen', 'standalone'].some(m => matchMedia(`(display-mode:${m})`).matches) && !fsElement();
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const offerInstall = () => { $('install').hidden = asApp() || !(touchDevice || window.installAsk); }; offerInstall();
+  addEventListener('installready', offerInstall); addEventListener('appinstalled', () => { window.installAsk = null; $('install').hidden = true; });
+  $('install').addEventListener('click', async () => {
+    const ask = window.installAsk; if (ask) { window.installAsk = null; ask.prompt(); try { await ask.userChoice; } catch {} return; }
+    $('howsteps').textContent = ''; for (const t of ios ? ['Нажмите «Поделиться» – квадрат со стрелкой вверх', 'Выберите «На экран „Домой“» и нажмите «Добавить»', 'Откройте игру по новому значку'] : ['Откройте меню браузера – три точки', 'Выберите «Установить приложение» или «Добавить на главный экран»', 'Откройте игру по новому значку']) { const li = document.createElement('li'); li.textContent = t; $('howsteps').append(li); }
+    $('howto').hidden = false;
+  });
+  $('howclose').addEventListener('click', () => { $('howto').hidden = true; });
   let lastShape = innerWidth > innerHeight;
   addEventListener('resize', () => { const shape = innerWidth > innerHeight; if (shape !== lastShape) { lastShape = shape; settle(); } else resize(); });
   addEventListener('orientationchange', settle); screen.orientation?.addEventListener?.('change', settle);
@@ -2200,7 +2220,7 @@ function start(saved) {
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => letGo(e.pointerId));   // 3) палец отпустили не над игрой
   for (const n of ['fullscreenchange', 'webkitfullscreenchange', 'visibilitychange']) document.addEventListener(n, letAllGo); addEventListener('pagehide', letAllGo);
   for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
-  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest?.('#howto')) e.preventDefault(); }, { passive: false });
   addEventListener('keydown', e => { keys[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); if (e.code === 'KeyE' && !e.repeat && !paused) action(); if (e.code === 'KeyQ' && !e.repeat && !paused) swapWeapon(); if (e.code === 'KeyF' && !e.repeat && !paused) usePerk(); if (e.code === 'KeyC' && !e.repeat && !paused) changeSeat(); if (e.code === 'KeyZ' && !e.repeat && !paused && mode === 'play') setZoom(!zoomed); if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) setPause(!paused); hideHint(); });
   addEventListener('keyup', e => keys[e.code] = false);
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; resetStick(); look.id = null; firing = false; });
