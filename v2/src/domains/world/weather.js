@@ -1,0 +1,1 @@
+import{smoothStep as t}from"../../core/math.js";import{BLIZZARD as o}from"./data/numbers.js";export function getBlizzard(m){const r=m%o.every-o.from;return Math.min(t(r/o.grow),t((o.grow*2+o.hold-r)/o.grow))}

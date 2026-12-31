@@ -1,0 +1,1 @@
+export const BARRICADES=Object.freeze({HALF:{long:1.2,thick:.27},PLOT:{round:3,far:16.7,duck:3.6,ladder:2,free:.05,steps:4,ahead:2.4,floats:{yes:.02,no:.15}},WAY:{far:17.3,before:2.6,body:.32,lost:60}});

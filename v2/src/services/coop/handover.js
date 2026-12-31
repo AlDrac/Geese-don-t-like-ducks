@@ -1,0 +1,1 @@
+export function createHandover({geese:r,placeBoss:c,portals:s}){const t=[["geese",r],["placeBoss",c],["portals",s]];return{pack:()=>Object.fromEntries(t.map(([e,o])=>[e,o.pack()])),load(e){const o=e&&typeof e=="object"?e:{};for(const[n,p]of t)p.load(o[n])}}}

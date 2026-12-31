@@ -1,0 +1,1 @@
+import{Ray as t}from"./ports.js";export function createLineOfFire({world:a,collision:c}){const x={x:0,y:0,z:0};return(y,e)=>{const n=Math.hypot(e.x-y.x,e.y-y.y,e.z-y.z);return x.x=(e.x-y.x)/n,x.y=(e.y-y.y)/n,x.z=(e.z-y.z)/n,a.raycastTrunks(y,x,n)>=n&&!c.isBlocked(y,x,n,t.SHOTS)}}

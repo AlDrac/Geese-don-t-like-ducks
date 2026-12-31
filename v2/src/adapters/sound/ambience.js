@@ -1,0 +1,1 @@
+const A=.6,c=.12,f=.4;export function createAmbience({play:r,state:o}){let e=2,i=0,n=4;return{update(t){const{cave:d,air:a}=o;d.depth>.6&&(e-=t)<=0&&(e=1.5+Math.random()*5,r("drip")),a.blizzard>.12&&(i-=t)<=0&&(i=.8+Math.random()*.6,r("gust",a.blizzard)),a.swamp>.4&&(n-=t)<=0&&(n=2.5+Math.random()*6,r("frog"))}}}

@@ -1,0 +1,1 @@
+export const GIFT=Object.freeze({claw:.2,gold:2,oil:.2,sale:Object.freeze({left:.88,least:.64}),life:1,down:50,legs:.12,ward:.85,brick:.4,bag:Object.freeze({first:50,night:15}),stand:Object.freeze({below:25,back:15}),peck:12,eagle:Object.freeze({harm:.25,range:.15})}),countSale=e=>Math.max(GIFT.sale.least,GIFT.sale.left**e),NO_GIFTS=Object.freeze({getGift:()=>0});

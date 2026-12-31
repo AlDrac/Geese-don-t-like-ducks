@@ -1,0 +1,1 @@
+import{t as r}from"../../lang/index.js";export function createCoinHud(){const t=document.getElementById("coins"),i=t.lastElementChild;let o=-1;return{showCoins(e){if(e===o)return;const s=o>=0&&e>o;o=e,i.textContent=String(e),t.setAttribute("aria-label",r("hud.coins",e)),s&&(t.classList.remove("pop"),t.offsetWidth,t.classList.add("pop"))}}}

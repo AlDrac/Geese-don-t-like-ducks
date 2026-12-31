@@ -1,0 +1,1 @@
+const n=16807,r=2147483647;export function seededRandom(e){if(!Number.isInteger(e)||e<1||e>=2147483647)throw new RangeError(`seededRandom: bad state ${e}`);return{next:()=>(e=e*16807%2147483647)/2147483647,getState:()=>e}}

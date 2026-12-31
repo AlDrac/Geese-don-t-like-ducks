@@ -1,0 +1,1 @@
+export const ScoreLine=Object.freeze({AREAS:0,WAVE:1,BREAK:2,RAID:3,BOSS:4,NIGHT:5,DAY:6}),createScoreNumbers=()=>({line:-1,area:-1,wave:0,waves:0,geese:0,free:0,areas:0,stones:0,held:0,ducks:0,defeated:0,health:0,round:1,isEndless:!1,places:0,hasBoss:!1});

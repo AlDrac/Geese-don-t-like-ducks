@@ -1,0 +1,1 @@
+export const createChoices=({read:o,write:s})=>({getGame:()=>o("goose-kind")||"",setGame:e=>void s("goose-kind",e),isHard:()=>o("goose-level")==="hard",setHard:e=>void s("goose-level",e?"hard":"easy")});

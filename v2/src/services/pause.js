@@ -1,0 +1,1 @@
+import{Cover as c}from"./game-session.js";export function createPause({session:e,player:t,leaveShop:f,closeTrip:o,takeMouse:r}){function P(u){e.setPaused(t,u),r()}return{begin:()=>e.setPaused(t,!0),end:()=>P(!1),toggle:()=>P(!e.isPaused(t)),escape(){const u=e.getCover(t);u===c.SHOP?f():u===c.TRIP?o():P(!e.isPaused(t))}}}

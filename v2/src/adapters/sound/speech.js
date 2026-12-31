@@ -1,0 +1,1 @@
+const t={ru:"ru-RU",en:"en-US",et:"et-EE"};export const createSpeech=({isMuted:c,getLanguage:n})=>s=>{if(!(c()||!window.speechSynthesis))try{const e=new SpeechSynthesisUtterance(s.replace(/!$/,""));e.lang=t[n()]||t.en,e.rate=1.05,e.pitch=.8,speechSynthesis.cancel(),speechSynthesis.speak(e)}catch{}};

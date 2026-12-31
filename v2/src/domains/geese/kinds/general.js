@@ -1,0 +1,1 @@
+import{GooseVoice as i}from"../../../core/geese.js";const e={near:4.2,again:5.5},a={first:2,nights:15,most:2,again:8,from:2.2,apart:.9,away:2.4};export const createGeneral=(r,o)=>(t,n)=>r.isNear(t,e.near)?(t.actIn=e.again,r.leap(t,n),!0):(t.actIn=a.again,r.say(t,n,i.HORN),r.callGuard(t,a.first+Math.min(a.most,Math.floor(o.getNight()/a.nights)),a.from,a.apart,a.away),!1);

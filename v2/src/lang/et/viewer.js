@@ -1,0 +1,1 @@
+const e={"viewer.attack":"Ründab","viewer.idle":"Seisab","viewer.next_model":"Järgmine mudel","viewer.previous_model":"Eelmine mudel","viewer.run":"Jookseb","viewer.title":"Demo","viewer.walk":"Kõnnib","viewer.hero":"Kangelane","viewer.day_cycle":"Ööpäev"};export default e;

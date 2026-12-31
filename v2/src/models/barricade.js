@@ -1,0 +1,1 @@
+import{pair as r,row as a}from"./rows.js";export const BARRICADE_PARTS=[["box",[2.4,.34,.56],[0,.17,0],"#8f908a"],["box",[2.4,.7,.32],[0,.69,0],"#a5a69e"],...r(b=>a(4,o=>["box",[.6,.14,.012],[-.9+o*.6,.81,b*.165],o%2?"#3b3d3c":"#e0b02e"]))];

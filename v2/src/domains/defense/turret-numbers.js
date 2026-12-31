@@ -1,0 +1,1 @@
+import{GIFT as a}from"../../core/gifts.js";import{TURRETS as g,UP_THERE as t}from"./data/turrets.js";export const createTurretNumbers=({getGift:e})=>({numberOf({kind:o,level:r,isUp:m,owner:c},n){const l=g[o][n]?.[r-1]??0;return n==="range"&&m?l*(t.range+a.eagle.range*e(c,"eagle")):l},countForce:({isUp:o,owner:r})=>(1+a.oil*e(r,"oil"))*(o?1+a.eagle.harm*e(r,"eagle"):1)});

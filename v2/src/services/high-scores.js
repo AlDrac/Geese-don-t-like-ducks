@@ -1,0 +1,1 @@
+export function createHighScores({kept:r,rules:a}){return{getBest:()=>r.read(a.isHard),win:()=>r.setWon(a.isHard),add(s){const i=r.read(a.isHard),e=!i||s.nights>i.nights||s.nights===i.nights&&s.geese>i.geese;return e&&r.write(a.isHard,s),{isBest:e,was:i}},addTime(s,i){const e=r.readTime(a.isHard,s),t=!e||i<e;return t&&r.writeTime(a.isHard,s,i),{isBest:t,best:t?i:e}}}}

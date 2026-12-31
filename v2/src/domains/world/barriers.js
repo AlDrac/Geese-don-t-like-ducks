@@ -1,0 +1,1 @@
+export const createBarriers=({obstacles:e,walls:s})=>({obstacles:[...e],walls:[...s]});export function replaceBoxes({obstacles:e,walls:s},c,l){for(const o of[e,s]){let t=0;for(const r of o)c.includes(r)||(o[t++]=r);o.length=t,o.push(...l)}}

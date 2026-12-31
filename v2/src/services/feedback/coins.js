@@ -1,0 +1,1 @@
+import{EventType as m}from"../../core/domain-events.js";const r={usual:3,more:5,rich:7,own:4},p=.07;export function createCoinFeedback({events:i,flight:n,play:o,now:e,player:c,isShared:u}){let t=-1/0;return i.subscribe(m.BOUNTY_PAID,({source:s,x:a,y:f,z:b,value:l})=>{s===c&&n.burst(a,f,b,u()?l>r.rich?r.more:r.usual:r.own)}),{ring(){e()>=t&&e()-t<=p||(t=e(),o("coin"))}}}

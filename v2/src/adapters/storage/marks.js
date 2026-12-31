@@ -1,0 +1,1 @@
+export function createMarks({read:r,write:a}){const o=e=>r(e)==="1",s=e=>n=>void a(e,n?"1":"0");return{hasStory:()=>!o("goose-nostory"),hasLearned:()=>o("goose-learned"),setLearned:s("goose-learned"),hasSchooled:()=>o("goose-schooled"),setSchooled:s("goose-schooled")}}

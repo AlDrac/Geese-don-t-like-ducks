@@ -1,0 +1,1 @@
+import{say as s}from"../../lang/index.js";import{takeOwnPresses as d}from"./own-press.js";export function createSceneHud({onSkip:n}){const o=document.getElementById("sub"),t=document.getElementById("skip"),i=document.getElementById("app");return d(t),t.addEventListener("click",n),{setMoving:e=>void i.classList.toggle("fin",e),showSubtitle:e=>void(o.textContent=e?s(e):"")}}

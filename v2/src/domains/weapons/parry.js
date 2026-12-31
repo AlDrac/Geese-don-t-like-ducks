@@ -1,0 +1,1 @@
+import{angleDifference as s}from"../../core/math.js";import{PARRY as e}from"./data/numbers.js";export function createParry({state:a,numbers:c,hero:i}){const r={x:0,y:0,z:0};return function(t){if(!c().parries||a.blow<0||a.isKick)return!1;i.getPosition(r);const n=t.x-r.x,f=t.y-r.y-e.middle,o=t.z-r.z;return Math.abs(s(Math.atan2(n,o),i.getYaw()))<=e.arc&&Math.hypot(n,f,o)<e.reach}}

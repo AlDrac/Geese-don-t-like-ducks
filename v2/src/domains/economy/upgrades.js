@@ -1,0 +1,1 @@
+export const createUpgradesState=()=>({levels:{}});export function createUpgrades({onChange:o=()=>{},state:l=createUpgradesState()}={}){return{getLevel:(e,v)=>l.levels[e]?.[v]||0,raise(e,v){const s=l.levels[e]||={};s[v]=(s[v]||0)+1,o(e)},load(e,v){l.levels[e]={...l.levels[e],...v},o(e)},openSeat(e){delete l.levels[e],o(e)},reset:()=>void(l.levels={}),getState:()=>l}}

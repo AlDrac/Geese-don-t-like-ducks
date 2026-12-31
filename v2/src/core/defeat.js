@@ -1,0 +1,1 @@
+export const CAUSES=["bitten","rubble","blown_up","hat","tower","slime","raft","king","bomber","miner","king_peck","king_stomp","king_rubble"],Answer=Object.freeze({RETREAT:1,OVER:2}),RevivalChange=Object.freeze({BEGAN:0,BEAM:1,ENDED:2});

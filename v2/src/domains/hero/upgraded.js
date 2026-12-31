@@ -1,0 +1,1 @@
+import{DASH as o,STAMINA as r}from"./data/numbers.js";export function countLegs(n){const t={...o},i={...r};return n>0&&(i.drain*=.8,t.cost*=.8),n>1&&(t.rest*=.4),n>2&&(i.drain*=.7,i.gain*=1.6,t.cost*=.7),{dash:t,stamina:i}}

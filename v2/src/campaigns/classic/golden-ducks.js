@@ -1,0 +1,1 @@
+export const goldenDucks=[{id:"village",at:[4.6,-9.6]},{id:"forest",at:[38,23]},{id:"lake",at:[50.2,24.5]},{id:"farm",at:[-101.5,13.5]},{id:"swamp",at:[2.6,-88.6]},{id:"pass",at:[5,166.5]}],gifts={forest:"rifle",lake:"minigun",farm:"bridge_turret",swamp:"mask",pass:"snowmobile"};

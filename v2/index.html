@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>Geese Don't Like Ducks</title>
+<meta name="description" content="A funny 3D shooter in the browser: a hero in a duck hat fights off angry geese pouring out of purple portals. Solo or co-op for up to 4 players. English, Русский, Eesti.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="version" content="net.js?v=74">
+<meta name="babylon" content="9.40.0 9118086">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png"><link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<meta name="theme-color" content="#2b1712"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Geese & Ducks">
+<script>
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  window.installAsk = e;
+  dispatchEvent(new Event('installready'));
+}); // the browser is ready to install the game: its window opens by our button
+try {
+  const language = localStorage.getItem('v2:goose-lang');
+  if (['en', 'ru', 'et'].includes(language)) document.documentElement.lang = language; // for the loading screen
+} catch {}
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@500;700&display=swap" media="print" onload="this.media='all'">
+<link data-style href="styles/base.css?v=d0edfd2d">
+<link data-style href="styles/hud.css?v=12c3868e">
+<link data-style href="styles/menu.css?v=ffee799e">
+<link data-style href="styles/shop.css?v=75151202">
+<link data-style href="styles/coop.css?v=591f0f55">
+<style>
+:root {
+  --ink: #2b1712;
+  --paper: #fffaf2;
+  --accent: #f2b233;
+  --t: env(safe-area-inset-top, 0px);
+  --b: env(safe-area-inset-bottom, 0px);
+  --l: env(safe-area-inset-left, 0px);
+  --r: env(safe-area-inset-right, 0px);
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #120a08;
+  color: var(--ink);
+  font:
+    500 15px/1.35 "Golos Text",
+    system-ui,
+    sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+html.tall,
+html.tall body {
+  position: static;
+  overflow: visible;
+}
+html.tall #app {
+  position: absolute;
+}
+/* Landscape when the system has not turned the screen itself: the whole game is turned */
+#app.turn {
+  inset: auto;
+  top: 0;
+  transform-origin: 0 0;
+  transform: rotate(90deg);
+  --l: env(safe-area-inset-top, 0px);
+  --t: env(safe-area-inset-right, 0px);
+  --r: env(safe-area-inset-bottom, 0px);
+  --b: env(safe-area-inset-left, 0px);
+}
+canvas,
+#touch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: 0;
+  touch-action: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+#langs {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-content: center;
+  justify-items: stretch;
+  gap: 12px;
+  padding: 20px;
+  background: #a63a2bf7;
+  color: #fff;
+  text-align: center;
+}
+#langs[hidden] {
+  display: none;
+}
+#langs b {
+  font-size: 28px;
+  line-height: 1.1;
+  margin-bottom: 4px;
+}
+#langs button {
+  min-width: 240px;
+  height: 54px;
+  padding: 0 26px;
+  border-radius: 27px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 19px;
+}
+#langs button[aria-pressed="true"] {
+  background: var(--accent);
+}
+@media (max-height: 330px) {
+  #langs {
+    gap: 8px;
+  }
+  #langs button {
+    height: 46px;
+  }
+}
+/* The loading screen. A drawing may replace the bar: it gets --load from 0 to 1 on #load, and src/adapters/web/loading-screen.js does not change */
+#load {
+  --load: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: #a63a2b;
+  color: #fff;
+  font-size: 18px;
+}
+#load[hidden],
+#load [hidden],
+#load span[lang] {
+  display: none;
+}
+:root[lang="en"] #load span[lang="en"],
+:root[lang="ru"] #load span[lang="ru"],
+:root[lang="et"] #load span[lang="et"] {
+  display: inline;
+}
+#load b {
+  font-size: 34px;
+  line-height: 1.05;
+}
+#load p {
+  margin: 0;
+  max-width: 480px;
+}
+#load button {
+  height: 54px;
+  padding: 0 30px;
+  border-radius: 27px;
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 700;
+}
+.loadbar {
+  width: min(320px, 70vw);
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #0004;
+}
+.loadbar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(var(--load));
+  transform-origin: 0 0;
+  transition: transform 0.25s linear;
+}
+/* Until the files of styles have come, nothing else is seen */
+#app.bare > :not(#load):not(#langs) {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<div id="app" class="bare">
+<div id="load" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+<b data-loading-text="menu.game_title"><span lang="en">Geese Don't Like Ducks</span><span lang="ru">Гуси не любят уток</span><span lang="et">Haned ei salli parte</span></b>
+<p data-loading-text="loading.game" data-when="files place frame"><span lang="en">Loading the game…</span><span lang="ru">Загружаю игру…</span><span lang="et">Laadin mängu…</span></p>
+<p data-loading-text="loading.engine" data-when="engine" hidden><span lang="en">Loading the engine…</span><span lang="ru">Загружаю движок…</span><span lang="et">Laadin mootorit…</span></p>
+<p role="alert" data-loading-text="loading.files_failed" data-when="failed-files" hidden><span lang="en">The game did not load. Check your internet and refresh the page.</span><span lang="ru">Игра не загрузилась. Проверьте интернет и обновите страницу.</span><span lang="et">Mäng ei laadinud. Kontrolli internetti ja värskenda lehte.</span></p>
+<p role="alert" data-loading-text="loading.engine_failed" data-when="failed-engine" hidden><span lang="en">The engine did not load. Check your internet and refresh the page.</span><span lang="ru">Движок не загрузился. Проверьте интернет и обновите страницу.</span><span lang="et">Mootor ei laadinud. Kontrolli internetti ja värskenda lehte.</span></p>
+<p role="alert" data-loading-text="loading.no_3d" data-when="failed-start" hidden><span lang="en">Could not start 3D: </span><span lang="ru">Не удалось запустить 3D: </span><span lang="et">3D käivitamine ebaõnnestus: </span><span data-detail></span></p>
+<p role="alert" data-loading-text="loading.place_failed" data-when="failed-place" hidden><span lang="en">This place did not load. The game is waiting, try again.</span><span lang="ru">Место не загрузилось. Игра ждёт, попробуйте ещё раз.</span><span lang="et">See koht ei laadinud. Mäng ootab, proovi uuesti.</span></p>
+<button data-again data-loading-text="loading.try_again" data-when="failed-place" hidden><span lang="en">Try again</span><span lang="ru">Попробовать ещё раз</span><span lang="et">Proovi uuesti</span></button>
+<button onclick="location.reload()" data-loading-text="loading.reload" data-when="failed-files failed-engine failed-start" hidden><span lang="en">Reload</span><span lang="ru">Обновить</span><span lang="et">Värskenda</span></button>
+<div class="loadbar" data-when="files engine place frame"><i></i></div>
+</div>
+<canvas id="c" data-text-label="menu.scene_label"></canvas>
+<div id="touch"></div>
+<div id="top"><button id="pause" data-text-label="controls.pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><span id="clock"><svg viewBox="0 0 24 24"><path/></svg><span></span></span><span id="coins" role="img"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f2a91f"/><circle cx="12" cy="12" r="7.2" fill="#ffd65a"/><path d="M8 13q0-3 3-3V8.500a2.300 2.300 0 0 1 4.600 0l1.400.8-1.400.7q0 5.500-4 5.500-3.600 0-3.600-2.500z" fill="#b8730c"/></svg><b>0</b></span><i class="gap"></i><span id="hatbar" role="img" hidden><i></i><b></b><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z"/></svg></span><button id="install" hidden data-text="install.install"></button><button id="langb" aria-label="Language"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg><span></span></button><button id="helpb" data-text-label="menu.controls"><svg viewBox="0 0 24 24"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .6-1.500 1.200-1.500 2.300M12 18.500v.01"/></svg></button><button id="snd" data-text-label="settings.sound_off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></button><button id="full" data-text-label="settings.enter_full_screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="slime"></div><div id="hurt"></div>
+<div id="info"><div id="hp" role="img"><i></i><b></b></div><span id="armor" hidden></span><span id="lives" role="img"></span><span id="score"></span><span id="boathp" hidden></span></div><div id="fps" hidden>– FPS</div>
+<div id="scope" hidden></div><div id="mates"></div>
+<canvas id="compass" aria-hidden="true"></canvas>
+<div id="aim"></div>
+<button id="act" disabled data-text="controls.action"></button>
+<button id="zoom" hidden data-text-label="hud.rifle_scope"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
+<button id="reload" hidden data-text-label="hud.reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg></button>
+<button id="clip" hidden data-text-label="hud.reload"></button><button id="kick" data-text-label="controls.kick"><svg viewBox="0 0 24 24"><path d="M3 3h6l1.500 8 7 4.500 4-1.500 1.500 5.500-5 2.500H15l-9-6z"/></svg></button><button id="bell" hidden><svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c3 1 4 4 4 7 0 4 1 5 3 7H3c2-2 3-3 3-7 0-3 1-6 4-7a2 2 0 0 1 2-2zM9 20h6a3 3 0 0 1-6 0z"/></svg><span data-text="controls.to_village"></span></button><button id="dash" data-text-label="controls.dash"><svg viewBox="0 0 24 24"><path d="M4 5l7 7-7 7M12 5l7 7-7 7"/></svg></button><div id="streak" hidden></div><div id="aimrun" hidden></div>
+<button id="swap" hidden data-text-label="hud.next_weapon"></button>
+<button id="fire"><span></span><small></small></button>
+<button id="run" class="ring" data-text-label="controls.run_button"><svg viewBox="0 0 24 24"><circle cx="15.5" cy="4" r="2.3"/><path d="M6 9l4-3 4 1 2 3 3 1-.6 2-4-1-1-1.500-1.600 3.500 3.200 2.500V22h-2v-4.500L10 15.500 8.500 18 3 19l-.4-2 4.400-1 2.600-6-1.600 1L7 14l-2-.6z"/></svg></button>
+<button id="perk" class="ring" hidden></button><button id="seat" class="ring" hidden></button>
+<div id="talkbox"><button id="chatb" data-text-label="controls.chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button><button id="mic" data-text-label="controls.microphone" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div><div id="chatlog" role="log"></div><div id="chatbar"><form><input id="chatin" maxlength="100" autocomplete="off" enterkeyhint="send" data-text-placeholder="coop.message"><button id="chatgo" data-text="coop.send"></button><button id="chatno" type="button" data-text-label="menu.close"><svg width="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></form><div id="phrases"></div></div>
+<div id="bossbar" role="img" data-text-label="geese.boss_king" hidden><i></i><b data-text="geese.boss_king"></b></div>
+<div id="hint"></div>
+<div id="talk" hidden><button id="talkskip"><kbd>T</kbd><span data-text="menu.skip"></span></button><div class="box" role="status"><span></span><div><b data-text="menu.great_duck"></b><p></p></div><i></i></div></div>
+<div id="learn" role="status" hidden><b></b><ul></ul><p></p><i></i><button id="learnx" data-text-label="tutorial.skip"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg><kbd>× T</kbd></button></div>
+<div id="menu"><div><h1 data-text="menu.game_title"></h1><p data-text="menu.campaign_classic_summary"></p></div><div class="go"><button id="cont" hidden></button><div id="kind" role="radiogroup" data-text-label="menu.game_mode"><button role="radio" data-k="story" data-text="menu.campaign_classic"></button><button role="radio" data-k="siege" data-text="menu.survival"></button></div><div id="diff" role="radiogroup" data-text-label="menu.difficulty"><button role="radio" data-d="easy" data-text="menu.easy"></button><button role="radio" data-d="hard" data-text="menu.hard"></button></div><div class="row"><button id="begin" data-text="menu.start_game"></button><button id="together" data-text="menu.together"></button><button id="tune" data-text-label="settings.graphics_settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div><small id="record"></small></div></div>
+<div id="ask" role="dialog" data-text-label="menu.new_game" hidden><b data-text="menu.start_again_question"></b><p></p><button id="askno" data-text="menu.back"></button><button id="askyes" class="alt" data-text="menu.new_game"></button></div>
+<div id="sub"></div><button id="skip" data-text="menu.skip"></button>
+<div id="pausebox" hidden><b data-text="controls.pause"></b><p data-text="menu.pause_solo"></p><button id="resume" data-text="menu.continue"></button><div class="two"><button id="help2" class="alt" data-text="menu.controls"></button><button id="tune2" class="alt" data-text="settings.graphics"></button></div><button id="stats2" class="alt" data-text="tasks.stats"></button><button id="quit" class="alt" data-text="menu.main_menu"></button></div>
+<div id="shop" role="dialog" data-text-label="hud.shop" hidden><div class="head"><b id="shoptitle" data-text="hud.shop"></b><span id="purse"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f2a91f"/><circle cx="12" cy="12" r="7.2" fill="#ffd65a"/><path d="M8 13q0-3 3-3V8.500a2.300 2.300 0 0 1 4.600 0l1.400.8-1.400.7q0 5.500-4 5.500-3.600 0-3.600-2.500z" fill="#b8730c"/></svg><b>0</b></span><button id="shopgo" data-text="menu.travel"></button><button id="shopno" data-text-label="menu.close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="tabs" role="tablist"></div><p id="giftline" hidden></p><div id="wares"></div></div>
+<div id="trip" role="dialog" data-text-label="menu.travel" hidden><b data-text="menu.travel_title"></b><div id="trips"></div><button id="tripno" class="alt" data-text="menu.stay"></button></div>
+<div id="help" role="dialog" data-text-label="menu.controls" hidden><div class="head"><b data-text="menu.controls"></b><button id="helpok" data-text-label="menu.close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="schemes" role="radiogroup" data-text-label="controls.what_you_play_on"><button role="radio" data-s="phone" data-text="controls.phone"></button><button role="radio" data-s="pc" data-text="controls.computer"></button></div><label id="senserow"><span data-text="settings.mouse_speed"></span><input id="sense" type="range" min="10" max="100" step="5"><span id="senseout"></span></label><div id="learnrow"><span id="learnt" data-text="tutorial.village_title"></span><button id="learnb" data-text="tutorial.start"></button></div><ul id="legend"></ul></div>
+<div id="tasks" role="dialog" data-text-label="tasks.title" hidden><div class="head"><b data-text="tasks.title"></b><button id="tasksok" data-text-label="menu.close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="tasklist"></div></div>
+<div id="demobox" hidden><div class="drow"><button id="dprev" data-text-label="viewer.previous_model">◀</button><b id="dname"></b><button id="dnext" data-text-label="viewer.next_model">▶</button></div><div class="drow" id="danim"><button data-a="0" data-text="viewer.idle"></button><button data-a="1" data-text="viewer.walk"></button><button data-a="2" data-text="viewer.run"></button><button data-a="3" data-text="viewer.attack"></button></div><div class="drow"><button id="drange" data-text="range.title"></button><button id="dday" data-text="world.night"></button><button id="dline" data-text="settings.outline"></button><button id="dglow" data-text="settings.glow"></button><button id="dlapse" data-text="viewer.day_cycle"></button><button id="dout" data-text="menu.leave"></button></div></div>
+<div id="rangebar"><div id="rangestat"></div><button id="rangenew" data-text-label="range.reset_score"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 3v5h5"/></svg></button><button id="rangeb" data-text-label="range.panel"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div><div id="rangehit" hidden></div>
+<div id="rangebox" role="dialog" data-text-label="range.title" hidden><div class="head"><b data-text="range.title"></b><button id="rangeok" data-text-label="menu.close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="rangepads"></div><div id="rangeguns"></div><div id="rangekeys"></div></div>
+<div id="lockhint" hidden data-text="hud.click_to_play"></div>
+<div id="gfx" role="dialog" data-text-label="settings.graphics_settings" hidden><b data-text="settings.graphics"></b><div id="gfxlist"><div id="knobs"></div><label id="fpsrow"><span data-text="settings.show_fps"></span><input id="fpson" type="checkbox"></label></div><div class="go2"><button id="gfxok" data-text="menu.done"></button><button id="gfxoff" class="alt" data-text="settings.turn_all_off"></button><button id="help3" class="alt" data-text="menu.controls"></button></div></div>
+<div id="howto" hidden><b data-text="settings.full_screen"></b><p data-text="install.why"></p><ol id="howsteps"></ol><p id="hownote"></p><div><button id="howcopy" data-text="install.copy_link"></button> <button id="howclose" data-text="menu.got_it"></button></div></div>
+<div id="coop" hidden><div class="card"><b id="cooptitle" data-text="coop.title"></b><label id="nickrow"><span data-text="coop.your_name"></span><input id="nick" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-text-placeholder="coop.name_example"></label><div id="room" hidden><div><p data-text="coop.game_code"></p><b id="showcode"></b><button id="share" class="alt" data-text="coop.send_link"></button><p id="comeback" hidden data-text="coop.come_back_here"></p></div><div><ul id="games"></ul><button id="kindb" class="alt"></button><button id="level" class="alt"></button><button id="go" data-text="coop.lets_go"></button></div></div><div id="newrow"><button id="create" hidden data-text="coop.create_game"></button><button id="serve" class="alt" data-text="coop.phone_server"></button></div><p id="coopinfo" role="status"></p><button id="renew" hidden data-text="menu.update_game"></button><div id="join" hidden><input id="code" inputmode="numeric" autocomplete="off" maxlength="5" data-text-placeholder="coop.friend_code" data-text-label="coop.game_code"><button id="enter" data-text="coop.join"></button></div><p id="netinfo"></p><div id="coopfoot"><button id="netcheck" class="alt" data-text="coop.connection_check"></button><button id="coopback" class="alt" data-text="menu.back"></button></div></div></div>
+<div id="over" hidden><b id="verdict"></b><p id="result"></p><button id="again"></button><button id="other" class="alt"></button></div>
+<div id="server"><h2 data-text="coop.server_running"></h2><b></b><p id="srvwhat"></p><ul></ul><p data-text="coop.keep_screen_on"></p><div><button id="srvshare" data-text="coop.send_link"></button><button id="srvstop" class="alt" data-text="coop.stop_server"></button></div></div>
+<div id="langs" role="dialog" aria-label="Language" hidden><b>Choose your language</b><button data-language="en" lang="en">English</button><button data-language="ru" lang="ru">Русский</button><button data-language="et" lang="et">Eesti</button></div>
+</div>
+<script type="importmap">{ "imports": {
+"./src/adapters/babylon/adaptive-quality.js": "./src/adapters/babylon/adaptive-quality.js?v=cc76ca4f",
+"./src/adapters/babylon/bridge-turret-view.js": "./src/adapters/babylon/bridge-turret-view.js?v=fd95c006",
+"./src/adapters/babylon/buildings-view.js": "./src/adapters/babylon/buildings-view.js?v=7cbdb12b",
+"./src/adapters/babylon/bullet-lines.js": "./src/adapters/babylon/bullet-lines.js?v=869c7e3c",
+"./src/adapters/babylon/camera.js": "./src/adapters/babylon/camera.js?v=60241cbf",
+"./src/adapters/babylon/car-view.js": "./src/adapters/babylon/car-view.js?v=30d593c4",
+"./src/adapters/babylon/carried-turret.js": "./src/adapters/babylon/carried-turret.js?v=f1ecaa99",
+"./src/adapters/babylon/collision.js": "./src/adapters/babylon/collision.js?v=e31b8c77",
+"./src/adapters/babylon/crown.js": "./src/adapters/babylon/crown.js?v=8652f671",
+"./src/adapters/babylon/crowning-view.js": "./src/adapters/babylon/crowning-view.js?v=4e4f3579",
+"./src/adapters/babylon/danger-rings.js": "./src/adapters/babylon/danger-rings.js?v=6549c975",
+"./src/adapters/babylon/daylight.js": "./src/adapters/babylon/daylight.js?v=1b2cb082",
+"./src/adapters/babylon/debris.js": "./src/adapters/babylon/debris.js?v=f52cc289",
+"./src/adapters/babylon/decals.js": "./src/adapters/babylon/decals.js?v=e57c33eb",
+"./src/adapters/babylon/defense-view.js": "./src/adapters/babylon/defense-view.js?v=abbedd80",
+"./src/adapters/babylon/deforming.js": "./src/adapters/babylon/deforming.js?v=6fe3dde5",
+"./src/adapters/babylon/dummy-view.js": "./src/adapters/babylon/dummy-view.js?v=55a0850b",
+"./src/adapters/babylon/effects.js": "./src/adapters/babylon/effects.js?v=081eb16d",
+"./src/adapters/babylon/engine.js": "./src/adapters/babylon/engine.js?v=5030a4d7",
+"./src/adapters/babylon/falling-trees.js": "./src/adapters/babylon/falling-trees.js?v=1a58c0ce",
+"./src/adapters/babylon/flying-coins.js": "./src/adapters/babylon/flying-coins.js?v=c13b79e8",
+"./src/adapters/babylon/footprints.js": "./src/adapters/babylon/footprints.js?v=6bc463d2",
+"./src/adapters/babylon/geese-view.js": "./src/adapters/babylon/geese-view.js?v=45c9749e",
+"./src/adapters/babylon/golden-ducks-view.js": "./src/adapters/babylon/golden-ducks-view.js?v=eed5ea4d",
+"./src/adapters/babylon/goose-models.js": "./src/adapters/babylon/goose-models.js?v=5e980669",
+"./src/adapters/babylon/ground.js": "./src/adapters/babylon/ground.js?v=12f1a9c5",
+"./src/adapters/babylon/guide-arrow.js": "./src/adapters/babylon/guide-arrow.js?v=fb2ebf1e",
+"./src/adapters/babylon/hat-view.js": "./src/adapters/babylon/hat-view.js?v=b9f4fdf6",
+"./src/adapters/babylon/held-view.js": "./src/adapters/babylon/held-view.js?v=045b9470",
+"./src/adapters/babylon/hero-view.js": "./src/adapters/babylon/hero-view.js?v=445cd2b3",
+"./src/adapters/babylon/index.js": "./src/adapters/babylon/index.js?v=3aef60bd",
+"./src/adapters/babylon/king-view.js": "./src/adapters/babylon/king-view.js?v=c4eefdc8",
+"./src/adapters/babylon/lamps.js": "./src/adapters/babylon/lamps.js?v=ba2f5e35",
+"./src/adapters/babylon/lighting.js": "./src/adapters/babylon/lighting.js?v=9d953894",
+"./src/adapters/babylon/lost-gear.js": "./src/adapters/babylon/lost-gear.js?v=c3538ae3",
+"./src/adapters/babylon/materials.js": "./src/adapters/babylon/materials.js?v=3f39c828",
+"./src/adapters/babylon/pickups-view.js": "./src/adapters/babylon/pickups-view.js?v=d2c07209",
+"./src/adapters/babylon/picture-strength.js": "./src/adapters/babylon/picture-strength.js?v=70978756",
+"./src/adapters/babylon/pieces.js": "./src/adapters/babylon/pieces.js?v=ecbfdda4",
+"./src/adapters/babylon/place-builder.js": "./src/adapters/babylon/place-builder.js?v=060b7722",
+"./src/adapters/babylon/place-effects.js": "./src/adapters/babylon/place-effects.js?v=05c39444",
+"./src/adapters/babylon/place-view.js": "./src/adapters/babylon/place-view.js?v=db1029b2",
+"./src/adapters/babylon/portal-view.js": "./src/adapters/babylon/portal-view.js?v=09286f6f",
+"./src/adapters/babylon/post-processing.js": "./src/adapters/babylon/post-processing.js?v=18f91560",
+"./src/adapters/babylon/projectiles-view.js": "./src/adapters/babylon/projectiles-view.js?v=666d4e5a",
+"./src/adapters/babylon/raft-view.js": "./src/adapters/babylon/raft-view.js?v=09d5f3dd",
+"./src/adapters/babylon/seabed.js": "./src/adapters/babylon/seabed.js?v=a0dbdcc1",
+"./src/adapters/babylon/shaders/breeze.js": "./src/adapters/babylon/shaders/breeze.js?v=130ce879",
+"./src/adapters/babylon/shaders/cave.js": "./src/adapters/babylon/shaders/cave.js?v=c8f1a374",
+"./src/adapters/babylon/shaders/distant.js": "./src/adapters/babylon/shaders/distant.js?v=ca7a4c60",
+"./src/adapters/babylon/shaders/live-ice.js": "./src/adapters/babylon/shaders/live-ice.js?v=e95a2ee0",
+"./src/adapters/babylon/shaders/live-snow.js": "./src/adapters/babylon/shaders/live-snow.js?v=0d738fe2",
+"./src/adapters/babylon/shaders/live-water.js": "./src/adapters/babylon/shaders/live-water.js?v=1841cf3a",
+"./src/adapters/babylon/shaders/masonry.js": "./src/adapters/babylon/shaders/masonry.js?v=0c3588c2",
+"./src/adapters/babylon/shaders/picture.js": "./src/adapters/babylon/shaders/picture.js?v=c58f968a",
+"./src/adapters/babylon/shaders/state.js": "./src/adapters/babylon/shaders/state.js?v=8fa74e49",
+"./src/adapters/babylon/sky-duck.js": "./src/adapters/babylon/sky-duck.js?v=0ab95fe0",
+"./src/adapters/babylon/sky-palettes.js": "./src/adapters/babylon/sky-palettes.js?v=140e9381",
+"./src/adapters/babylon/sky.js": "./src/adapters/babylon/sky.js?v=44d57111",
+"./src/adapters/babylon/stones-view.js": "./src/adapters/babylon/stones-view.js?v=822f1768",
+"./src/adapters/babylon/sunbeams.js": "./src/adapters/babylon/sunbeams.js?v=f04fef9b",
+"./src/adapters/babylon/textures.js": "./src/adapters/babylon/textures.js?v=466b3ec1",
+"./src/adapters/babylon/thrown-view.js": "./src/adapters/babylon/thrown-view.js?v=15de5e5a",
+"./src/adapters/babylon/turrets-view.js": "./src/adapters/babylon/turrets-view.js?v=12792c3d",
+"./src/adapters/babylon/vehicles-view.js": "./src/adapters/babylon/vehicles-view.js?v=daaa9a9b",
+"./src/adapters/network/index.js": "./src/adapters/network/index.js?v=59db11ce",
+"./src/adapters/network/link-check.js": "./src/adapters/network/link-check.js?v=3dd22916",
+"./src/adapters/network/peer-room.js": "./src/adapters/network/peer-room.js?v=e01234a2",
+"./src/adapters/network/version-check.js": "./src/adapters/network/version-check.js?v=8bc67262",
+"./src/adapters/sound/ambience.js": "./src/adapters/sound/ambience.js?v=daf1a03a",
+"./src/adapters/sound/engine.js": "./src/adapters/sound/engine.js?v=5e1b7dc5",
+"./src/adapters/sound/sounds.js": "./src/adapters/sound/sounds.js?v=1d1d2e9d",
+"./src/adapters/sound/speech.js": "./src/adapters/sound/speech.js?v=508342f9",
+"./src/adapters/storage/choices.js": "./src/adapters/storage/choices.js?v=71b57813",
+"./src/adapters/storage/legacy-marks.js": "./src/adapters/storage/legacy-marks.js?v=c63edc52",
+"./src/adapters/storage/marks.js": "./src/adapters/storage/marks.js?v=735b9b63",
+"./src/adapters/storage/records.js": "./src/adapters/storage/records.js?v=9268d941",
+"./src/adapters/storage/saves.js": "./src/adapters/storage/saves.js?v=e736ace4",
+"./src/adapters/storage/settings.js": "./src/adapters/storage/settings.js?v=2a83fba1",
+"./src/adapters/storage/store.js": "./src/adapters/storage/store.js?v=a6cb5c11",
+"./src/adapters/web/confirm-dialog.js": "./src/adapters/web/confirm-dialog.js?v=7d2cc38d",
+"./src/adapters/web/controls-window.js": "./src/adapters/web/controls-window.js?v=cd4e0c27",
+"./src/adapters/web/dialogue-box.js": "./src/adapters/web/dialogue-box.js?v=abbdfa5d",
+"./src/adapters/web/end-window.js": "./src/adapters/web/end-window.js?v=fcc492fb",
+"./src/adapters/web/fullscreen.js": "./src/adapters/web/fullscreen.js?v=692e8861",
+"./src/adapters/web/graphics-window.js": "./src/adapters/web/graphics-window.js?v=cb801356",
+"./src/adapters/web/help.js": "./src/adapters/web/help.js?v=1fea88c8",
+"./src/adapters/web/hud-coins.js": "./src/adapters/web/hud-coins.js?v=97019cc7",
+"./src/adapters/web/hud-day.js": "./src/adapters/web/hud-day.js?v=4a833853",
+"./src/adapters/web/hud-defense.js": "./src/adapters/web/hud-defense.js?v=3d28b133",
+"./src/adapters/web/hud-health.js": "./src/adapters/web/hud-health.js?v=02048a93",
+"./src/adapters/web/hud-scene.js": "./src/adapters/web/hud-scene.js?v=768ed50b",
+"./src/adapters/web/hud-streak.js": "./src/adapters/web/hud-streak.js?v=19a61e2e",
+"./src/adapters/web/hud-vehicles.js": "./src/adapters/web/hud-vehicles.js?v=1dd4f952",
+"./src/adapters/web/hud-weapon.js": "./src/adapters/web/hud-weapon.js?v=0db430ef",
+"./src/adapters/web/hud.js": "./src/adapters/web/hud.js?v=1da6d341",
+"./src/adapters/web/icons.js": "./src/adapters/web/icons.js?v=6c9a1fed",
+"./src/adapters/web/input/button-layouts.js": "./src/adapters/web/input/button-layouts.js?v=b4168a55",
+"./src/adapters/web/input/buttons.js": "./src/adapters/web/input/buttons.js?v=4d1b378e",
+"./src/adapters/web/input/input-state.js": "./src/adapters/web/input/input-state.js?v=90e19f97",
+"./src/adapters/web/input/keyboard.js": "./src/adapters/web/input/keyboard.js?v=3c1da4bb",
+"./src/adapters/web/input/mouse.js": "./src/adapters/web/input/mouse.js?v=0a4cf9c2",
+"./src/adapters/web/input/touch.js": "./src/adapters/web/input/touch.js?v=1852be27",
+"./src/adapters/web/install.js": "./src/adapters/web/install.js?v=23a6ba7c",
+"./src/adapters/web/language-picker.js": "./src/adapters/web/language-picker.js?v=646f7140",
+"./src/adapters/web/leaving.js": "./src/adapters/web/leaving.js?v=ba73cf1f",
+"./src/adapters/web/list-window.js": "./src/adapters/web/list-window.js?v=65da7165",
+"./src/adapters/web/loading-screen.js": "./src/adapters/web/loading-screen.js?v=b39f5a8f",
+"./src/adapters/web/menu.js": "./src/adapters/web/menu.js?v=67c4b8b5",
+"./src/adapters/web/own-press.js": "./src/adapters/web/own-press.js?v=ab906b74",
+"./src/adapters/web/page-texts.js": "./src/adapters/web/page-texts.js?v=1a8ec1dd",
+"./src/adapters/web/pause.js": "./src/adapters/web/pause.js?v=8a16dc65",
+"./src/adapters/web/room-window.js": "./src/adapters/web/room-window.js?v=739ccbb7",
+"./src/adapters/web/score-line.js": "./src/adapters/web/score-line.js?v=bf349bc2",
+"./src/adapters/web/shop-window.js": "./src/adapters/web/shop-window.js?v=635c8aa6",
+"./src/adapters/web/side-windows.js": "./src/adapters/web/side-windows.js?v=8144cb9a",
+"./src/adapters/web/slider.js": "./src/adapters/web/slider.js?v=91ad96fe",
+"./src/adapters/web/sound-button.js": "./src/adapters/web/sound-button.js?v=4e80e2c2",
+"./src/adapters/web/task-card.js": "./src/adapters/web/task-card.js?v=d75dd90d",
+"./src/adapters/web/trip-window.js": "./src/adapters/web/trip-window.js?v=80944856",
+"./src/campaigns/classic/areas.js": "./src/campaigns/classic/areas.js?v=00aa42e7",
+"./src/campaigns/classic/cutscenes/arrival.js": "./src/campaigns/classic/cutscenes/arrival.js?v=6abcbd14",
+"./src/campaigns/classic/cutscenes/car.js": "./src/campaigns/classic/cutscenes/car.js?v=3f11dff2",
+"./src/campaigns/classic/cutscenes/crowning.js": "./src/campaigns/classic/cutscenes/crowning.js?v=cbd3f483",
+"./src/campaigns/classic/cutscenes/ending.js": "./src/campaigns/classic/cutscenes/ending.js?v=72ea886b",
+"./src/campaigns/classic/cutscenes/king-entrance.js": "./src/campaigns/classic/cutscenes/king-entrance.js?v=af1dea17",
+"./src/campaigns/classic/dialogue.js": "./src/campaigns/classic/dialogue.js?v=0d6ca4ef",
+"./src/campaigns/classic/golden-ducks.js": "./src/campaigns/classic/golden-ducks.js?v=4e9d95e6",
+"./src/campaigns/classic/index.js": "./src/campaigns/classic/index.js?v=2dc8db2d",
+"./src/campaigns/classic/missions.js": "./src/campaigns/classic/missions.js?v=d016f6c5",
+"./src/campaigns/classic/numbers.js": "./src/campaigns/classic/numbers.js?v=f9445ddc",
+"./src/campaigns/classic/portals.js": "./src/campaigns/classic/portals.js?v=6bed5dbc",
+"./src/campaigns/classic/raid.js": "./src/campaigns/classic/raid.js?v=7bc6cef6",
+"./src/campaigns/classic/rules.js": "./src/campaigns/classic/rules.js?v=17d97c53",
+"./src/campaigns/classic/stone-geese.js": "./src/campaigns/classic/stone-geese.js?v=a6a00538",
+"./src/campaigns/classic/tutorial-steps.js": "./src/campaigns/classic/tutorial-steps.js?v=b31009ea",
+"./src/campaigns/index.js": "./src/campaigns/index.js?v=71f3a2d5",
+"./src/core/colors.js": "./src/core/colors.js?v=c0489e6a",
+"./src/core/defeat.js": "./src/core/defeat.js?v=f87ea7cf",
+"./src/core/domain-events.js": "./src/core/domain-events.js?v=e704b9b1",
+"./src/core/eggs.js": "./src/core/eggs.js?v=b806ce83",
+"./src/core/finds.js": "./src/core/finds.js?v=3882ede7",
+"./src/core/flight.js": "./src/core/flight.js?v=f484883f",
+"./src/core/geese.js": "./src/core/geese.js?v=e75e1ace",
+"./src/core/gifts.js": "./src/core/gifts.js?v=c7050ba1",
+"./src/core/lessons.js": "./src/core/lessons.js?v=c7b344d7",
+"./src/core/line-of-fire.js": "./src/core/line-of-fire.js?v=1c7af662",
+"./src/core/lobby.js": "./src/core/lobby.js?v=4e09a0f8",
+"./src/core/math.js": "./src/core/math.js?v=961a6b79",
+"./src/core/menu.js": "./src/core/menu.js?v=4e09a0f8",
+"./src/core/nick.js": "./src/core/nick.js?v=d68c6ba1",
+"./src/core/perks.js": "./src/core/perks.js?v=dfddb5b2",
+"./src/core/pickups.js": "./src/core/pickups.js?v=312d5c2a",
+"./src/core/place-boss.js": "./src/core/place-boss.js?v=ecfebc43",
+"./src/core/portals.js": "./src/core/portals.js?v=a03dcd8e",
+"./src/core/ports.js": "./src/core/ports.js?v=72d1cc01",
+"./src/core/quarries.js": "./src/core/quarries.js?v=e890377e",
+"./src/core/raids.js": "./src/core/raids.js?v=db50f209",
+"./src/core/random.js": "./src/core/random.js?v=7dc7be27",
+"./src/core/saved-game.js": "./src/core/saved-game.js?v=ce086ec6",
+"./src/core/score.js": "./src/core/score.js?v=4bf9e0fe",
+"./src/core/seat.js": "./src/core/seat.js?v=5b34b74a",
+"./src/core/shapes.js": "./src/core/shapes.js?v=5cb554ba",
+"./src/core/shop.js": "./src/core/shop.js?v=98943a08",
+"./src/core/surface.js": "./src/core/surface.js?v=355e7884",
+"./src/core/swell.js": "./src/core/swell.js?v=fff88600",
+"./src/core/targets.js": "./src/core/targets.js?v=9ffde800",
+"./src/core/text.js": "./src/core/text.js?v=8db4aeae",
+"./src/core/turrets.js": "./src/core/turrets.js?v=4516675f",
+"./src/core/vehicles.js": "./src/core/vehicles.js?v=7e82d435",
+"./src/core/weapons.js": "./src/core/weapons.js?v=65f7491b",
+"./src/domains/campaign/data/numbers.js": "./src/domains/campaign/data/numbers.js?v=b86d1650",
+"./src/domains/campaign/dialogue-queue.js": "./src/domains/campaign/dialogue-queue.js?v=b287f0ae",
+"./src/domains/campaign/golden-ducks.js": "./src/domains/campaign/golden-ducks.js?v=1cdec6ab",
+"./src/domains/campaign/index.js": "./src/domains/campaign/index.js?v=a719b68c",
+"./src/domains/campaign/missions.js": "./src/domains/campaign/missions.js?v=16d7f458",
+"./src/domains/campaign/portals.js": "./src/domains/campaign/portals.js?v=83e9fea9",
+"./src/domains/campaign/ports.js": "./src/domains/campaign/ports.js?v=4e09a0f8",
+"./src/domains/campaign/story.js": "./src/domains/campaign/story.js?v=afc46587",
+"./src/domains/campaign/sync.js": "./src/domains/campaign/sync.js?v=280dc137",
+"./src/domains/campaign/training-dummy.js": "./src/domains/campaign/training-dummy.js?v=a55e05c1",
+"./src/domains/campaign/tutorial.js": "./src/domains/campaign/tutorial.js?v=c6b28592",
+"./src/domains/defense/barricades.js": "./src/domains/defense/barricades.js?v=463ecc10",
+"./src/domains/defense/bridge-turret.js": "./src/domains/defense/bridge-turret.js?v=2b7f506e",
+"./src/domains/defense/data/barricades.js": "./src/domains/defense/data/barricades.js?v=fe4f1360",
+"./src/domains/defense/data/dialogue.js": "./src/domains/defense/data/dialogue.js?v=a983a1c4",
+"./src/domains/defense/data/nights.js": "./src/domains/defense/data/nights.js?v=073dbd09",
+"./src/domains/defense/data/numbers.js": "./src/domains/defense/data/numbers.js?v=2b17d315",
+"./src/domains/defense/data/turrets.js": "./src/domains/defense/data/turrets.js?v=013ecc1f",
+"./src/domains/defense/data/tutorial-steps.js": "./src/domains/defense/data/tutorial-steps.js?v=102e91f2",
+"./src/domains/defense/gift-items.js": "./src/domains/defense/gift-items.js?v=000bf3b3",
+"./src/domains/defense/gifts.js": "./src/domains/defense/gifts.js?v=31b5b528",
+"./src/domains/defense/index.js": "./src/domains/defense/index.js?v=0e3d507a",
+"./src/domains/defense/nest.js": "./src/domains/defense/nest.js?v=a9101a39",
+"./src/domains/defense/night-rules.js": "./src/domains/defense/night-rules.js?v=84144dfc",
+"./src/domains/defense/nights.js": "./src/domains/defense/nights.js?v=335f84a1",
+"./src/domains/defense/ports.js": "./src/domains/defense/ports.js?v=4e09a0f8",
+"./src/domains/defense/raid.js": "./src/domains/defense/raid.js?v=a4b26566",
+"./src/domains/defense/shop-items.js": "./src/domains/defense/shop-items.js?v=50618762",
+"./src/domains/defense/state.js": "./src/domains/defense/state.js?v=1e1c2836",
+"./src/domains/defense/turret-fire.js": "./src/domains/defense/turret-fire.js?v=3c9e80d1",
+"./src/domains/defense/turret-items.js": "./src/domains/defense/turret-items.js?v=ddcf203d",
+"./src/domains/defense/turret-numbers.js": "./src/domains/defense/turret-numbers.js?v=f169948c",
+"./src/domains/defense/turret-placement.js": "./src/domains/defense/turret-placement.js?v=1268f775",
+"./src/domains/defense/turret-quarry.js": "./src/domains/defense/turret-quarry.js?v=a9bf77cf",
+"./src/domains/defense/turret-sight.js": "./src/domains/defense/turret-sight.js?v=022c1ade",
+"./src/domains/defense/turrets.js": "./src/domains/defense/turrets.js?v=acefe0f5",
+"./src/domains/defense/village-defenses.js": "./src/domains/defense/village-defenses.js?v=8ffcedf2",
+"./src/domains/economy/data/numbers.js": "./src/domains/economy/data/numbers.js?v=126b5248",
+"./src/domains/economy/index.js": "./src/domains/economy/index.js?v=94351347",
+"./src/domains/economy/pickups.js": "./src/domains/economy/pickups.js?v=e5a61fbc",
+"./src/domains/economy/ports.js": "./src/domains/economy/ports.js?v=4e09a0f8",
+"./src/domains/economy/sync.js": "./src/domains/economy/sync.js?v=0a2cef20",
+"./src/domains/economy/upgrades.js": "./src/domains/economy/upgrades.js?v=e99555f7",
+"./src/domains/economy/wallet.js": "./src/domains/economy/wallet.js?v=9c2c0a98",
+"./src/domains/geese/aim.js": "./src/domains/geese/aim.js?v=a2c57965",
+"./src/domains/geese/behavior.js": "./src/domains/geese/behavior.js?v=d4892a34",
+"./src/domains/geese/bite.js": "./src/domains/geese/bite.js?v=bf368849",
+"./src/domains/geese/collision.js": "./src/domains/geese/collision.js?v=3e470599",
+"./src/domains/geese/cover.js": "./src/domains/geese/cover.js?v=4019c50c",
+"./src/domains/geese/damage.js": "./src/domains/geese/damage.js?v=9b8d1786",
+"./src/domains/geese/data/numbers.js": "./src/domains/geese/data/numbers.js?v=a0048bcf",
+"./src/domains/geese/equipment.js": "./src/domains/geese/equipment.js?v=2f3317e7",
+"./src/domains/geese/hit-zones.js": "./src/domains/geese/hit-zones.js?v=76127383",
+"./src/domains/geese/index.js": "./src/domains/geese/index.js?v=a4bf7560",
+"./src/domains/geese/jump.js": "./src/domains/geese/jump.js?v=fe80e95c",
+"./src/domains/geese/kinds/bomber.js": "./src/domains/geese/kinds/bomber.js?v=1abe4666",
+"./src/domains/geese/kinds/boss.js": "./src/domains/geese/kinds/boss.js?v=27db7c08",
+"./src/domains/geese/kinds/carrier.js": "./src/domains/geese/kinds/carrier.js?v=f0dcff82",
+"./src/domains/geese/kinds/crow.js": "./src/domains/geese/kinds/crow.js?v=0a454ce0",
+"./src/domains/geese/kinds/diver.js": "./src/domains/geese/kinds/diver.js?v=b3f97607",
+"./src/domains/geese/kinds/flyer.js": "./src/domains/geese/kinds/flyer.js?v=69632695",
+"./src/domains/geese/kinds/forest.js": "./src/domains/geese/kinds/forest.js?v=7294a754",
+"./src/domains/geese/kinds/general.js": "./src/domains/geese/kinds/general.js?v=50904eeb",
+"./src/domains/geese/kinds/hiding.js": "./src/domains/geese/kinds/hiding.js?v=a8fbeee1",
+"./src/domains/geese/kinds/index.js": "./src/domains/geese/kinds/index.js?v=32d480a8",
+"./src/domains/geese/kinds/iron.js": "./src/domains/geese/kinds/iron.js?v=8e1aaf6f",
+"./src/domains/geese/kinds/king-of-night.js": "./src/domains/geese/kinds/king-of-night.js?v=29626244",
+"./src/domains/geese/kinds/knight.js": "./src/domains/geese/kinds/knight.js?v=f37dc0dd",
+"./src/domains/geese/kinds/miner.js": "./src/domains/geese/kinds/miner.js?v=36d12eb4",
+"./src/domains/geese/kinds/sight.js": "./src/domains/geese/kinds/sight.js?v=dfca4178",
+"./src/domains/geese/kinds/snow.js": "./src/domains/geese/kinds/snow.js?v=a1d54461",
+"./src/domains/geese/kinds/spitter.js": "./src/domains/geese/kinds/spitter.js?v=bd3b9f44",
+"./src/domains/geese/kinds/veil.js": "./src/domains/geese/kinds/veil.js?v=550e843f",
+"./src/domains/geese/knockback.js": "./src/domains/geese/knockback.js?v=c2a46c42",
+"./src/domains/geese/leap.js": "./src/domains/geese/leap.js?v=db66fa59",
+"./src/domains/geese/ports.js": "./src/domains/geese/ports.js?v=4e09a0f8",
+"./src/domains/geese/projectiles.js": "./src/domains/geese/projectiles.js?v=0be468f5",
+"./src/domains/geese/quarry.js": "./src/domains/geese/quarry.js?v=ae0c4b8b",
+"./src/domains/geese/raft.js": "./src/domains/geese/raft.js?v=fb5c410e",
+"./src/domains/geese/run-over.js": "./src/domains/geese/run-over.js?v=43878437",
+"./src/domains/geese/spawn.js": "./src/domains/geese/spawn.js?v=ce640215",
+"./src/domains/geese/state.js": "./src/domains/geese/state.js?v=9dd70553",
+"./src/domains/geese/sync.js": "./src/domains/geese/sync.js?v=f3293f00",
+"./src/domains/geese/thief.js": "./src/domains/geese/thief.js?v=9cd7a98e",
+"./src/domains/geese/update.js": "./src/domains/geese/update.js?v=2464e684",
+"./src/domains/hero/dash.js": "./src/domains/hero/dash.js?v=93596ea2",
+"./src/domains/hero/data/numbers.js": "./src/domains/hero/data/numbers.js?v=0eac1d86",
+"./src/domains/hero/footing.js": "./src/domains/hero/footing.js?v=ac9a4372",
+"./src/domains/hero/hat.js": "./src/domains/hero/hat.js?v=c832902a",
+"./src/domains/hero/health.js": "./src/domains/hero/health.js?v=4a1fa11b",
+"./src/domains/hero/index.js": "./src/domains/hero/index.js?v=3bbfa3d9",
+"./src/domains/hero/movement.js": "./src/domains/hero/movement.js?v=712bf62d",
+"./src/domains/hero/perks.js": "./src/domains/hero/perks.js?v=4b187536",
+"./src/domains/hero/ports.js": "./src/domains/hero/ports.js?v=4e09a0f8",
+"./src/domains/hero/regeneration.js": "./src/domains/hero/regeneration.js?v=7c7a7f8d",
+"./src/domains/hero/revive.js": "./src/domains/hero/revive.js?v=ed9c413f",
+"./src/domains/hero/shop-items.js": "./src/domains/hero/shop-items.js?v=229f5a0f",
+"./src/domains/hero/stamina.js": "./src/domains/hero/stamina.js?v=17a4010a",
+"./src/domains/hero/sync.js": "./src/domains/hero/sync.js?v=030ff4f7",
+"./src/domains/hero/upgraded.js": "./src/domains/hero/upgraded.js?v=4f0adb47",
+"./src/domains/hero/vault.js": "./src/domains/hero/vault.js?v=ac5d0209",
+"./src/domains/hero/watchtower.js": "./src/domains/hero/watchtower.js?v=a258c0b3",
+"./src/domains/vehicles/boat-quarry.js": "./src/domains/vehicles/boat-quarry.js?v=906d30f4",
+"./src/domains/vehicles/boat.js": "./src/domains/vehicles/boat.js?v=d5b4c7db",
+"./src/domains/vehicles/data/numbers.js": "./src/domains/vehicles/data/numbers.js?v=c0710fc0",
+"./src/domains/vehicles/hull.js": "./src/domains/vehicles/hull.js?v=5c50a2e7",
+"./src/domains/vehicles/index.js": "./src/domains/vehicles/index.js?v=aeb35a48",
+"./src/domains/vehicles/minecart.js": "./src/domains/vehicles/minecart.js?v=b62fe6f4",
+"./src/domains/vehicles/minigun.js": "./src/domains/vehicles/minigun.js?v=0e1a51f5",
+"./src/domains/vehicles/ports.js": "./src/domains/vehicles/ports.js?v=4e09a0f8",
+"./src/domains/vehicles/snowmobile.js": "./src/domains/vehicles/snowmobile.js?v=640ee899",
+"./src/domains/vehicles/state.js": "./src/domains/vehicles/state.js?v=78f5d56f",
+"./src/domains/weapons/data/numbers.js": "./src/domains/weapons/data/numbers.js?v=dd9c42bc",
+"./src/domains/weapons/index.js": "./src/domains/weapons/index.js?v=0441b2f2",
+"./src/domains/weapons/kill-streak.js": "./src/domains/weapons/kill-streak.js?v=2a8db91a",
+"./src/domains/weapons/magazines.js": "./src/domains/weapons/magazines.js?v=6fa61afb",
+"./src/domains/weapons/melee.js": "./src/domains/weapons/melee.js?v=c0630473",
+"./src/domains/weapons/parry.js": "./src/domains/weapons/parry.js?v=d610a79d",
+"./src/domains/weapons/ports.js": "./src/domains/weapons/ports.js?v=4e09a0f8",
+"./src/domains/weapons/shooting.js": "./src/domains/weapons/shooting.js?v=8419ff92",
+"./src/domains/weapons/shop-items.js": "./src/domains/weapons/shop-items.js?v=1291dc38",
+"./src/domains/weapons/sync.js": "./src/domains/weapons/sync.js?v=38e751b2",
+"./src/domains/weapons/throwing.js": "./src/domains/weapons/throwing.js?v=7e3dc18c",
+"./src/domains/weapons/upgraded.js": "./src/domains/weapons/upgraded.js?v=d0ed19c0",
+"./src/domains/world/barriers.js": "./src/domains/world/barriers.js?v=4cb42ab7",
+"./src/domains/world/bounds.js": "./src/domains/world/bounds.js?v=fb0d510b",
+"./src/domains/world/craters.js": "./src/domains/world/craters.js?v=9b931163",
+"./src/domains/world/data/numbers.js": "./src/domains/world/data/numbers.js?v=511fec54",
+"./src/domains/world/day-cycle.js": "./src/domains/world/day-cycle.js?v=d3d8ca29",
+"./src/domains/world/destructible-buildings.js": "./src/domains/world/destructible-buildings.js?v=06ebb526",
+"./src/domains/world/doors-windows.js": "./src/domains/world/doors-windows.js?v=d2062311",
+"./src/domains/world/fallen-trees.js": "./src/domains/world/fallen-trees.js?v=e166a2f0",
+"./src/domains/world/index.js": "./src/domains/world/index.js?v=037e0e24",
+"./src/domains/world/line-of-sight.js": "./src/domains/world/line-of-sight.js?v=68a9fe83",
+"./src/domains/world/open-steps.js": "./src/domains/world/open-steps.js?v=68318e7a",
+"./src/domains/world/path-count.js": "./src/domains/world/path-count.js?v=f92479f4",
+"./src/domains/world/path-field.js": "./src/domains/world/path-field.js?v=ea6d472f",
+"./src/domains/world/path-map.js": "./src/domains/world/path-map.js?v=a7382484",
+"./src/domains/world/path-steps.js": "./src/domains/world/path-steps.js?v=21ebc016",
+"./src/domains/world/pathfinding.js": "./src/domains/world/pathfinding.js?v=ccddd3db",
+"./src/domains/world/ports.js": "./src/domains/world/ports.js?v=4e09a0f8",
+"./src/domains/world/spare-fences.js": "./src/domains/world/spare-fences.js?v=6bc1b8f0",
+"./src/domains/world/terrain.js": "./src/domains/world/terrain.js?v=02fed23d",
+"./src/domains/world/wall-blocks.js": "./src/domains/world/wall-blocks.js?v=8dfd0dec",
+"./src/domains/world/water.js": "./src/domains/world/water.js?v=3525feaa",
+"./src/domains/world/weather.js": "./src/domains/world/weather.js?v=4ea04703",
+"./src/game.js": "./src/game.js?v=b73b10a9",
+"./src/lang/en/benchmark.js": "./src/lang/en/benchmark.js?v=ebfdcc42",
+"./src/lang/en/campaign-classic.js": "./src/lang/en/campaign-classic.js?v=8803d698",
+"./src/lang/en/campaign.js": "./src/lang/en/campaign.js?v=02861943",
+"./src/lang/en/compass.js": "./src/lang/en/compass.js?v=a57538a9",
+"./src/lang/en/controls.js": "./src/lang/en/controls.js?v=b5d0ade0",
+"./src/lang/en/coop.js": "./src/lang/en/coop.js?v=a5859cc4",
+"./src/lang/en/defense.js": "./src/lang/en/defense.js?v=c02e5b57",
+"./src/lang/en/geese.js": "./src/lang/en/geese.js?v=63f8afa3",
+"./src/lang/en/gifts.js": "./src/lang/en/gifts.js?v=82808334",
+"./src/lang/en/hero.js": "./src/lang/en/hero.js?v=c3e7d638",
+"./src/lang/en/hud.js": "./src/lang/en/hud.js?v=91f8d57d",
+"./src/lang/en/index.js": "./src/lang/en/index.js?v=2748158b",
+"./src/lang/en/install.js": "./src/lang/en/install.js?v=a09107f6",
+"./src/lang/en/loading.js": "./src/lang/en/loading.js?v=65bfa00b",
+"./src/lang/en/menu.js": "./src/lang/en/menu.js?v=e634fbde",
+"./src/lang/en/perks.js": "./src/lang/en/perks.js?v=b8517e4f",
+"./src/lang/en/pickups.js": "./src/lang/en/pickups.js?v=e8aef4b8",
+"./src/lang/en/range.js": "./src/lang/en/range.js?v=3a49284b",
+"./src/lang/en/settings.js": "./src/lang/en/settings.js?v=fdaa9681",
+"./src/lang/en/shop.js": "./src/lang/en/shop.js?v=bd2f7c44",
+"./src/lang/en/survival.js": "./src/lang/en/survival.js?v=458ab0e8",
+"./src/lang/en/tasks.js": "./src/lang/en/tasks.js?v=dced561d",
+"./src/lang/en/turrets.js": "./src/lang/en/turrets.js?v=f2b166d4",
+"./src/lang/en/tutorial.js": "./src/lang/en/tutorial.js?v=6484e61a",
+"./src/lang/en/vehicles.js": "./src/lang/en/vehicles.js?v=978a0ee0",
+"./src/lang/en/viewer.js": "./src/lang/en/viewer.js?v=c6a70f8c",
+"./src/lang/en/weapons.js": "./src/lang/en/weapons.js?v=4aea7f87",
+"./src/lang/en/world.js": "./src/lang/en/world.js?v=98e0771a",
+"./src/lang/et/benchmark.js": "./src/lang/et/benchmark.js?v=c16800b6",
+"./src/lang/et/campaign-classic.js": "./src/lang/et/campaign-classic.js?v=2aad5052",
+"./src/lang/et/campaign.js": "./src/lang/et/campaign.js?v=c83862e3",
+"./src/lang/et/compass.js": "./src/lang/et/compass.js?v=b0e73950",
+"./src/lang/et/controls.js": "./src/lang/et/controls.js?v=5f6d8157",
+"./src/lang/et/coop.js": "./src/lang/et/coop.js?v=70303ca0",
+"./src/lang/et/defense.js": "./src/lang/et/defense.js?v=024a9929",
+"./src/lang/et/geese.js": "./src/lang/et/geese.js?v=2cc606ea",
+"./src/lang/et/gifts.js": "./src/lang/et/gifts.js?v=b45dedcd",
+"./src/lang/et/hero.js": "./src/lang/et/hero.js?v=e201091a",
+"./src/lang/et/hud.js": "./src/lang/et/hud.js?v=cb6ce8b7",
+"./src/lang/et/index.js": "./src/lang/et/index.js?v=2748158b",
+"./src/lang/et/install.js": "./src/lang/et/install.js?v=d271e8ef",
+"./src/lang/et/loading.js": "./src/lang/et/loading.js?v=daf7e095",
+"./src/lang/et/menu.js": "./src/lang/et/menu.js?v=e259b7b9",
+"./src/lang/et/perks.js": "./src/lang/et/perks.js?v=be773f3e",
+"./src/lang/et/pickups.js": "./src/lang/et/pickups.js?v=48a43818",
+"./src/lang/et/range.js": "./src/lang/et/range.js?v=f4654a8b",
+"./src/lang/et/settings.js": "./src/lang/et/settings.js?v=6679d860",
+"./src/lang/et/shop.js": "./src/lang/et/shop.js?v=5b5b7b67",
+"./src/lang/et/survival.js": "./src/lang/et/survival.js?v=5c31f22c",
+"./src/lang/et/tasks.js": "./src/lang/et/tasks.js?v=3599db05",
+"./src/lang/et/turrets.js": "./src/lang/et/turrets.js?v=59b9765a",
+"./src/lang/et/tutorial.js": "./src/lang/et/tutorial.js?v=1193f7c4",
+"./src/lang/et/vehicles.js": "./src/lang/et/vehicles.js?v=705748a5",
+"./src/lang/et/viewer.js": "./src/lang/et/viewer.js?v=342a0f9e",
+"./src/lang/et/weapons.js": "./src/lang/et/weapons.js?v=85d1482e",
+"./src/lang/et/world.js": "./src/lang/et/world.js?v=44dfec52",
+"./src/lang/index.js": "./src/lang/index.js?v=c9dedd5a",
+"./src/lang/ru/benchmark.js": "./src/lang/ru/benchmark.js?v=8bb84a0b",
+"./src/lang/ru/campaign-classic.js": "./src/lang/ru/campaign-classic.js?v=1b4b32b7",
+"./src/lang/ru/campaign.js": "./src/lang/ru/campaign.js?v=fe518ac2",
+"./src/lang/ru/compass.js": "./src/lang/ru/compass.js?v=f0b4a0c8",
+"./src/lang/ru/controls.js": "./src/lang/ru/controls.js?v=49d31c53",
+"./src/lang/ru/coop.js": "./src/lang/ru/coop.js?v=759b388e",
+"./src/lang/ru/defense.js": "./src/lang/ru/defense.js?v=cb50b6c2",
+"./src/lang/ru/geese.js": "./src/lang/ru/geese.js?v=a0b326da",
+"./src/lang/ru/gifts.js": "./src/lang/ru/gifts.js?v=47dba6ef",
+"./src/lang/ru/hero.js": "./src/lang/ru/hero.js?v=ac2c27f4",
+"./src/lang/ru/hud.js": "./src/lang/ru/hud.js?v=50f5c145",
+"./src/lang/ru/index.js": "./src/lang/ru/index.js?v=5ad0e61e",
+"./src/lang/ru/install.js": "./src/lang/ru/install.js?v=b54e19a8",
+"./src/lang/ru/loading.js": "./src/lang/ru/loading.js?v=d5439e4a",
+"./src/lang/ru/menu.js": "./src/lang/ru/menu.js?v=1456f13e",
+"./src/lang/ru/perks.js": "./src/lang/ru/perks.js?v=ad26f090",
+"./src/lang/ru/pickups.js": "./src/lang/ru/pickups.js?v=82ef1752",
+"./src/lang/ru/range.js": "./src/lang/ru/range.js?v=a3a4daa2",
+"./src/lang/ru/settings.js": "./src/lang/ru/settings.js?v=05ca6248",
+"./src/lang/ru/shop.js": "./src/lang/ru/shop.js?v=3e2a3095",
+"./src/lang/ru/survival.js": "./src/lang/ru/survival.js?v=1b16ab4a",
+"./src/lang/ru/tasks.js": "./src/lang/ru/tasks.js?v=66944af9",
+"./src/lang/ru/turrets.js": "./src/lang/ru/turrets.js?v=27a6f28b",
+"./src/lang/ru/tutorial.js": "./src/lang/ru/tutorial.js?v=c874f1bc",
+"./src/lang/ru/vehicles.js": "./src/lang/ru/vehicles.js?v=ddb3b0d5",
+"./src/lang/ru/viewer.js": "./src/lang/ru/viewer.js?v=67cea219",
+"./src/lang/ru/weapons.js": "./src/lang/ru/weapons.js?v=8a4bcaab",
+"./src/lang/ru/world.js": "./src/lang/ru/world.js?v=c8b10a71",
+"./src/main.js": "./src/main.js?v=2cb29674",
+"./src/models/barricade.js": "./src/models/barricade.js?v=c728bc08",
+"./src/models/boat.js": "./src/models/boat.js?v=f5c4b1c7",
+"./src/models/bridge-turret.js": "./src/models/bridge-turret.js?v=d70a8c5b",
+"./src/models/car.js": "./src/models/car.js?v=cd126a8f",
+"./src/models/coin.js": "./src/models/coin.js?v=b5e58a78",
+"./src/models/finds.js": "./src/models/finds.js?v=b1118b49",
+"./src/models/golden-duck.js": "./src/models/golden-duck.js?v=d604dc48",
+"./src/models/goose-outfits.js": "./src/models/goose-outfits.js?v=886a14f9",
+"./src/models/goose.js": "./src/models/goose.js?v=7d836018",
+"./src/models/hero.js": "./src/models/hero.js?v=bccb0882",
+"./src/models/king.js": "./src/models/king.js?v=a4b81fc0",
+"./src/models/minecart.js": "./src/models/minecart.js?v=8512ef2d",
+"./src/models/pickups.js": "./src/models/pickups.js?v=390eaf00",
+"./src/models/projectiles.js": "./src/models/projectiles.js?v=769d918a",
+"./src/models/raft.js": "./src/models/raft.js?v=b25c6720",
+"./src/models/rows.js": "./src/models/rows.js?v=7cbdda45",
+"./src/models/scarecrow.js": "./src/models/scarecrow.js?v=d357dd73",
+"./src/models/snowmobile.js": "./src/models/snowmobile.js?v=a1aae504",
+"./src/models/stone-geese.js": "./src/models/stone-geese.js?v=7e19f9ae",
+"./src/models/training-dummy.js": "./src/models/training-dummy.js?v=9d66d8df",
+"./src/models/turrets.js": "./src/models/turrets.js?v=dd64a233",
+"./src/models/village-defenses.js": "./src/models/village-defenses.js?v=bd78fd73",
+"./src/models/weapons.js": "./src/models/weapons.js?v=15a0d672",
+"./src/places/base/build.js": "./src/places/base/build.js?v=fb58302e",
+"./src/places/base/index.js": "./src/places/base/index.js?v=7ec62284",
+"./src/places/base/map.js": "./src/places/base/map.js?v=351ffca4",
+"./src/places/base/survival.js": "./src/places/base/survival.js?v=e00b24ed",
+"./src/places/building-blocks.js": "./src/places/building-blocks.js?v=fbfaffbb",
+"./src/places/classic/air.js": "./src/places/classic/air.js?v=0176ce69",
+"./src/places/classic/altar.js": "./src/places/classic/altar.js?v=ec869110",
+"./src/places/classic/build/bridges.js": "./src/places/classic/build/bridges.js?v=161c57c5",
+"./src/places/classic/build/castle.js": "./src/places/classic/build/castle.js?v=03d363f6",
+"./src/places/classic/build/crops.js": "./src/places/classic/build/crops.js?v=4f439ca7",
+"./src/places/classic/build/forest.js": "./src/places/classic/build/forest.js?v=5e158f96",
+"./src/places/classic/build/furniture.js": "./src/places/classic/build/furniture.js?v=e002e043",
+"./src/places/classic/build/ground.js": "./src/places/classic/build/ground.js?v=e05e5f5c",
+"./src/places/classic/build/houses.js": "./src/places/classic/build/houses.js?v=e41bde71",
+"./src/places/classic/build/lake.js": "./src/places/classic/build/lake.js?v=2734eb6d",
+"./src/places/classic/build/merge.js": "./src/places/classic/build/merge.js?v=27995e4b",
+"./src/places/classic/build/mine.js": "./src/places/classic/build/mine.js?v=1acca073",
+"./src/places/classic/build/pass.js": "./src/places/classic/build/pass.js?v=032416b7",
+"./src/places/classic/build/rocks.js": "./src/places/classic/build/rocks.js?v=e2df8c45",
+"./src/places/classic/build/swamp.js": "./src/places/classic/build/swamp.js?v=30043efe",
+"./src/places/classic/build/yard.js": "./src/places/classic/build/yard.js?v=61e532d0",
+"./src/places/classic/data/king-numbers.js": "./src/places/classic/data/king-numbers.js?v=8d293b92",
+"./src/places/classic/data/things.js": "./src/places/classic/data/things.js?v=92cdc6a3",
+"./src/places/classic/index.js": "./src/places/classic/index.js?v=9415b114",
+"./src/places/classic/king-sync.js": "./src/places/classic/king-sync.js?v=ebbf2524",
+"./src/places/classic/king.js": "./src/places/classic/king.js?v=de55b8af",
+"./src/places/classic/map.js": "./src/places/classic/map.js?v=0aad1312",
+"./src/places/classic/terrain-castle.js": "./src/places/classic/terrain-castle.js?v=f885320a",
+"./src/places/classic/terrain-mine.js": "./src/places/classic/terrain-mine.js?v=f8be7560",
+"./src/places/classic/terrain-pass.js": "./src/places/classic/terrain-pass.js?v=52f1b331",
+"./src/places/classic/terrain-paths.js": "./src/places/classic/terrain-paths.js?v=553f890b",
+"./src/places/classic/terrain-water.js": "./src/places/classic/terrain-water.js?v=efdb6ca9",
+"./src/places/classic/terrain.js": "./src/places/classic/terrain.js?v=afc571a5",
+"./src/services/aiming.js": "./src/services/aiming.js?v=083ce97c",
+"./src/services/arrival.js": "./src/services/arrival.js?v=03005eb8",
+"./src/services/auto-save.js": "./src/services/auto-save.js?v=043c1ff9",
+"./src/services/baits.js": "./src/services/baits.js?v=01039d9c",
+"./src/services/boss-arrival.js": "./src/services/boss-arrival.js?v=abc64b8e",
+"./src/services/campaign.js": "./src/services/campaign.js?v=32f7d0bb",
+"./src/services/coop/handover.js": "./src/services/coop/handover.js?v=1dda32d2",
+"./src/services/coop/lead.js": "./src/services/coop/lead.js?v=b969540a",
+"./src/services/coop/lobby.js": "./src/services/coop/lobby.js?v=f09acaf8",
+"./src/services/coop/roster.js": "./src/services/coop/roster.js?v=76dfa190",
+"./src/services/coop/seats.js": "./src/services/coop/seats.js?v=309d2138",
+"./src/services/coop/team.js": "./src/services/coop/team.js?v=7cfe8d29",
+"./src/services/cutscenes/dialogue.js": "./src/services/cutscenes/dialogue.js?v=c14e0923",
+"./src/services/cutscenes/menu-background.js": "./src/services/cutscenes/menu-background.js?v=31ee1ef9",
+"./src/services/cutscenes/player.js": "./src/services/cutscenes/player.js?v=62802258",
+"./src/services/cutscenes/revive.js": "./src/services/cutscenes/revive.js?v=888e1cdf",
+"./src/services/cutscenes/scene-stage.js": "./src/services/cutscenes/scene-stage.js?v=151340d4",
+"./src/services/day-words.js": "./src/services/day-words.js?v=a902469c",
+"./src/services/defeat.js": "./src/services/defeat.js?v=fbae87a0",
+"./src/services/duck-gifts.js": "./src/services/duck-gifts.js?v=8d869927",
+"./src/services/earnings.js": "./src/services/earnings.js?v=26fd20dd",
+"./src/services/ending.js": "./src/services/ending.js?v=de349c7d",
+"./src/services/explosions.js": "./src/services/explosions.js?v=c7325c6d",
+"./src/services/feedback/coins.js": "./src/services/feedback/coins.js?v=f4662edd",
+"./src/services/feedback/particles.js": "./src/services/feedback/particles.js?v=43cd1a4e",
+"./src/services/feedback/place-boss.js": "./src/services/feedback/place-boss.js?v=753bbbb8",
+"./src/services/feedback/portal-hum.js": "./src/services/feedback/portal-hum.js?v=d1b7c7ab",
+"./src/services/feedback/shots.js": "./src/services/feedback/shots.js?v=b4268551",
+"./src/services/feedback/sounds.js": "./src/services/feedback/sounds.js?v=8faa5e33",
+"./src/services/feedback/vehicles.js": "./src/services/feedback/vehicles.js?v=a85c65a9",
+"./src/services/feedback/words.js": "./src/services/feedback/words.js?v=b0ca58e2",
+"./src/services/first-hints.js": "./src/services/first-hints.js?v=30c1d859",
+"./src/services/foe-watch.js": "./src/services/foe-watch.js?v=8fc3b5c3",
+"./src/services/game-loop.js": "./src/services/game-loop.js?v=2bd10b9b",
+"./src/services/game-session.js": "./src/services/game-session.js?v=5c50900f",
+"./src/services/high-scores.js": "./src/services/high-scores.js?v=2f748b47",
+"./src/services/homecoming.js": "./src/services/homecoming.js?v=045860c0",
+"./src/services/interactions.js": "./src/services/interactions.js?v=7db8fb13",
+"./src/services/late-bindings.js": "./src/services/late-bindings.js?v=f0624d21",
+"./src/services/launcher.js": "./src/services/launcher.js?v=0bd721ff",
+"./src/services/lessons.js": "./src/services/lessons.js?v=5afb4a23",
+"./src/services/loot.js": "./src/services/loot.js?v=57d4da06",
+"./src/services/mission-card.js": "./src/services/mission-card.js?v=0af8f982",
+"./src/services/modes/menu.js": "./src/services/modes/menu.js?v=e2769f08",
+"./src/services/modes/play.js": "./src/services/modes/play.js?v=24a68af7",
+"./src/services/modes/survival.js": "./src/services/modes/survival.js?v=c7226053",
+"./src/services/night-watch.js": "./src/services/night-watch.js?v=06eb7781",
+"./src/services/open-portals.js": "./src/services/open-portals.js?v=ff002d44",
+"./src/services/pause.js": "./src/services/pause.js?v=37df9d07",
+"./src/services/pickup-effects.js": "./src/services/pickup-effects.js?v=81af5146",
+"./src/services/place-boss.js": "./src/services/place-boss.js?v=420467b8",
+"./src/services/place-loader.js": "./src/services/place-loader.js?v=e2124cbc",
+"./src/services/players.js": "./src/services/players.js?v=19bf0c56",
+"./src/services/portal-words.js": "./src/services/portal-words.js?v=7fcbd65e",
+"./src/services/quarries.js": "./src/services/quarries.js?v=91a309f3",
+"./src/services/raid-spoils.js": "./src/services/raid-spoils.js?v=5c514129",
+"./src/services/rewards.js": "./src/services/rewards.js?v=ac9dbf56",
+"./src/services/riders.js": "./src/services/riders.js?v=01978dd6",
+"./src/services/rounds.js": "./src/services/rounds.js?v=63acbbb1",
+"./src/services/save.js": "./src/services/save.js?v=2090116f",
+"./src/services/score.js": "./src/services/score.js?v=fea109fe",
+"./src/services/shop-visit.js": "./src/services/shop-visit.js?v=a7d7f0c1",
+"./src/services/shop.js": "./src/services/shop.js?v=fb222162",
+"./src/services/sight.js": "./src/services/sight.js?v=97c25a90",
+"./src/services/statistics.js": "./src/services/statistics.js?v=7ac68fd9",
+"./src/services/streaks.js": "./src/services/streaks.js?v=650513df",
+"./src/services/supplies.js": "./src/services/supplies.js?v=aca4803d",
+"./src/services/targets.js": "./src/services/targets.js?v=75b7305a",
+"./src/services/task-list.js": "./src/services/task-list.js?v=f12d86f7",
+"./src/services/travel.js": "./src/services/travel.js?v=8646a730",
+"./src/services/turret-hands.js": "./src/services/turret-hands.js?v=fb6b3a3b",
+"./src/services/turret-switch.js": "./src/services/turret-switch.js?v=40b0ecd7",
+"./src/services/village-watch.js": "./src/services/village-watch.js?v=69cb450c",
+"./src/services/watchtower.js": "./src/services/watchtower.js?v=8112cb20"
+} }</script>
+<script type="module" src="src/boot.js?v=c4b809e0" onerror="for (const e of document.querySelectorAll('#load [data-when]')) e.hidden = !e.dataset.when.includes('failed-files')"></script>
+</body>
+</html>

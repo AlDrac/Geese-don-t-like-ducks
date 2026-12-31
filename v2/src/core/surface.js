@@ -1,0 +1,1 @@
+export const Surface=Object.freeze({GROUND:0,SNOW:1,ICE:2,WATER:3,CRATER:4,WHEAT:5,CORN:6,HOUSE:7,BRIDGE:8,MINE:9,CASTLE:10});
