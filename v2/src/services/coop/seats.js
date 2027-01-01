@@ -1,1 +1,1 @@
-export const createSeats=t=>({keepers:t,openSeat:a=>t.forEach(e=>e.openSeat(a))});
+export function createSeats(f,{isMine:s,getPosition:r}){let n=[];const a={x:0,y:0,z:0},c=(t,o,e)=>f.forEach(i=>i.friendLeft?.(t,o,e));return{keepers:f,leave(t){const{x:o,z:e}=r(t,a);s()?c(t,o,e):n.push({player:t,x:o,z:e})},settle(){for(const{player:t,x:o,z:e}of n)c(t,o,e);n=[]},openSeat(t){n=n.filter(o=>o.player!==t);for(const o of f)o.openSeat?.(t)}}}

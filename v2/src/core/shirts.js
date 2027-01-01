@@ -1,0 +1,1 @@
+export const SHIRTS=Object.freeze([{name:"coop.color_blue",shirt:"#2f7f8c",sleeve:"#26687a"},{name:"coop.color_red",shirt:"#c8402c",sleeve:"#9e2f20"},{name:"coop.color_green",shirt:"#4f9a45",sleeve:"#3b7a34"},{name:"coop.color_purple",shirt:"#7a52b8",sleeve:"#5c3b91"}]);
