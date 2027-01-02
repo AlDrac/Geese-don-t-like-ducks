@@ -1,1 +1,0 @@
-const e={"viewer.attack":"Attack","viewer.idle":"Idle","viewer.next_model":"Next model","viewer.previous_model":"Previous model","viewer.run":"Run","viewer.title":"Demo","viewer.walk":"Walk","viewer.hero":"Hero","viewer.day_cycle":"Day cycle"};export default e;

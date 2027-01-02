@@ -1,1 +1,0 @@
-export default{"viewer.attack":"Атакует","viewer.idle":"Стоит","viewer.next_model":"Следующая модель","viewer.previous_model":"Предыдущая модель","viewer.run":"Бежит","viewer.title":"Демо","viewer.walk":"Идёт","viewer.hero":"Герой","viewer.day_cycle":"Сутки"};

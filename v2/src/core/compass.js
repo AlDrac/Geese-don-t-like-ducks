@@ -1,1 +1,1 @@
-export const DIAL=Object.freeze({width:360,height:58,arc:1.22,edge:8});const e=DIAL.width/2,a=e-DIAL.edge,c=Math.sin(DIAL.arc),n=3;export const placeOnDial=t=>e+Math.sin(t)/c*a,fadeOnDial=t=>Math.min(1,(DIAL.arc-Math.abs(t))*n);
+export const DIAL=Object.freeze({height:58,arc:1.22,edge:8});const a=Math.sin(DIAL.arc),c=3;export const placeOnDial=(e,t)=>t/2+Math.sin(e)/a*(t/2-DIAL.edge),fadeOnDial=e=>Math.min(1,(DIAL.arc-Math.abs(e))*c);
