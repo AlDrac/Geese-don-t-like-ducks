@@ -1,0 +1,1 @@
+const i=300;export function openTabs(n){if(typeof BroadcastChannel>"u")return async()=>!1;const s=new BroadcastChannel("goose-tabs");let t=null;return s.onmessage=({data:e})=>{e?.ask===n&&s.postMessage({here:n}),typeof e?.here=="string"&&t?.(e.here)},e=>new Promise(r=>{const o=setTimeout(()=>r(!1),300);t=a=>{a===e&&(clearTimeout(o),r(!0))},s.postMessage({ask:e})})}
