@@ -1,0 +1,1 @@
+export function createCrew({players:o,getFriends:s,lead:n,wounds:r}){const a=()=>Math.max(0,n.getSlot());return{getCrew(){const t=s().flatMap(e=>e?[{slot:e.slot,isMe:!1}]:[]),l={slot:a(),isMe:!0};return o.hasHero()||!t.length?[l,...t]:t.map((e,i)=>({...e,isMe:!i}))},getStanding:()=>[...r.isDown()||!o.hasHero()?[]:[a()],...s().flatMap(t=>t?.isReady&&!t.isDown?[t.slot]:[])]}}
